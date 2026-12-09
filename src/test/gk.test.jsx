@@ -6,6 +6,7 @@ import { AppRoutes } from '../App';
 import { DataSourceProvider } from '../app/DataSourceContext';
 import { AuthProvider } from '../app/AuthContext';
 import { createFixtureDataSource } from '../lib/dataSource';
+import { FactCard } from '../pages/learn/GkChapterPage';
 import { clearResourceCache } from '../hooks/useResource';
 import { languageStore } from '../hooks/useLanguagePreference';
 import { localEntries, mergeServerProgress, levelProgress, recordQuiz, syncLearnProgress } from '../lib/learnProgress';
@@ -183,6 +184,60 @@ describe('GK chapter', () => {
     act(() => languageStore.set('bn'));
     expect(screen.getByText('বিবৃতি GK-IGK-001')).toBeInTheDocument();
     expect(screen.getAllByText('বাংলা অনুবাদ পর্যালোচনার অপেক্ষায়')).toHaveLength(1);
+  });
+
+  it('shows current-affairs dates, sources, exam relevance, and overdue review warnings', () => {
+    render(
+      <FactCard
+        fact={fact('GK-CA-001', {
+          topic: 'current_affairs',
+          examRelevance: ['WBPSC_CLERKSHIP'],
+          dates: { eventDate: '2026-10-07', validFrom: null, validTo: null, reviewBy: '2020-01-01' },
+        })}
+      />,
+    );
+    expect(screen.getAllByText((_, element) => element.tagName === 'SPAN' && element.textContent.includes('Event date') && element.textContent.includes('7 Oct 2026'))).toHaveLength(2);
+    expect(screen.getByRole('link', { name: /Metro Railway · Metro Railway history/ })).toHaveAttribute('href', 'https://mtp.indianrailways.gov.in/x');
+    expect(screen.getByText((_, element) => element.tagName === 'P' && element.textContent.includes('WBPSC CLERKSHIP'))).toBeInTheDocument();
+    expect(screen.getByText(/Review date passed/)).toBeInTheDocument();
+  });
+
+  it('browses current affairs by month and topic using the archive counts', async () => {
+    const currentAffairsCard = card('current_affairs', {
+      section: 'other',
+      title: t('Current Affairs', 'সাম্প্রতিক ঘটনাবলি'),
+      dated: true,
+      topics: ['current_affairs'],
+      factCount: 1,
+      questionCount: 0,
+      subtopics: [{ code: 'west_bengal', title: t('West Bengal', 'পশ্চিমবঙ্গ'), factCount: 1, questionCount: 0, progress: null }],
+    });
+    const source = stubSource({
+      getGkCards: vi.fn(async () => ({ signedIn: true, sections: [], cards: [currentAffairsCard] })),
+      getGkCurrentAffairsMonths: vi.fn(async () => ({
+        months: [{ year: 2026, month: 10, factCount: 1, categories: [{ code: 'west_bengal', factCount: 1 }] }],
+      })),
+      getTargetExamOptions: vi.fn(async () => [{
+        code: 'WBCS',
+        patternAsOf: 'WBCS 2024 scheme (Advt 08/2024)',
+        sourceUrl: 'https://psc.wb.gov.in/syllabus.pdf',
+        stages: [
+          { tier: 'PRELIMS', name: t('Prelims', 'প্রিলিমস') },
+          { tier: null, name: t('Mains', 'মেইনস') },
+          { tier: null, name: t('Personality test', 'পার্সোনালিটি টেস্ট') },
+        ],
+      }]),
+    });
+    const { user } = renderAt('/learn/gk/current-affairs', source);
+    await user.selectOptions(await screen.findByRole('combobox', { name: /WBPSC exam/ }), 'WBCS');
+    await vi.waitFor(() => expect(source.listGkFacts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'current_affairs', exam: 'WBCS' })));
+    expect(await screen.findByText('WBCS 2024 scheme (Advt 08/2024)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Official syllabus \/ pattern reference/ })).toHaveAttribute('href', 'https://psc.wb.gov.in/syllabus.pdf');
+    expect(screen.getByText('Mains')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Oct 2026 · 1' }));
+    await vi.waitFor(() => expect(source.listGkFacts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'current_affairs', exam: 'WBCS', year: 2026, month: 10 })));
+    await user.click(screen.getByRole('button', { name: /West Bengal.*1/ }));
+    await vi.waitFor(() => expect(source.listGkFacts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'current_affairs', exam: 'WBCS', year: 2026, month: 10, subtopic: 'west_bengal' })));
   });
 });
 

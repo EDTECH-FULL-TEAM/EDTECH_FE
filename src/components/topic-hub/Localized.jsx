@@ -12,6 +12,27 @@ const UI_LANGS = ['en', 'bn'];
 // GFM for tables (study books use them for lists of facts). singleTilde off: content writes "~২,৫০০ কিমি"
 // for "about", and two such "~" on one line must not turn into strikethrough.
 const REMARK_PLUGINS = [[remarkGfm, { singleTilde: false }], remarkMath];
+
+/**
+ * Opt-in (`breaks`): a single newline inside a paragraph becomes a line break, as authors of
+ * lessons expect ("Statement: …" on one line, "Conclusions: …" on the next). Off by default
+ * because book chapters wrap long paragraphs across lines. Code blocks and math are separate
+ * node types and stay untouched.
+ */
+function remarkSoftBreaks() {
+  const walk = (node) => {
+    if (!node.children) return;
+    node.children = node.children.flatMap((child) => {
+      if (child.type !== 'text' || !child.value.includes('\n')) {
+        walk(child);
+        return [child];
+      }
+      return child.value.split('\n').flatMap((part, i) => [...(i ? [{ type: 'break' }] : []), ...(part ? [{ type: 'text', value: part }] : [])]);
+    });
+  };
+  return walk;
+}
+const REMARK_PLUGINS_BREAKS = [...REMARK_PLUGINS, remarkSoftBreaks];
 // ✗ / ✓ in content (wrong vs right examples) become red / green badges so students see them at once.
 const MARK_RE = /([✗✘✓✔])/;
 const MARK_CLASS = { '✗': 'mark-wrong', '✘': 'mark-wrong', '✓': 'mark-right', '✔': 'mark-right' };
@@ -120,13 +141,14 @@ function rehypeHighlight({ terms }) {
   return walk;
 }
 
-export const MathMarkdown = memo(function MathMarkdown({ source, inline = false, highlight = null }) {
+export const MathMarkdown = memo(function MathMarkdown({ source, inline = false, highlight = null, breaks = false }) {
   // Highlighting runs after KaTeX so formulas are never split.
   const rehype = useMemo(() => (highlight ? [...REHYPE_PLUGINS, [rehypeHighlight, { terms: highlight }]] : REHYPE_PLUGINS), [highlight]);
+  const remark = breaks ? REMARK_PLUGINS_BREAKS : REMARK_PLUGINS;
   if (inline) {
     return (
       <span className="md-inline">
-        <ReactMarkdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={rehype} components={INLINE_COMPONENTS}>
+        <ReactMarkdown remarkPlugins={remark} rehypePlugins={rehype} components={INLINE_COMPONENTS}>
           {source}
         </ReactMarkdown>
       </span>
@@ -134,7 +156,7 @@ export const MathMarkdown = memo(function MathMarkdown({ source, inline = false,
   }
   return (
     <div className="md-body">
-      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={rehype} components={BLOCK_COMPONENTS}>
+      <ReactMarkdown remarkPlugins={remark} rehypePlugins={rehype} components={BLOCK_COMPONENTS}>
         {source}
       </ReactMarkdown>
     </div>
@@ -171,8 +193,9 @@ export function FallbackBadge() {
  * @param {'span'|'div'|'p'|'h2'|'h3'|'li'} [props.as]
  * @param {boolean} [props.markdown]  render Markdown + math (use a block `as`)
  * @param {boolean} [props.inline]    Markdown without paragraph wrappers (titles)
+ * @param {boolean} [props.breaks]    single newlines become line breaks (lessons)
  */
-export const Localized = memo(function Localized({ value, as: Tag = 'span', markdown = false, inline = false, className }) {
+export const Localized = memo(function Localized({ value, as: Tag = 'span', markdown = false, inline = false, breaks = false, className }) {
   const slots = useMemo(() => slotsFor(value), [value]);
   return slots.map(({ source, targets, fallbackFor }) => (
     <Tag
@@ -183,7 +206,7 @@ export const Localized = memo(function Localized({ value, as: Tag = 'span', mark
       className={className}
     >
       {fallbackFor.length > 0 && <FallbackBadge />}
-      {markdown ? <MathMarkdown source={value[source]} inline={inline} /> : value[source]}
+      {markdown ? <MathMarkdown source={value[source]} inline={inline} breaks={breaks} /> : value[source]}
     </Tag>
   ));
 });

@@ -69,8 +69,8 @@ function RevisionMode({ lesson, isMath, status, subject }) {
             {lesson.rules.map((rule, i) => (
               <li key={i} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
                 <Localized value={rule.label} as="p" className="font-semibold text-slate-900 dark:text-white" />
-                {rule.latex && <Localized value={{ en: `$$${rule.latex}$$` }} markdown as="div" className="mt-1 overflow-x-auto" />}
-                <Localized value={rule.explain} markdown as="div" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+                {rule.latex && <Localized value={{ en: `$$${rule.latex}$$` }} markdown breaks as="div" className="mt-1 overflow-x-auto" />}
+                <Localized value={rule.explain} markdown breaks as="div" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
               </li>
             ))}
           </ul>
@@ -80,7 +80,7 @@ function RevisionMode({ lesson, isMath, status, subject }) {
         <section className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200 sm:p-5 dark:bg-amber-500/10 dark:ring-amber-500/30">
           <Localized value={MODES.tips} as="h2" className="text-lg font-bold text-amber-900 dark:text-amber-200" />
           <ul className="mt-2 list-disc space-y-1 pl-5 text-amber-950 dark:text-amber-100">
-            {lesson.tips.map((tip, i) => <li key={i}><Localized value={tip} markdown /></li>)}
+            {lesson.tips.map((tip, i) => <li key={i}><Localized value={tip} markdown breaks /></li>)}
           </ul>
         </section>
       )}
@@ -96,13 +96,13 @@ function RevisionMode({ lesson, isMath, status, subject }) {
               const right = m.question.options.find((o) => o.optionId === m.correctOptionId);
               return (
                 <li key={m.question.questionId} className="rounded-xl p-3 ring-1 ring-slate-200 dark:ring-slate-800">
-                  <Localized value={m.question.stem} markdown as="div" className="font-medium text-slate-900 dark:text-white" />
+                  <Localized value={m.question.stem} markdown breaks as="div" className="font-medium text-slate-900 dark:text-white" />
                   {right && (
                     <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">
-                      <Localized value={MODES.correctAnswer} />: <Localized value={right.text} markdown inline />
+                      <Localized value={MODES.correctAnswer} />: <Localized value={right.text} markdown breaks inline />
                     </p>
                   )}
-                  {m.shortcut && <Localized value={m.shortcut} markdown as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />}
+                  {m.shortcut && <Localized value={m.shortcut} markdown breaks as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />}
                 </li>
               );
             })}

@@ -39,7 +39,7 @@ import { vocabularyFixture } from '../fixtures/vocabulary';
  *   getMe()                                       -> { user } (user is null when signed out)
  *   setTargetExam({ examCode, examDate, dailyStudyMinutes, preferredLanguage })
  *                                              -> { user } (PUT /me/target-exam)
- *   getTargetExamOptions()                        -> [{ code, name, category, support, hasPlan, planCode, planRoute, pyqCount, hasPattern }]
+ *   getTargetExamOptions()                        -> [{ code, name, category, support, hasPlan, planCode, planRoute, pyqCount, hasPattern, patternAsOf, sourceUrl, stages }]
  *   getDiagnostic() / startDiagnostic({ language }) / submitDiagnostic({ testToken, answers }) / skipDiagnostic()
  *                                                 -> F7 starting-level diagnostic: offer/state, test, result
  *   getTargetExamSyllabus()                       -> { exam, pattern, subjects, readiness, countdown } (422 NO_TARGET_EXAM when none set)
@@ -73,7 +73,7 @@ import { vocabularyFixture } from '../fixtures/vocabulary';
  *   getLearnProgress() / putLearnProgress(entries) -> { progress } the signed-in student's Learn progress
  *   getGkCards()                                  -> { signedIn, cards } GK dashboard (real counts; progress when signed in)
  *   listGkFacts({ card, subtopic, q, difficulty, exam, year, month, offset, limit }) -> { facts, pagination }
- *   getGkCurrentAffairsMonths()                   -> { months }
+ *   getGkCurrentAffairsMonths()                   -> { months: [{ year, month, factCount, categories: [{ code, factCount }] }] }
  *   getGkFact(code) / getGkCardPacks(card) / getGkFactPyqs(code) / gkFactPracticeSource(code) -> GK topic packs
  *   getGkDrills() / gkDrillPracticeSource(id) -> GK confusion drills
  *   getImportantDays()                            -> { months: [{ month, rows, sources }], similarNames, confusedPairs }

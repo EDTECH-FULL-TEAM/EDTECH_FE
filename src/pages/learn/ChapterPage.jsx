@@ -18,13 +18,20 @@ import { ArrowRightIcon } from '../../components/topic-hub/icons';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6 dark:bg-slate-900 dark:ring-slate-800';
+const SUBJECT_LABELS = {
+  quant: { en: 'Math', bn: 'গণিত' },
+  english: { en: 'English', bn: 'ইংরেজি' },
+  reasoning: { en: 'Reasoning', bn: 'যুক্তি' },
+};
+// Subjects whose chapters have question-type pattern guides (db/patterns/<subject>).
+const PATTERN_SUBJECTS = ['quant', 'reasoning'];
 
 function WorkedExample({ example, n, bookmarked = false, onBookmark }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="rounded-xl bg-indigo-50/60 p-4 ring-1 ring-indigo-100 dark:bg-indigo-500/5 dark:ring-indigo-500/20">
       <Localized value={LEARN.example(n)} as="p" className="text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300" />
-      <Localized value={example.question} markdown as="div" className="mt-1 font-medium text-slate-900 dark:text-white" />
+      <Localized value={example.question} markdown breaks as="div" className="mt-1 font-medium text-slate-900 dark:text-white" />
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
@@ -48,25 +55,25 @@ function WorkedExample({ example, n, bookmarked = false, onBookmark }) {
       </div>
       {open && (
         <div className="mt-3 space-y-2">
-          {example.given && <div><Localized value={LEARN.given} className="font-bold" />: <Localized value={example.given} markdown inline /></div>}
-          {example.find && <div><Localized value={LEARN.find} className="font-bold" />: <Localized value={example.find} markdown inline /></div>}
-          {example.method && <div><Localized value={LEARN.method} className="font-bold" />: <Localized value={example.method} markdown inline /></div>}
+          {example.given && <div><Localized value={LEARN.given} className="font-bold" />: <Localized value={example.given} markdown breaks inline /></div>}
+          {example.find && <div><Localized value={LEARN.find} className="font-bold" />: <Localized value={example.find} markdown breaks inline /></div>}
+          {example.method && <div><Localized value={LEARN.method} className="font-bold" />: <Localized value={example.method} markdown breaks inline /></div>}
           <ol className="space-y-2">
             {example.steps.map((s, i) => (
               <li key={i} className="flex gap-3">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-indigo-600 text-xs font-bold text-white">{i + 1}</span>
-                <Localized value={s} markdown as="div" className="min-w-0 flex-1 text-slate-700 dark:text-slate-200" />
+                <Localized value={s} markdown breaks as="div" className="min-w-0 flex-1 text-slate-700 dark:text-slate-200" />
               </li>
             ))}
           </ol>
           <div className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-900 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/30">
             <Localized value={LEARN.answer} className="font-bold" />:{' '}
-            <Localized value={example.answer} markdown inline />
+            <Localized value={example.answer} markdown breaks inline />
           </div>
           {example.why && (
             <div className="rounded-lg bg-sky-50 px-3 py-2 text-sky-950 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-500/30">
               <Localized value={LEARN.why} className="font-bold" />:{' '}
-              <Localized value={example.why} markdown inline />
+              <Localized value={example.why} markdown breaks inline />
             </div>
           )}
         </div>
@@ -81,12 +88,12 @@ function LessonLevel({ level, includeExamples = true, bookmarks = [], onBookmark
       {level.sections.map((s, i) => collapsibleSections ? (
         <details key={i} open={i === 0} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
           <summary className="cursor-pointer text-lg font-bold text-slate-900 dark:text-white"><Localized value={s.heading} /></summary>
-          <Localized value={s.body} markdown as="div" className="mt-2 leading-relaxed text-slate-700 dark:text-slate-200" />
+          <Localized value={s.body} markdown breaks as="div" className="mt-2 leading-relaxed text-slate-700 dark:text-slate-200" />
         </details>
       ) : (
         <section key={i}>
           <Localized value={s.heading} as="h3" className="text-lg font-bold text-slate-900 dark:text-white" />
-          <Localized value={s.body} markdown as="div" className="mt-2 leading-relaxed text-slate-700 dark:text-slate-200" />
+          <Localized value={s.body} markdown breaks as="div" className="mt-2 leading-relaxed text-slate-700 dark:text-slate-200" />
         </section>
       ))}
       {includeExamples && (
@@ -111,16 +118,16 @@ function QuickPractice({ practice }) {
   return (
     <section className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:ring-amber-500/30">
       <Localized value={{ en: 'Try this short exercise', bn: 'এই ছোট অনুশীলনটি করো' }} as="h3" className="font-bold text-amber-950 dark:text-amber-100" />
-      <Localized value={practice.question} markdown as="div" className="mt-2 text-amber-950 dark:text-amber-100" />
+      <Localized value={practice.question} markdown breaks as="div" className="mt-2 text-amber-950 dark:text-amber-100" />
       <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="mt-3 min-h-10 rounded-lg bg-white px-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-300 dark:bg-slate-900 dark:text-amber-100 dark:ring-amber-500/40">
         <Localized value={open ? LEARN.hideSteps : LEARN.showSteps} />
       </button>
       {open && (
         <div className="mt-3 space-y-2">
           <ol className="space-y-2">
-            {practice.steps.map((step, index) => <li key={index}><Localized value={step} markdown /></li>)}
+            {practice.steps.map((step, index) => <li key={index}><Localized value={step} markdown breaks /></li>)}
           </ol>
-          <div className="font-semibold"><Localized value={LEARN.answer} />: <Localized value={practice.answer} markdown inline /></div>
+          <div className="font-semibold"><Localized value={LEARN.answer} />: <Localized value={practice.answer} markdown breaks inline /></div>
         </div>
       )}
     </section>
@@ -240,7 +247,7 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
               {lesson.strategy.sections.map((section, i) => (
                 <section key={i}>
                   <Localized value={section.heading} as="h3" className="text-lg font-bold text-slate-900 dark:text-white" />
-                  <Localized value={section.body} markdown as="div" className="mt-2 leading-relaxed text-slate-700 dark:text-slate-200" />
+                  <Localized value={section.body} markdown breaks as="div" className="mt-2 leading-relaxed text-slate-700 dark:text-slate-200" />
                 </section>
               ))}
             </div>
@@ -285,7 +292,7 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
                           </button>
                         </div>
                         {rule.latex && <div className="formula-scroll my-2 overflow-x-auto py-1 text-slate-900 dark:text-white"><Tex latex={rule.latex} display /></div>}
-                        <Localized value={rule.explain} markdown as="div" className="text-sm leading-relaxed text-slate-600 dark:text-slate-300" />
+                        <Localized value={rule.explain} markdown breaks as="div" className="text-sm leading-relaxed text-slate-600 dark:text-slate-300" />
                       </li>
                     );
                   })}
@@ -294,7 +301,7 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
               <section className="rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:ring-amber-500/30">
                 <Localized value={LEARN.tips} as="h2" className="text-xl font-bold text-amber-900 dark:text-amber-200" />
                 <ul className="mt-3 space-y-2">
-                  {lesson.tips.map((tip, i) => <li key={i}><Localized value={tip} markdown /></li>)}
+                  {lesson.tips.map((tip, i) => <li key={i}><Localized value={tip} markdown breaks /></li>)}
                 </ul>
               </section>
               <section className="rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:ring-sky-500/30">
@@ -377,7 +384,7 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
                   <Tex latex={r.latex} display />
                 </div>
               )}
-              <Localized value={r.explain} markdown as="div" className="text-sm leading-relaxed text-slate-600 dark:text-slate-300" />
+              <Localized value={r.explain} markdown breaks as="div" className="text-sm leading-relaxed text-slate-600 dark:text-slate-300" />
             </li>
           ))}
         </ul>
@@ -392,7 +399,7 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
           {lesson.tips.map((tip, i) => (
             <li key={i} className="flex gap-2 text-amber-950 dark:text-amber-100">
               <span aria-hidden="true">•</span>
-              <Localized value={tip} markdown as="div" className="min-w-0 flex-1" />
+              <Localized value={tip} markdown breaks as="div" className="min-w-0 flex-1" />
             </li>
           ))}
         </ul>
@@ -457,7 +464,7 @@ export default function ChapterPage() {
   const valid = subject && topic;
   const { status, data, error, retry } = useResource(valid && `learn:chapter:${subject}.${topic}`, () => source.getLearnChapter(subject, topic));
   const patternResource = useResource(
-    valid && subject === 'quant' ? `patterns:${subject}.${topic}` : null,
+    valid && PATTERN_SUBJECTS.includes(subject) ? `patterns:${subject}.${topic}` : null,
     () => source.getTopicPatterns({ subject, topic }),
   );
   useEffect(() => {
@@ -481,7 +488,7 @@ export default function ChapterPage() {
         </Link>
         <span aria-hidden="true">›</span>
         <Link to={learnPaths.subject(subject)} className="hover:text-indigo-600 hover:underline">
-          <Localized value={subject === 'quant' ? { en: 'Math', bn: 'গণিত' } : { en: 'English', bn: 'ইংরেজি' }} />
+          <Localized value={SUBJECT_LABELS[subject] ?? SUBJECT_LABELS.english} />
         </Link>
       </nav>
 
@@ -493,7 +500,7 @@ export default function ChapterPage() {
             <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-indigo-50 text-3xl dark:bg-indigo-500/10" aria-hidden="true">{data.lesson?.emoji ?? '📘'}</span>
             <div className="min-w-0">
               <Localized value={data.title} as="h1" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white" />
-              {data.lesson && <Localized value={data.lesson.intro} markdown as="div" className="mt-2 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300" />}
+              {data.lesson && <Localized value={data.lesson.intro} markdown breaks as="div" className="mt-2 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300" />}
               {data.lesson?.strategy ? (
                 <Link to={learnPaths.quiz(subject, topic, 'beginner')} className="mt-3 inline-flex text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
                   <Localized value={LEARN.startQuiz} /> ↓

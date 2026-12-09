@@ -96,6 +96,7 @@ export const gkTopicPath = (code) => `/learn/gk/topic/${code}`;
 export function FactCard({ fact, onChange }) {
   const [open, setOpen] = useState(false);
   const verified = fact.verification.status === 'VERIFIED';
+  const reviewDue = fact.dates.reviewBy && new Date(`${fact.dates.reviewBy.slice(0, 10)}T23:59:59Z`).getTime() < Date.now();
   return (
     <li className={card}>
       <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -118,6 +119,25 @@ export function FactCard({ fact, onChange }) {
       </div>
       <Localized value={fact.title} as="h3" className="mt-2 text-lg font-bold text-slate-900 dark:text-white" />
       <StructuredText value={fact.statement} className="mt-1 leading-relaxed text-slate-800 dark:text-slate-100" />
+      {fact.topic === 'current_affairs' && (
+        <div className="mt-3 space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {fact.dates.eventDate && <span><Localized value={GK.eventDate} />: {fmtDate(fact.dates.eventDate)}</span>}
+            {verified && fact.verification.verifiedAt && <span><Localized value={GK.verifiedOn(fmtDate(fact.verification.verifiedAt))} /></span>}
+          </div>
+          {fact.sources?.[0] && (
+            <a href={fact.sources[0].url} target="_blank" rel="noopener noreferrer" className="inline-flex font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-500 dark:text-indigo-300">
+              <span className="sr-only"><Localized value={GK.sources} />: </span>
+              {fact.sources[0].publisher ? `${fact.sources[0].publisher} · ` : ''}{fact.sources[0].title}
+            </a>
+          )}
+          {fact.examRelevance?.length > 0 && (
+            <p><Localized value={GK.examRelevance} />: {fact.examRelevance.map((exam) => exam.replace(/_/g, ' ')).join(', ')}</p>
+          )}
+          <Localized value={GK.stageMappingPending} as="p" />
+          {reviewDue && <Localized value={GK.reviewDue} as="p" className="font-semibold text-amber-800 dark:text-amber-300" />}
+        </div>
+      )}
       {fact.pack && (
         <Link to={gkTopicPath(fact.code)} className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-lg bg-indigo-600 px-3 text-sm font-bold text-white hover:bg-indigo-500">
           📚 <Localized value={PACK.openTopic} /> →
@@ -213,9 +233,121 @@ function KnowledgeMap({ cardInfo }) {
   );
 }
 
-function FactList({ cardInfo, signedIn }) {
+function CurrentAffairsExamFilter({ exam, onChange, signedIn, examOptions, lang }) {
+  const selected = examOptions.data?.find((item) => item.code === exam);
+  return (
+    <section aria-labelledby="gk-ca-exam" className="mt-4 rounded-2xl bg-indigo-50 p-4 ring-1 ring-indigo-100 dark:bg-indigo-950/30 dark:ring-indigo-900">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 id="gk-ca-exam" className="font-bold text-slate-900 dark:text-white"><Localized value={GK.wbpscExam} /></h3>
+          <Localized value={GK.examFilterHint} as="p" className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-slate-300" />
+          <Localized value={GK.stageMappingPending} as="p" className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-slate-300" />
+        </div>
+        <Link to="/choose-exam" className="text-sm font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-500 dark:text-indigo-300">
+          <Localized value={GK.changeTargetExam} />
+        </Link>
+      </div>
+      <label className="mt-3 block max-w-md text-sm font-semibold text-slate-700 dark:text-slate-200">
+        <Localized value={GK.wbpscExam} />
+        <select value={exam} onChange={(event) => onChange(event.target.value)} className={`mt-1 ${select}`}>
+          <option value="">{txt(GK.allWbpscExams, lang)}</option>
+          {GK.wbpscExams.map((option) => (
+            <option key={option.code} value={option.code}>{txt(option.name, lang)}</option>
+          ))}
+        </select>
+      </label>
+      {exam && (
+        <div className="mt-3 space-y-2 border-t border-indigo-200 pt-3 text-sm dark:border-indigo-900">
+          {selected ? (
+            <>
+              {selected.patternAsOf && (
+                <p className="text-slate-700 dark:text-slate-200">
+                  <Localized value={GK.catalogueEdition} />: <span className="font-semibold">{selected.patternAsOf}</span>
+                </p>
+              )}
+              {selected.sourceUrl && (
+                <a href={selected.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-500 dark:text-indigo-300">
+                  <Localized value={GK.officialExamBasis} />
+                </a>
+              )}
+              {selected.stages?.length > 0 && (
+                <div>
+                  <Localized value={GK.examStages} as="p" className="font-semibold text-slate-700 dark:text-slate-200" />
+                  <ul className="mt-1 flex flex-wrap gap-2">
+                    {selected.stages.map((stage, index) => (
+                      <li key={`${stage.tier ?? 'next'}-${index}`} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-indigo-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-indigo-800">
+                        {stage.tier && <span className="mr-1 uppercase">{stage.tier.replace(/_/g, ' ')}</span>}
+                        <Localized value={stage.name} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          ) : signedIn ? (
+            examOptions.status === 'error'
+              ? <LoadError error={examOptions.error} onRetry={examOptions.retry} />
+              : <Localized value={examOptions.status === 'loading' ? GK.loadingExamReferences : GK.examReferencesMissing} as="p" className="text-slate-600 dark:text-slate-300" />
+          ) : (
+            <Localized value={GK.examOptionsUnavailable} as="p" className="text-slate-600 dark:text-slate-300" />
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CurrentAffairsArchive({ months, selectedMonth, onSelectMonth, subtopics, selectedSubtopic, onSelectSubtopic, lang }) {
+  if (!months.length) return null;
+  const selected = months.find((item) => `${item.year}-${item.month}` === selectedMonth);
+  const categoryTitle = (code) => subtopics.find((item) => item.code === code)?.title ?? {
+    en: code.replace(/_/g, ' '),
+    bn: code.replace(/_/g, ' '),
+  };
+  return (
+    <section aria-labelledby="gk-ca-archive" className="mt-4 rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-100 dark:bg-sky-950/30 dark:ring-sky-900">
+      <div>
+        <h3 id="gk-ca-archive" className="font-bold text-slate-900 dark:text-white"><Localized value={GK.archiveTitle} /></h3>
+        <Localized value={GK.archiveSub} as="p" className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300" />
+      </div>
+      <div className="mt-3">
+        <Localized value={GK.recentMonths} as="p" className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400" />
+        <div className="flex flex-wrap gap-2">
+          {months.slice(0, 4).map((item) => {
+            const value = `${item.year}-${item.month}`;
+            const label = `${lang === 'bn' ? BN_MONTHS[item.month - 1] : MONTHS[item.month - 1]} ${item.year} · ${item.factCount}`;
+            return (
+              <button key={value} type="button" className={chip(selectedMonth === value)} aria-pressed={selectedMonth === value} onClick={() => onSelectMonth(value)}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {selected?.categories?.length > 0 && (
+        <div className="mt-3 border-t border-sky-200 pt-3 dark:border-sky-900">
+          <Localized value={GK.monthTopics} as="p" className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={chip(!selectedSubtopic)} aria-pressed={!selectedSubtopic} onClick={() => onSelectSubtopic('')}>
+              <Localized value={GK.allTopics} /> · {selected.factCount}
+            </button>
+            {selected.categories.map((category) => (
+              <button key={category.code} type="button" className={chip(selectedSubtopic === category.code)} aria-pressed={selectedSubtopic === category.code} onClick={() => onSelectSubtopic(category.code)}>
+                <Localized value={categoryTitle(category.code)} /> · {category.factCount}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function FactList({ cardInfo, signedIn, targetExam }) {
   const source = useDataSource();
   const { lang } = useLanguagePreference();
+  const targetWbpscExam = GK.wbpscExams.some((option) => option.code === targetExam?.code) ? targetExam.code : '';
+  const [exam, setExam] = useState(targetWbpscExam);
   const [subtopic, setSubtopic] = useState('');
   const [query, setQuery] = useState('');
   const [difficulty, setDifficulty] = useState('');
@@ -223,13 +355,22 @@ function FactList({ cardInfo, signedIn }) {
   const [mine, setMine] = useState('');
   const q = useDebounced(query.trim(), 300);
   const months = useResource(cardInfo.dated ? 'gk:ca-months' : null, () => source.getGkCurrentAffairsMonths());
+  const examOptions = useResource(cardInfo.dated && signedIn && exam ? 'target-exam:options' : null, () => source.getTargetExamOptions());
   const [state, setState] = useState({ status: 'loading', facts: [], total: 0 });
   const [attempt, setAttempt] = useState(0);
 
+  useEffect(() => {
+    setExam(targetWbpscExam);
+  }, [targetWbpscExam]);
+
   const filters = useMemo(() => {
     const [year, m] = month ? month.split('-').map(Number) : [];
-    return { card: cardInfo.code, subtopic: subtopic || undefined, q: q || undefined, difficulty: difficulty || undefined, year, month: m, mine: (signedIn && mine) || undefined };
-  }, [cardInfo.code, subtopic, q, difficulty, month, mine, signedIn]);
+    return { card: cardInfo.code, subtopic: subtopic || undefined, q: q || undefined, difficulty: difficulty || undefined, exam: exam || undefined, year, month: m, mine: (signedIn && mine) || undefined };
+  }, [cardInfo.code, subtopic, q, difficulty, exam, month, mine, signedIn]);
+  const selectMonth = (value) => {
+    setMonth(value);
+    setSubtopic('');
+  };
 
   // New filters: start again from the first page.
   useEffect(() => {
@@ -260,6 +401,27 @@ function FactList({ cardInfo, signedIn }) {
   return (
     <section aria-labelledby="gk-read" className="mt-10">
       <h2 id="gk-read" className="text-xl font-bold text-slate-900 dark:text-white"><Localized value={GK.readTitle} /></h2>
+      {cardInfo.dated && months.status === 'error' && <div className="mt-3"><LoadError error={months.error} onRetry={months.retry} /></div>}
+      {cardInfo.dated && (
+        <CurrentAffairsExamFilter
+          exam={exam}
+          onChange={setExam}
+          signedIn={signedIn}
+          examOptions={examOptions}
+          lang={lang}
+        />
+      )}
+      {cardInfo.dated && (
+        <CurrentAffairsArchive
+          months={months.data?.months ?? []}
+          selectedMonth={month}
+          onSelectMonth={selectMonth}
+          subtopics={cardInfo.subtopics}
+          selectedSubtopic={subtopic}
+          onSelectSubtopic={setSubtopic}
+          lang={lang}
+        />
+      )}
       {signedIn ? (
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={GK.show.en}>
           {[['', GK.allFacts], ['bookmarked', GK.myBookmarks], ['due', GK.dueNow], ['unseen', GK.notSeen]].map(([v, label]) => (
@@ -306,7 +468,7 @@ function FactList({ cardInfo, signedIn }) {
         {cardInfo.dated && (
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
             <Localized value={GK.month} />
-            <select value={month} onChange={(e) => setMonth(e.target.value)} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 font-normal dark:border-slate-700 dark:bg-slate-950">
+            <select value={month} onChange={(e) => selectMonth(e.target.value)} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 font-normal dark:border-slate-700 dark:bg-slate-950">
               <option value="">{txt(GK.anyMonth, lang)}</option>
               {(months.data?.months || []).map((m) => (
                 <option key={`${m.year}-${m.month}`} value={`${m.year}-${m.month}`}>
@@ -322,7 +484,7 @@ function FactList({ cardInfo, signedIn }) {
         {state.status === 'loading' && state.facts.length === 0 && <CardGridSkeleton count={3} height="h-32" />}
         {state.status === 'error' && <LoadError error={state.error} onRetry={() => setAttempt((n) => n + 1)} />}
         {state.status === 'ready' && state.total === 0 && (
-          <Localized value={cardInfo.factCount ? GK.noMatch : GK.noFactsYet} as="p" className="rounded-2xl bg-white p-8 text-center text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800" />
+          <Localized value={cardInfo.dated && exam ? GK.noExamMatch : cardInfo.factCount ? GK.noMatch : GK.noFactsYet} as="p" className="rounded-2xl bg-white p-8 text-center text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800" />
         )}
         {state.facts.length > 0 && (
           <>
@@ -591,7 +753,7 @@ export default function GkChapterPage() {
             </div>
           </section>
 
-          <FactList cardInfo={cardInfo} signedIn={signedIn} />
+          <FactList cardInfo={cardInfo} signedIn={signedIn} targetExam={auth?.user?.targetExam ?? null} />
 
           {mockOpen && (
             <GkMockDialog

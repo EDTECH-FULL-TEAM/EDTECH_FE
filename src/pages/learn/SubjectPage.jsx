@@ -17,6 +17,7 @@ import CustomTestLauncher from '../../components/custom-test/CustomTestLauncher'
 const SUBJECT_TABS = [
   { code: 'quant', emoji: '🔢', title: { en: 'Math', bn: 'গণিত' } },
   { code: 'english', emoji: '🔤', title: { en: 'English', bn: 'ইংরেজি' } },
+  { code: 'reasoning', emoji: '🧩', title: { en: 'Reasoning', bn: 'যুক্তি' } },
   { code: 'gs', emoji: '🌏', title: { en: 'GK', bn: 'সাধারণ জ্ঞান' } },
 ];
 
@@ -178,10 +179,10 @@ function Hero({ subject, chapters }) {
   );
 }
 
-/** Math | English | GK tabs: links, so each subject has its own URL and Back works. */
+/** Math | English | Reasoning | GK tabs: links, so each subject has its own URL and Back works. */
 export function SubjectTabs({ subject }) {
   return (
-    <nav aria-label={LEARN.subjectTabs.en} className="grid w-full grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 sm:w-auto dark:bg-slate-800">
+    <nav aria-label={LEARN.subjectTabs.en} className="grid w-full grid-cols-2 gap-1 sm:grid-cols-4 rounded-2xl bg-slate-200/70 p-1 sm:w-auto dark:bg-slate-800">
       {SUBJECT_TABS.map((s) => {
         const active = s.code === subject;
         return (

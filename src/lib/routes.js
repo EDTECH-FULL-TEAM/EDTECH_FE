@@ -44,6 +44,7 @@ export const paths = {
 export const LEARN_SUBJECTS = Object.freeze([
   { slug: 'math', code: 'quant' },
   { slug: 'english', code: 'english' },
+  { slug: 'reasoning', code: 'reasoning' },
   // General Knowledge: /learn/gk is the card dashboard, /learn/gk/<card> a card's facts and quizzes.
   { slug: 'gk', code: 'gs' },
 ]);

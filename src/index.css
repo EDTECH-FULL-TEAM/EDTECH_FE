@@ -133,6 +133,16 @@ html.lang-switching body {
   .md-body code {
     @apply rounded bg-slate-100 px-1 py-0.5 text-[0.9em] dark:bg-slate-800;
   }
+  /* Fenced code blocks: ASCII diagrams in lessons (family trees, compass paths, seating rows,
+   * Venn sketches). Keep the columns aligned and scroll sideways on phones. */
+  .md-body pre {
+    @apply my-3 max-w-full overflow-x-auto rounded-xl bg-slate-100 p-3 font-mono text-[0.85em] leading-snug dark:bg-slate-800;
+    white-space: pre;
+    -webkit-overflow-scrolling: touch;
+  }
+  .md-body pre code {
+    @apply bg-transparent p-0 text-[1em];
+  }
   /* Study tables (book Markdown tables and GK topic tables): every column has its own colour,
    * header and text alike, so a student reads a row as name → value → value at a glance.
    * The wrapper scrolls on narrow screens. */
