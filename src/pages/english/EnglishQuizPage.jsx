@@ -10,6 +10,10 @@ import { EN, englishPaths } from '../../lib/englishCopy';
 import { btnPrimary, btnSecondary, card, chip } from './shared';
 import { ItemFeedback, ItemInput, isAnswered } from './QuizItems';
 import EnglishResultView from './EnglishResultView';
+import { WriteResult } from './EnglishWritePage';
+
+/** Written answers that can be right in more ways than the accepted list: the AI can be asked (practice, signed in). */
+const AI_CHECK_TYPES = new Set(['translate', 'build', 'correct']);
 
 const PART_ID = /^L[0-6]-\d{2}-p\d{2}$/;
 const CONCEPT_ID = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
@@ -44,6 +48,7 @@ export default function EnglishQuizPage({ kind = 'part' }) {
   const [checked, setChecked] = useState({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const [aiChecks, setAiChecks] = useState({});
 
   const needsSignIn = kind === 'revision' && authReady && !signedIn;
 
@@ -55,6 +60,7 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     setResult(null);
     setAnswers({});
     setChecked({});
+    setAiChecks({});
     setIndex(0);
     const start = kind === 'revision' ? source.startEnglishRevision(focused ? { mode, concepts: conceptKey.split(',') } : { mode }) : source.startEnglishQuiz({ partId, mode });
     start.then((q) => live && setQuiz(q)).catch((e) => live && setError(e));
@@ -78,6 +84,17 @@ export default function EnglishQuizPage({ kind = 'part' }) {
       setError(e);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function aiCheck() {
+    const id = item.id;
+    setAiChecks((a) => ({ ...a, [id]: { busy: true } }));
+    try {
+      const r = await source.aiCheckEnglishItem({ quizToken: quiz.quizToken, itemId: id, text: answers[id].text.trim() });
+      setAiChecks((a) => ({ ...a, [id]: { result: r } }));
+    } catch (e) {
+      setAiChecks((a) => ({ ...a, [id]: { error: e } }));
     }
   }
 
@@ -162,6 +179,20 @@ export default function EnglishQuizPage({ kind = 'part' }) {
             </div>
             <ItemInput key={item.id} item={item} value={answers[item.id]} onChange={(v) => setAnswer(item.id, v)} disabled={Boolean(checked[item.id]) || busy} />
             {checked[item.id] && <div className="mt-4"><ItemFeedback item={item} result={checked[item.id]} /></div>}
+            {signedIn && checked[item.id] && !checked[item.id].correct && !checked[item.id].skipped && AI_CHECK_TYPES.has(item.type) && answers[item.id]?.text && (
+              <div className="mt-4">
+                {!aiChecks[item.id]?.result && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" className={btnSecondary} disabled={aiChecks[item.id]?.busy} onClick={aiCheck}>
+                      <Localized value={aiChecks[item.id]?.busy ? EN.quiz.aiChecking : EN.quiz.aiCheck} />
+                    </button>
+                    <Localized value={EN.quiz.aiCheckNote} className="text-xs text-slate-500 dark:text-slate-400" />
+                  </div>
+                )}
+                {aiChecks[item.id]?.error && <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">{aiChecks[item.id].error.message}</p>}
+                {aiChecks[item.id]?.result && <WriteResult result={aiChecks[item.id].result} />}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">

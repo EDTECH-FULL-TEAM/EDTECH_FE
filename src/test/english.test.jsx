@@ -142,6 +142,7 @@ function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {
     submitEnglishQuiz: vi.fn(async () => ({ kind: 'part', mode: 'practice', recorded: false, attemptId: null, score: { total: 4, correct: 3, wrong: 1, skipped: 0, percent: 75 }, summary: SUMMARY, results: RESULTS })),
     getEnglishMistakes: vi.fn(async (q) => notebook(q)),
     analyzeEnglishWriting: vi.fn(async () => WRITE_RESULT),
+    aiCheckEnglishItem: vi.fn(async () => WRITE_RESULT),
     getEnglishWriteStats: vi.fn(async () => WRITE_STATS),
     getEnglishWriteHistory: vi.fn(async () => WRITE_HISTORY),
     getEnglishWriting: vi.fn(async (id) => ({ ...WRITE_RESULT, id, mode: 'translate', task: 'আমি ভাত খাই।', text: 'I eat rice.', source: 'rules', reason: 'USER_QUOTA', analysis: { ...WRITE_RESULT.analysis, original: 'I eat rice.', corrected: 'I eat rice.', verdict: 'unchecked', errors: [], steps_bn: [], alternatives: [], practice: [] } })),
@@ -434,6 +435,21 @@ it('sentence builder: guests are asked to sign in', async () => {
     await user.click(check);
     expect(source.analyzeEnglishWriting).toHaveBeenCalledWith({ mode: 'translate', text: 'I eat rice.', task: 'আমি ভাত খাই।' });
   }, 20000);
+it('practice: a wrong written answer can be checked by the AI (signed in only)', async () => {
+    const source = stubSource({ signedIn: true });
+    const { user } = renderAt('/english/book/L0-05/L0-05-p01/practice', source);
+    await screen.findByText(/কোন বাক্যটি ঠিক\?/);
+    for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: /^Next/ }));
+    await user.type(screen.getByRole('textbox'), 'I eat water.');
+    expect(screen.queryByRole('button', { name: /Ask the AI/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^Check/ }));
+    await user.click(await screen.findByRole('button', { name: /Ask the AI/ }));
+    expect(source.aiCheckEnglishItem).toHaveBeenCalledWith({ quizToken: 'tok', itemId: 'L0-05-p01-q04', text: 'I eat water.' });
+    expect(await screen.findByText('Checked by AI')).toBeInTheDocument();
+    expect(screen.getByText('He goes to school.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ask the AI/ })).toBeNull();
+  }, 20000);
 });
+
 
 
