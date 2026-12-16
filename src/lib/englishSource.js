@@ -19,5 +19,9 @@ export const englishApi = {
   getEnglishResult: (id) => request(`/english/results/${id}`),
   getEnglishMistakes: ({ status = 'open', concept } = {}) =>
     request(`/english/mistakes?${new URLSearchParams({ status, ...(concept && { concept }) })}`),
+  analyzeEnglishWriting: (body) => request('/english/write/analyze', { method: 'POST', body }),
+  getEnglishWriteHistory: () => request('/english/write/history'),
+  getEnglishWriting: (id) => request(`/english/write/${encodeURIComponent(id)}`),
+  getEnglishWriteStats: () => request('/english/write/stats'),
   updateEnglishMistake: (id, body) => request(`/english/mistakes/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
 };

@@ -107,6 +107,23 @@ function notebook({ status = 'open' } = {}) {
   return { status, counts: { open: 1, resolved: 0 }, concepts: [{ id: 'svo.order', title: t('Word order', 'শব্দের ক্রম'), open: 1, lesson: MISTAKE.lesson }], items };
 }
 
+const WRITE_RESULT = {
+  id: 'w1', source: 'ai', reason: null, cached: false, model: 'gemini-2.5-flash',
+  analysis: {
+    original: 'he go to school', corrected: 'He goes to school.', verdict: 'errors', uncertain: false,
+    errors: [
+      { start: 3, end: 5, wrong: 'go', right: 'goes', category: 'sva', severity: 'error', concept: 'tense.present_simple.third_person_s', rule_bn: 'he / she / it হলে verb-এ -s বসে।', explain_bn: 'কর্তা he।', avoid_bn: '-s মিলিয়ে নাও।' },
+      { start: 15, end: 15, wrong: '', right: '.', category: 'punctuation', severity: 'error', concept: null, rule_bn: 'শেষে full stop।', explain_bn: '', avoid_bn: '' },
+    ],
+    steps_bn: ['কর্তা: He', 'ক্রিয়া: goes'], alternatives: [{ en: 'He walks to school.', note_bn: 'হেঁটে যায়' }], literal_note_bn: null,
+    practice: [{ prompt_bn: 'সে খেলে।', answer_en: 'He plays.' }], encouragement_bn: 'শব্দের ক্রম ঠিক আছে।',
+  },
+  lessons: [{ id: 'tense.present_simple.third_person_s', title: t('He / she / it + verb-s', 'He / she / it + verb-s'), lesson: { partId: 'L2-02-p03', chapterId: 'L2-02' } }],
+  usage: { used: 1, limit: 30, left: 29 },
+};
+const WRITE_STATS = { total: 3, recent: 3, errorFree: 33, errorsPer100Words: { earlier: 20, latest: 10 }, frequent: [{ id: 'tense.present_simple.third_person_s', title: t('He / she / it + verb-s', 'He / she / it + verb-s'), count: 2, lesson: { partId: 'L2-02-p03', chapterId: 'L2-02' } }], usage: { used: 1, limit: 30, left: 29 } };
+const WRITE_HISTORY = [{ id: 'w0', mode: 'translate', text: 'I eat rice.', verdict: 'correct', errorCount: 0, source: 'ai', createdAt: '2026-12-16T00:00:00Z' }];
+
 function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {}) {
   return {
     ...createFixtureDataSource({ latencyMs: 0 }),
@@ -124,6 +141,10 @@ function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {
     checkEnglishItem: vi.fn(async ({ itemId }) => RESULTS.find((r) => r.itemId === itemId)),
     submitEnglishQuiz: vi.fn(async () => ({ kind: 'part', mode: 'practice', recorded: false, attemptId: null, score: { total: 4, correct: 3, wrong: 1, skipped: 0, percent: 75 }, summary: SUMMARY, results: RESULTS })),
     getEnglishMistakes: vi.fn(async (q) => notebook(q)),
+    analyzeEnglishWriting: vi.fn(async () => WRITE_RESULT),
+    getEnglishWriteStats: vi.fn(async () => WRITE_STATS),
+    getEnglishWriteHistory: vi.fn(async () => WRITE_HISTORY),
+    getEnglishWriting: vi.fn(async (id) => ({ ...WRITE_RESULT, id, mode: 'translate', task: 'আমি ভাত খাই।', text: 'I eat rice.', source: 'rules', reason: 'USER_QUOTA', analysis: { ...WRITE_RESULT.analysis, original: 'I eat rice.', corrected: 'I eat rice.', verdict: 'unchecked', errors: [], steps_bn: [], alternatives: [], practice: [] } })),
     updateEnglishMistake: vi.fn(async (id, body) => ({ ...MISTAKE, ...body })),
     startEnglishRevision: vi.fn(async () => {
       throw new ApiError(422, 'NOTHING_TO_REVISE', 'Nothing yet');
@@ -180,12 +201,12 @@ describe('English module', () => {
     expect(screen.getAllByRole('link', { name: /English: from zero/ })[0]).toHaveAttribute('href', '/english');
   });
 
-  it('home: book with progress, the two later sections marked "coming soon", start link', async () => {
+  it('home: book with progress, Sentence Builder open, spoken English "coming soon", start link', async () => {
     renderAt('/english');
     expect(await screen.findByRole('heading', { level: 1, name: 'Learn English' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /English Book/ })).toHaveAttribute('href', '/english/book');
-    expect(screen.queryByRole('link', { name: /Sentence Builder/ })).toBeNull();
-    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: /Sentence Builder/ })).toHaveAttribute('href', '/english/write');
+    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
     expect(screen.getByRole('link', { name: /^Start the first lesson/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01');
   });
 
@@ -361,5 +382,58 @@ it('revision on chosen topics: practice mode, the concepts are sent', async () =
     await waitFor(() => expect(source.getEnglishMistakes).toHaveBeenLastCalledWith({ status: 'resolved', concept: 'svo.order' }));
     expect(await screen.findByText('Nothing fixed yet.')).toBeInTheDocument();
   }, 20000);
+it('sentence builder: guests are asked to sign in', async () => {
+    const source = stubSource();
+    renderAt('/english/write', source);
+    expect(await screen.findByText(/Sign in to use the Sentence Builder/)).toBeInTheDocument();
+    expect(source.getEnglishWriteStats).not.toHaveBeenCalled();
+  });
+
+  it('sentence builder: check a sentence, see marked mistakes, explanations, steps, practice, lessons and progress', async () => {
+    const source = stubSource({ signedIn: true });
+    const { user } = renderAt('/english/write', source);
+    const check = await screen.findByRole('button', { name: /Check my English/ });
+    expect(check).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: /Your English/ }), 'he go to school');
+    await user.click(check);
+    expect(source.analyzeEnglishWriting).toHaveBeenCalledWith({ mode: 'sentence', text: 'he go to school' });
+
+    expect(await screen.findByText('Needs correction')).toBeInTheDocument();
+    expect(screen.getByText('Checked by AI')).toBeInTheDocument();
+    expect(screen.getByText('go', { selector: 'mark' })).toBeInTheDocument();
+    expect(screen.getByText('He goes to school.')).toBeInTheDocument();
+    expect(screen.getByText('he / she / it হলে verb-এ -s বসে।')).toBeInTheDocument();
+    expect(screen.getByText('কর্তা: He')).toBeInTheDocument();
+    expect(screen.getByText('He walks to school.')).toBeInTheDocument();
+    expect(screen.getByText('He plays.')).not.toBeVisible();
+    await user.click(screen.getByText('Show answer'));
+    expect(screen.getByText('He plays.')).toBeVisible();
+    const lessons = screen.getByRole('heading', { name: /Lessons to read/ }).closest('section');
+    expect(within(lessons).getByRole('link', { name: /Read again/ })).toHaveAttribute('href', '/english/book/L2-02/L2-02-p03');
+    expect(screen.getAllByText(/AI checks left today: 29 of 30/).length).toBeGreaterThan(0);
+
+    expect(screen.getByText(/Mistakes per 100 words: 20 → 10/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /He \/ she \/ it \+ verb-s.*2×/ })).toHaveAttribute('href', '/english/book/L2-02/L2-02-p03');
+    const progress = screen.getByRole('heading', { name: /Your progress/ }).closest('section');
+    await user.click(within(progress).getByRole('button', { name: /^Open/ }));
+    expect(source.getEnglishWriting).toHaveBeenCalledWith('w0');
+    expect(await screen.findByText('Basic check: not AI')).toBeInTheDocument();
+    expect(screen.getByText(/You have used today's AI checks/)).toBeInTheDocument();
+    expect(screen.getByText('No common mistakes found')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Bengali sentence/ })).toHaveValue('আমি ভাত খাই।');
+  }, 20000);
+
+  it('sentence builder: translation needs the Bengali sentence, which is sent with the answer', async () => {
+    const source = stubSource({ signedIn: true });
+    const { user } = renderAt('/english/write', source);
+    await user.click(await screen.findByRole('button', { name: /Translate from Bengali/ }));
+    await user.type(screen.getByRole('textbox', { name: /Your English/ }), 'I eat rice.');
+    const check = screen.getByRole('button', { name: /Check my English/ });
+    expect(check).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: /Bengali sentence/ }), 'আমি ভাত খাই।');
+    await user.click(check);
+    expect(source.analyzeEnglishWriting).toHaveBeenCalledWith({ mode: 'translate', text: 'I eat rice.', task: 'আমি ভাত খাই।' });
+  }, 20000);
 });
+
 

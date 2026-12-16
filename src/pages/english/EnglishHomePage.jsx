@@ -63,7 +63,7 @@ export default function EnglishHomePage() {
                 )
               }
             />
-            <Destination icon="✍️" title={EN.writeCard} sub={EN.writeCardSub} soon />
+            <Destination to={englishPaths.write()} icon="✍️" title={EN.writeCard} sub={EN.writeCardSub} />
             <Destination icon="🗣️" title={EN.speakCard} sub={EN.speakCardSub} soon />
           </div>
           {signedIn && summary.last && (
