@@ -29,6 +29,9 @@ export default function EnglishResultView({ items, result, signedIn, onRetry, ba
         </p>
         <Localized value={EN.quiz.counts(score.wrong, score.skipped)} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
         <Localized value={signedIn && result.recorded ? EN.quiz.saved : EN.quiz.guestNote} as="p" className="mt-3 text-sm text-slate-500 dark:text-slate-400" />
+        {signedIn && result.recorded && result.score.wrong > 0 && (
+          <Link to={englishPaths.mistakes()} className="mt-2 inline-block text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-300"><Localized value={EN.mistakes.openNotebook} /> →</Link>
+        )}
         <div className="mt-4 flex flex-wrap gap-3">
           <button type="button" className={btnPrimary} onClick={onRetry}><Localized value={EN.quiz.tryAgain} /></button>
           <Link to={backTo} className={btnSecondary}><Localized value={EN.quiz.backToLesson} /></Link>

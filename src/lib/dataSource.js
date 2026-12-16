@@ -85,7 +85,8 @@ import { vocabularyFixture } from '../fixtures/vocabulary';
  *   getBook(book) / getBookChapter(book, code) / getBookProgress(book) / saveBookReading / saveBookResult
  *   bookPracticeSource(book, code, { mode, sections, preview, onChecked }) -> study books (lib/bookSource.js)
  *   getEnglishCourse() / getEnglishChapter(id) / getEnglishPart(id) / getEnglishProgress() / saveEnglishProgress(body)
- *   startEnglishQuiz / startEnglishRevision / checkEnglishItem / submitEnglishQuiz / getEnglishResults / getEnglishResult
+ *   startEnglishQuiz / startEnglishRevision / checkEnglishItem / submitEnglishQuiz / getEnglishResults / getEnglishResult /
+ *   getEnglishMistakes / updateEnglishMistake
  *                                                 -> English Book (lib/englishSource.js); needs the server
  */
 export function createHttpDataSource() {
@@ -617,6 +618,8 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     startEnglishQuiz: learnOffline,
     startEnglishRevision: learnOffline,
     checkEnglishItem: learnOffline,
+    getEnglishMistakes: learnOffline,
+    updateEnglishMistake: learnOffline,
     submitEnglishQuiz: learnOffline,
     getEnglishResults: learnOffline,
     getEnglishResult: learnOffline,

@@ -72,7 +72,10 @@ export default function EnglishHomePage() {
                 <Localized value={EN.quiz.revisionTitle} as="h2" className="text-lg font-bold text-slate-900 dark:text-white" />
                 <Localized value={EN.quiz.revisionSub} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
               </span>
-              <Link to={englishPaths.revision()} className={btnSecondary}><Localized value={EN.quiz.revisionTitle} /> →</Link>
+              <span className="flex flex-wrap gap-3">
+                <Link to={englishPaths.revision()} className={btnSecondary}><Localized value={EN.quiz.revisionTitle} /> →</Link>
+                <Link to={englishPaths.mistakes()} className={btnSecondary}><Localized value={EN.mistakes.title} /> →</Link>
+              </span>
             </section>
           )}
           {ready && !signedIn && summary.completed > 0 && <Localized value={EN.signInToSave} as="p" className="mt-4 text-sm text-slate-500 dark:text-slate-400" />}

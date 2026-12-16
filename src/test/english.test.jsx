@@ -97,6 +97,16 @@ const SUMMARY = {
   recommendations: [{ partId: 'L0-05-p01', chapterId: 'L0-05', reason: 'weak', concepts: ['svo.order'] }],
 };
 
+const MISTAKE = {
+  id: 'm1', source: 'quiz', concept: { id: 'svo.order', title: t('Word order', 'শব্দের ক্রম') }, itemId: 'L0-05-p01-q01', partId: 'L0-05-p01',
+  type: 'mcq', prompt: { bn: 'কোন বাক্যটি ঠিক?' }, wrong: 'I rice eat.', right: 'I eat rice.', explain: 'আগে কর্তা, তারপর ক্রিয়া, তারপর কর্ম।',
+  count: 2, note: '', lastAt: '2026-12-16T00:00:00Z', resolvedAt: null, lesson: { partId: 'L0-05-p01', chapterId: 'L0-05' },
+};
+function notebook({ status = 'open' } = {}) {
+  const items = status === 'resolved' ? [] : [MISTAKE];
+  return { status, counts: { open: 1, resolved: 0 }, concepts: [{ id: 'svo.order', title: t('Word order', 'শব্দের ক্রম'), open: 1, lesson: MISTAKE.lesson }], items };
+}
+
 function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {}) {
   return {
     ...createFixtureDataSource({ latencyMs: 0 }),
@@ -113,6 +123,8 @@ function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {
     startEnglishQuiz: vi.fn(async ({ partId, mode }) => ({ partId, chapterId: 'L0-05', title: t('Word order 1', 'শব্দের ক্রম ১'), mode, quizToken: 'tok', items: QUIZ_ITEMS })),
     checkEnglishItem: vi.fn(async ({ itemId }) => RESULTS.find((r) => r.itemId === itemId)),
     submitEnglishQuiz: vi.fn(async () => ({ kind: 'part', mode: 'practice', recorded: false, attemptId: null, score: { total: 4, correct: 3, wrong: 1, skipped: 0, percent: 75 }, summary: SUMMARY, results: RESULTS })),
+    getEnglishMistakes: vi.fn(async (q) => notebook(q)),
+    updateEnglishMistake: vi.fn(async (id, body) => ({ ...MISTAKE, ...body })),
     startEnglishRevision: vi.fn(async () => {
       throw new ApiError(422, 'NOTHING_TO_REVISE', 'Nothing yet');
     }),
@@ -309,4 +321,45 @@ describe('English module', () => {
     expect(await screen.findByText(/Finish a lesson or take a lesson quiz first/)).toBeInTheDocument();
     expect(source.startEnglishRevision).toHaveBeenCalledWith({ mode: 'test' });
   });
+it('revision on chosen topics: practice mode, the concepts are sent', async () => {
+    const source = stubSource({ signedIn: true });
+    renderAt('/english/revision?concepts=svo.order,Bad!&mode=practice', source);
+    await screen.findByText(/Finish a lesson or take a lesson quiz first/);
+    expect(source.startEnglishRevision).toHaveBeenCalledWith({ mode: 'practice', concepts: ['svo.order'] });
+    expect(screen.getByRole('heading', { level: 1, name: /Practise your mistakes/ })).toBeInTheDocument();
+  });
+
+  it('mistake notebook: guests are asked to sign in', async () => {
+    const source = stubSource();
+    renderAt('/english/mistakes', source);
+    expect(await screen.findByText(/Sign in to keep a mistake notebook/)).toBeInTheDocument();
+    expect(source.getEnglishMistakes).not.toHaveBeenCalled();
+  });
+
+  it('mistake notebook: right answer, rule, lesson link; note, mark fixed, filters, practise these', async () => {
+    const source = stubSource({ signedIn: true });
+    const { user } = renderAt('/english/mistakes', source);
+    expect(await screen.findByText('I rice eat.')).toBeInTheDocument();
+    expect(screen.getByText('I eat rice.')).toBeInTheDocument();
+    expect(screen.getByText(/wrong 2×/)).toBeInTheDocument();
+    expect(source.getEnglishMistakes).toHaveBeenCalledWith({ status: 'open' });
+    expect(screen.getByRole('link', { name: /Read again/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01');
+    expect(screen.getByRole('link', { name: /Practise these topics/ })).toHaveAttribute('href', '/english/revision?concepts=svo.order&mode=practice');
+
+    await user.type(screen.getByRole('textbox', { name: /My note/ }), 'verb first');
+    await user.click(screen.getByRole('button', { name: /Save note/ }));
+    expect(source.updateEnglishMistake).toHaveBeenCalledWith('m1', { note: 'verb first' });
+    expect(await screen.findByRole('button', { name: /^Saved/ })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /Mark as fixed/ }));
+    expect(source.updateEnglishMistake).toHaveBeenCalledWith('m1', { resolved: true });
+    await waitFor(() => expect(source.getEnglishMistakes).toHaveBeenCalledTimes(2));
+
+    await user.click(screen.getByRole('button', { name: /Word order.*1 open/ }));
+    await waitFor(() => expect(source.getEnglishMistakes).toHaveBeenLastCalledWith({ status: 'open', concept: 'svo.order' }));
+    await user.click(screen.getByRole('button', { name: /Fixed \(0\)/ }));
+    await waitFor(() => expect(source.getEnglishMistakes).toHaveBeenLastCalledWith({ status: 'resolved', concept: 'svo.order' }));
+    expect(await screen.findByText('Nothing fixed yet.')).toBeInTheDocument();
+  }, 20000);
 });
+

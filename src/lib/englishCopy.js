@@ -12,7 +12,14 @@ export const englishPaths = {
   chapter: (id) => `/english/book/${id}`,
   part: (partId) => `/english/book/${partId.slice(0, 5)}/${partId}`,
   practice: (partId, mode = 'practice') => `/english/book/${partId.slice(0, 5)}/${partId}/practice${mode === 'test' ? '?mode=test' : ''}`,
-  revision: () => '/english/revision',
+  revision: ({ concepts = [], mode = 'test' } = {}) => {
+    const q = new URLSearchParams();
+    if (concepts.length) q.set('concepts', concepts.join(','));
+    if (mode === 'practice') q.set('mode', 'practice');
+    const qs = q.toString();
+    return `/english/revision${qs ? `?${qs}` : ''}`;
+  },
+  mistakes: () => '/english/mistakes',
 };
 
 export const EN = Object.freeze({
@@ -158,6 +165,36 @@ export const EN = Object.freeze({
     logIn: t('Log in', 'লগইন করো'),
     guestNote: t('Sign in to save results, plan revision and keep a mistake notebook.', 'ফল রাখতে, রিভিশন পরিকল্পনা আর ভুলের খাতা পেতে লগইন করো।'),
     level: { 1: t('Beginner', 'শুরুর স্তর'), 2: t('Intermediate', 'মাঝারি'), 3: t('Advanced', 'দক্ষ') },
+  },
+  // Mistake notebook
+  mistakes: {
+    title: t('Mistake notebook', 'ভুলের খাতা'),
+    sub: t('Every question you got wrong, with the right answer and the rule. A right answer later ticks it off by itself.', 'যে প্রশ্নগুলো ভুল করেছ — সঠিক উত্তর আর নিয়মসহ। পরে ঠিক উত্তর দিলে নিজে থেকেই মিটে যায়।'),
+    signIn: t('Sign in to keep a mistake notebook: it fills up from your quizzes.', 'ভুলের খাতা রাখতে লগইন করো — তোমার অনুশীলন থেকেই খাতা ভরে ওঠে।'),
+    open: (n) => t(`Open (${n})`, `বাকি (${bnNum(n)})`),
+    resolved: (n) => t(`Fixed (${n})`, `মিটে গেছে (${bnNum(n)})`),
+    all: t('All', 'সব'),
+    filter: t('Show', 'দেখাও'),
+    byConcept: t('Topics with open mistakes', 'যে বিষয়ে ভুল বাকি'),
+    allTopics: t('All topics', 'সব বিষয়'),
+    mistakesOn: (n) => t(`${n} open`, `${bnNum(n)}টি বাকি`),
+    practiseThese: t('Practise these topics', 'এই বিষয়গুলো অনুশীলন করো'),
+    practiseTopic: t('Practise', 'অনুশীলন'),
+    emptyOpen: t('No open mistakes. Well done! Take a quiz to keep it that way.', 'কোনো ভুল বাকি নেই — দারুণ! অনুশীলন চালিয়ে যাও।'),
+    emptyResolved: t('Nothing fixed yet.', 'এখনো কিছু মেটেনি।'),
+    emptyAll: t('Your notebook is empty. Mistakes from your quizzes will appear here.', 'খাতা এখনো খালি। অনুশীলনে ভুল হলে এখানে দেখা যাবে।'),
+    times: (n) => t(`wrong ${n}×`, `${bnNum(n)} বার ভুল`),
+    markFixed: t('Mark as fixed', 'মিটে গেছে'),
+    reopen: t('Keep in the notebook', 'খাতায় রাখো'),
+    note: t('My note', 'আমার নোট'),
+    notePlaceholder: t('A tip for yourself (optional)', 'নিজের জন্য একটা টিপ (ইচ্ছে হলে)'),
+    saveNote: t('Save note', 'নোট রাখো'),
+    saved: t('Saved', 'রাখা হয়েছে'),
+    rule: t('Rule', 'নিয়ম'),
+    fixedOn: t('Fixed', 'মিটেছে'),
+    openNotebook: t('Open my mistake notebook', 'আমার ভুলের খাতা খোলো'),
+    practiseTitle: t('Practise your mistakes', 'ভুলগুলো অনুশীলন করো'),
+    practiseSub: t('Questions on the topics you chose from your notebook.', 'খাতা থেকে বেছে নেওয়া বিষয়ের প্রশ্ন।'),
   },
   draftNotice: t('Draft: not yet reviewed. Only visible in preview.', 'খসড়া: এখনো যাচাই হয়নি। শুধু প্রিভিউতে দেখা যায়।'),
 });

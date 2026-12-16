@@ -12,6 +12,7 @@ import { ItemFeedback, ItemInput, isAnswered } from './QuizItems';
 import EnglishResultView from './EnglishResultView';
 
 const PART_ID = /^L[0-6]-\d{2}-p\d{2}$/;
+const CONCEPT_ID = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 
 /** What is sent for an answer (the order tiles' positions stay in the browser). */
 const toResponse = (value) => {
@@ -22,7 +23,7 @@ const toResponse = (value) => {
 
 /**
  * Practice / test for one lesson (/english/book/:chapterId/:partId/practice[?mode=test]) and the revision test across
- * lessons (/english/revision, signed in). One question at a time. Practice: "Check" shows the answer straight away.
+ * lessons (/english/revision[?concepts=a,b&mode=practice], signed in; the notebook's "practise these" sends concepts). One question at a time. Practice: "Check" shows the answer straight away.
  * Test: answers are shown after submitting. Marking happens on the server.
  */
 export default function EnglishQuizPage({ kind = 'part' }) {
@@ -30,7 +31,9 @@ export default function EnglishQuizPage({ kind = 'part' }) {
   const [params] = useSearchParams();
   const source = useDataSource();
   const { signedIn, ready: authReady } = useEnglishProgress();
-  const mode = kind === 'revision' ? 'test' : params.get('mode') === 'test' ? 'test' : 'practice';
+  const conceptKey = kind === 'revision' ? (params.get('concepts') || '').split(',').filter((c) => CONCEPT_ID.test(c) && c.length <= 80).slice(0, 20).join(',') : '';
+  const focused = conceptKey !== '';
+  const mode = kind === 'revision' ? (params.get('mode') === 'practice' ? 'practice' : 'test') : params.get('mode') === 'test' ? 'test' : 'practice';
   const valid = kind === 'revision' || (PART_ID.test(partId || '') && partId.startsWith(`${chapterId}-`));
 
   const [quiz, setQuiz] = useState(null);
@@ -53,12 +56,12 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     setAnswers({});
     setChecked({});
     setIndex(0);
-    const start = kind === 'revision' ? source.startEnglishRevision({ mode }) : source.startEnglishQuiz({ partId, mode });
+    const start = kind === 'revision' ? source.startEnglishRevision(focused ? { mode, concepts: conceptKey.split(',') } : { mode }) : source.startEnglishQuiz({ partId, mode });
     start.then((q) => live && setQuiz(q)).catch((e) => live && setError(e));
     return () => {
       live = false;
     };
-  }, [source, kind, partId, mode, valid, needsSignIn, authReady, attempt]);
+  }, [source, kind, partId, mode, conceptKey, focused, valid, needsSignIn, authReady, attempt]);
 
   const items = quiz?.items || [];
   const item = items[index];
@@ -92,8 +95,8 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     }
   }
 
-  const title = kind === 'revision' ? EN.quiz.revisionTitle : mode === 'test' ? EN.quiz.testTitle : EN.quiz.practiceTitle;
-  const back = kind === 'revision' ? englishPaths.book() : englishPaths.part(partId || '');
+  const title = focused ? EN.mistakes.practiseTitle : kind === 'revision' ? EN.quiz.revisionTitle : mode === 'test' ? EN.quiz.testTitle : EN.quiz.practiceTitle;
+  const back = focused ? englishPaths.mistakes() : kind === 'revision' ? englishPaths.book() : englishPaths.part(partId || '');
   const nothing = error?.code === 'NOTHING_TO_REVISE';
   const notFound = !valid || error?.status === 404;
 
@@ -101,13 +104,13 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     <PageShell className="max-w-3xl pb-24 pt-4 sm:pt-8">
       <nav aria-label="Breadcrumb" className="text-sm">
         <Link to={back} className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
-          ← <Localized value={kind === 'revision' ? EN.backToBook : EN.quiz.backToLesson} />
+          ← <Localized value={focused ? EN.mistakes.title : kind === 'revision' ? EN.backToBook : EN.quiz.backToLesson} />
         </Link>
       </nav>
       <header className="mt-3">
         <Localized value={title} as="h1" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white" />
         {quiz?.title && <Localized value={quiz.title} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />}
-        {kind === 'revision' && <Localized value={EN.quiz.revisionSub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />}
+        {kind === 'revision' && <Localized value={focused ? EN.mistakes.practiseSub : EN.quiz.revisionSub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />}
       </header>
 
       {needsSignIn && (

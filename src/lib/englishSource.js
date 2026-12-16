@@ -17,4 +17,7 @@ export const englishApi = {
   submitEnglishQuiz: (body) => request('/english/quiz/submit', { method: 'POST', body }),
   getEnglishResults: () => request('/english/results'),
   getEnglishResult: (id) => request(`/english/results/${id}`),
+  getEnglishMistakes: ({ status = 'open', concept } = {}) =>
+    request(`/english/mistakes?${new URLSearchParams({ status, ...(concept && { concept }) })}`),
+  updateEnglishMistake: (id, body) => request(`/english/mistakes/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
 };
