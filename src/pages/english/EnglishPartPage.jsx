@@ -129,7 +129,13 @@ export default function EnglishPartPage() {
               </Block>
               <Block id="practice" step={12} title={EN.sections.practice}>
                 <Localized value={EN.practiceCount(p.itemCount)} as="p" className="font-semibold text-slate-800 dark:text-slate-100" />
-                <Localized value={EN.practiceSoon} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+                <Localized value={EN.practiceHint} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+                {p.itemCount > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Link to={englishPaths.practice(p.id)} className={btnPrimary}><Localized value={EN.startPractice} /></Link>
+                    <Link to={englishPaths.practice(p.id, 'test')} className={btnSecondary}><Localized value={EN.startTest} /></Link>
+                  </div>
+                )}
               </Block>
             </div>
 

@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useDataSource } from '../../app/DataSourceContext';
+import PageShell from '../../components/navigation/PageShell';
+import { Localized } from '../../components/topic-hub/Localized';
+import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
+import { ProgressBar } from '../learn/BookHomePage';
+import useEnglishProgress from '../../hooks/useEnglishProgress';
+import { EN, englishPaths } from '../../lib/englishCopy';
+import { btnPrimary, btnSecondary, card, chip } from './shared';
+import { ItemFeedback, ItemInput, isAnswered } from './QuizItems';
+import EnglishResultView from './EnglishResultView';
+
+const PART_ID = /^L[0-6]-\d{2}-p\d{2}$/;
+
+/** What is sent for an answer (the order tiles' positions stay in the browser). */
+const toResponse = (value) => {
+  if (!value) return undefined;
+  const { picked, ...rest } = value;
+  return rest;
+};
+
+/**
+ * Practice / test for one lesson (/english/book/:chapterId/:partId/practice[?mode=test]) and the revision test across
+ * lessons (/english/revision, signed in). One question at a time. Practice: "Check" shows the answer straight away.
+ * Test: answers are shown after submitting. Marking happens on the server.
+ */
+export default function EnglishQuizPage({ kind = 'part' }) {
+  const { chapterId, partId } = useParams();
+  const [params] = useSearchParams();
+  const source = useDataSource();
+  const { signedIn, ready: authReady } = useEnglishProgress();
+  const mode = kind === 'revision' ? 'test' : params.get('mode') === 'test' ? 'test' : 'practice';
+  const valid = kind === 'revision' || (PART_ID.test(partId || '') && partId.startsWith(`${chapterId}-`));
+
+  const [quiz, setQuiz] = useState(null);
+  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [checked, setChecked] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+
+  const needsSignIn = kind === 'revision' && authReady && !signedIn;
+
+  useEffect(() => {
+    if (!valid || needsSignIn || (kind === 'revision' && !authReady)) return undefined;
+    let live = true;
+    setQuiz(null);
+    setError(null);
+    setResult(null);
+    setAnswers({});
+    setChecked({});
+    setIndex(0);
+    const start = kind === 'revision' ? source.startEnglishRevision({ mode }) : source.startEnglishQuiz({ partId, mode });
+    start.then((q) => live && setQuiz(q)).catch((e) => live && setError(e));
+    return () => {
+      live = false;
+    };
+  }, [source, kind, partId, mode, valid, needsSignIn, authReady, attempt]);
+
+  const items = quiz?.items || [];
+  const item = items[index];
+  const answeredCount = useMemo(() => items.filter((it) => isAnswered(it, answers[it.id])).length, [items, answers]);
+  const setAnswer = useCallback((id, value) => setAnswers((a) => ({ ...a, [id]: value })), []);
+
+  async function check() {
+    if (!item || !isAnswered(item, answers[item.id])) return;
+    setBusy(true);
+    try {
+      const r = await source.checkEnglishItem({ quizToken: quiz.quizToken, itemId: item.id, response: toResponse(answers[item.id]) });
+      setChecked((c) => ({ ...c, [item.id]: r }));
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit() {
+    setBusy(true);
+    try {
+      const responses = items.filter((it) => isAnswered(it, answers[it.id])).map((it) => ({ itemId: it.id, response: toResponse(answers[it.id]) }));
+      const r = await source.submitEnglishQuiz({ quizToken: quiz.quizToken, responses });
+      setResult(r);
+      if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0 });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const title = kind === 'revision' ? EN.quiz.revisionTitle : mode === 'test' ? EN.quiz.testTitle : EN.quiz.practiceTitle;
+  const back = kind === 'revision' ? englishPaths.book() : englishPaths.part(partId || '');
+  const nothing = error?.code === 'NOTHING_TO_REVISE';
+  const notFound = !valid || error?.status === 404;
+
+  return (
+    <PageShell className="max-w-3xl pb-24 pt-4 sm:pt-8">
+      <nav aria-label="Breadcrumb" className="text-sm">
+        <Link to={back} className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
+          ← <Localized value={kind === 'revision' ? EN.backToBook : EN.quiz.backToLesson} />
+        </Link>
+      </nav>
+      <header className="mt-3">
+        <Localized value={title} as="h1" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white" />
+        {quiz?.title && <Localized value={quiz.title} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />}
+        {kind === 'revision' && <Localized value={EN.quiz.revisionSub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />}
+      </header>
+
+      {needsSignIn && (
+        <div className={`${card} mt-6`}>
+          <Localized value={EN.quiz.revisionSignIn} as="p" className="text-slate-800 dark:text-slate-100" />
+          <Link to={`/login?next=${encodeURIComponent(englishPaths.revision())}`} className={`${btnPrimary} mt-4`}><Localized value={EN.quiz.logIn} /></Link>
+        </div>
+      )}
+      {notFound && <p role="alert" className={`${card} mt-6`}><Localized value={EN.partNotFound} /></p>}
+      {nothing && (
+        <div role="alert" className={`${card} mt-6`}>
+          <Localized value={EN.quiz.nothingToRevise} as="p" />
+          <Link to={englishPaths.book()} className={`${btnSecondary} mt-4`}><Localized value={EN.openBook} /></Link>
+        </div>
+      )}
+      {error && !notFound && !nothing && (
+        <div className="mt-6"><LoadError error={error} onRetry={() => setAttempt((n) => n + 1)} /></div>
+      )}
+      {valid && !needsSignIn && !error && !quiz && (
+        <div className="mt-6" aria-busy="true">
+          <Localized value={EN.quiz.loading} as="p" className="mb-3 text-slate-600 dark:text-slate-300" />
+          <CardGridSkeleton count={1} height="h-64" />
+        </div>
+      )}
+
+      {quiz && result && (
+        <EnglishResultView
+          items={items}
+          result={result}
+          signedIn={signedIn}
+          onRetry={() => setAttempt((n) => n + 1)}
+          backTo={back}
+        />
+      )}
+
+      {quiz && !result && item && (
+        <section className="mt-6 space-y-5" aria-label="Question">
+          <div>
+            <div className="flex items-center justify-between text-sm font-semibold text-slate-600 dark:text-slate-300">
+              <Localized value={EN.quiz.questionOf(index + 1, items.length)} />
+              <Localized value={EN.quiz.answered(answeredCount, items.length)} />
+            </div>
+            <div className="mt-2"><ProgressBar percent={Math.round(((index + 1) / items.length) * 100)} label={EN.quiz.questionOf(index + 1, items.length).en} /></div>
+          </div>
+
+          <div className={card}>
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              <span className={`${chip} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`}>{'★'.repeat(item.difficulty)}</span>
+            </div>
+            <ItemInput key={item.id} item={item} value={answers[item.id]} onChange={(v) => setAnswer(item.id, v)} disabled={Boolean(checked[item.id]) || busy} />
+            {checked[item.id] && <div className="mt-4"><ItemFeedback item={item} result={checked[item.id]} /></div>}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" className={btnSecondary} disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>
+              ← <Localized value={EN.quiz.previous} />
+            </button>
+            <div className="flex flex-wrap gap-3">
+              {mode === 'practice' && !checked[item.id] && (
+                <button type="button" className={btnSecondary} disabled={busy || !isAnswered(item, answers[item.id])} onClick={check}>
+                  <Localized value={EN.quiz.check} />
+                </button>
+              )}
+              {index < items.length - 1 ? (
+                <button type="button" className={btnPrimary} onClick={() => setIndex((i) => i + 1)}>
+                  <Localized value={EN.quiz.next} /> →
+                </button>
+              ) : (
+                <button type="button" className={btnPrimary} disabled={busy} onClick={submit}>
+                  <Localized value={busy ? EN.quiz.submitting : EN.quiz.submit} />
+                </button>
+              )}
+            </div>
+          </div>
+          {index === items.length - 1 && answeredCount < items.length && (
+            <Localized value={EN.quiz.unansweredWarn(items.length - answeredCount)} as="p" className="text-sm text-amber-800 dark:text-amber-200" />
+          )}
+        </section>
+      )}
+    </PageShell>
+  );
+}

@@ -85,6 +85,7 @@ import { vocabularyFixture } from '../fixtures/vocabulary';
  *   getBook(book) / getBookChapter(book, code) / getBookProgress(book) / saveBookReading / saveBookResult
  *   bookPracticeSource(book, code, { mode, sections, preview, onChecked }) -> study books (lib/bookSource.js)
  *   getEnglishCourse() / getEnglishChapter(id) / getEnglishPart(id) / getEnglishProgress() / saveEnglishProgress(body)
+ *   startEnglishQuiz / startEnglishRevision / checkEnglishItem / submitEnglishQuiz / getEnglishResults / getEnglishResult
  *                                                 -> English Book (lib/englishSource.js); needs the server
  */
 export function createHttpDataSource() {
@@ -613,6 +614,12 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     getEnglishPart: learnOffline,
     getEnglishProgress: learnOffline,
     saveEnglishProgress: learnOffline,
+    startEnglishQuiz: learnOffline,
+    startEnglishRevision: learnOffline,
+    checkEnglishItem: learnOffline,
+    submitEnglishQuiz: learnOffline,
+    getEnglishResults: learnOffline,
+    getEnglishResult: learnOffline,
     getTopicPatterns: ({ subject, topic }) => wait({ subject, topic, patterns: [] }),
     // Offline fixtures keep no server-side revision list.
     listBookmarks: () => wait({ total: 0, hasMore: false, groups: [], items: [] }),

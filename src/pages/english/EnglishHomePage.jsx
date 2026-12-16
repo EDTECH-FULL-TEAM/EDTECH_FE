@@ -7,7 +7,7 @@ import { ProgressBar } from '../learn/BookHomePage';
 import useEnglishProgress from '../../hooks/useEnglishProgress';
 import { englishSummary } from '../../lib/englishProgress';
 import { EN, englishPaths } from '../../lib/englishCopy';
-import { btnPrimary, card, chip, useEnglishCourse } from './shared';
+import { btnPrimary, btnSecondary, card, chip, useEnglishCourse } from './shared';
 
 /** One of the three destinations. Sections not built yet say so and are not links. */
 function Destination({ to, icon, title, sub, extra, soon = false }) {
@@ -66,6 +66,15 @@ export default function EnglishHomePage() {
             <Destination icon="✍️" title={EN.writeCard} sub={EN.writeCardSub} soon />
             <Destination icon="🗣️" title={EN.speakCard} sub={EN.speakCardSub} soon />
           </div>
+          {signedIn && summary.last && (
+            <section className={`${card} mt-6 flex flex-wrap items-center justify-between gap-3`}>
+              <span>
+                <Localized value={EN.quiz.revisionTitle} as="h2" className="text-lg font-bold text-slate-900 dark:text-white" />
+                <Localized value={EN.quiz.revisionSub} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+              </span>
+              <Link to={englishPaths.revision()} className={btnSecondary}><Localized value={EN.quiz.revisionTitle} /> →</Link>
+            </section>
+          )}
           {ready && !signedIn && summary.completed > 0 && <Localized value={EN.signInToSave} as="p" className="mt-4 text-sm text-slate-500 dark:text-slate-400" />}
         </>
       )}

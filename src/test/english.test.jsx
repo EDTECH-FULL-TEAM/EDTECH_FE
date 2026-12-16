@@ -76,6 +76,27 @@ function part(id) {
   };
 }
 
+const QUIZ_ITEMS = [
+  { id: 'L0-05-p01-q01', type: 'mcq', difficulty: 1, concept: 'svo.order', prompt: { bn: 'কোন বাক্যটি ঠিক?' }, options: ['I eat rice.', 'I rice eat.', 'Rice I eat.'] },
+  { id: 'L0-05-p01-q02', type: 'order', difficulty: 1, concept: 'svo.order', prompt: { bn: 'শব্দগুলো সাজাও।' }, tiles: ['rice.', 'I', 'eat'] },
+  { id: 'L0-05-p01-q03', type: 'error', difficulty: 2, concept: 'svo.order', prompt: { bn: 'ভুল অংশটি বেছে নাও।' }, segments: ['He', 'go', 'to school.'] },
+  { id: 'L0-05-p01-q04', type: 'translate', difficulty: 3, concept: 'svo.order', prompt: { bn: 'আমি জল খাই।' } },
+];
+const reveal = { explain: 'ইংরেজিতে আগে কর্তা, তারপর ক্রিয়া।' };
+const RESULTS = [
+  { itemId: 'L0-05-p01-q01', concept: 'svo.order', type: 'mcq', correct: true, skipped: false, reveal: { ...reveal, answer: 0, option: 'I eat rice.' } },
+  { itemId: 'L0-05-p01-q02', concept: 'svo.order', type: 'order', correct: true, skipped: false, reveal: { ...reveal, words: ['I', 'eat', 'rice.'] } },
+  { itemId: 'L0-05-p01-q03', concept: 'svo.order', type: 'error', correct: true, skipped: false, reveal: { ...reveal, segment: 1, fix: 'goes' } },
+  { itemId: 'L0-05-p01-q04', concept: 'svo.order', type: 'translate', correct: false, skipped: false, feedback: { nearest: 'I drink water.', diff: [{ word: 'i', op: 'same' }, { word: 'drink', op: 'missing' }, { word: 'eat', op: 'extra' }, { word: 'water', op: 'same' }] }, reveal: { ...reveal, answer: 'I drink water.', accept: ['I drink water.'] } },
+];
+const SUMMARY = {
+  concepts: [{ id: 'svo.order', title: t('Word order', 'শব্দক্রম'), chapter: 'L0-05', total: 4, correct: 3, wrong: 1, skipped: 0, accuracy: 75, level: null, lesson: 'L0-05-p01' }],
+  chapters: [{ chapterId: 'L0-05', total: 4, correct: 3, accuracy: 75 }],
+  weak: ['svo.order'],
+  forgotten: [],
+  recommendations: [{ partId: 'L0-05-p01', chapterId: 'L0-05', reason: 'weak', concepts: ['svo.order'] }],
+};
+
 function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {}) {
   return {
     ...createFixtureDataSource({ latencyMs: 0 }),
@@ -88,6 +109,12 @@ function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {
       for (const p of body.parts) server.parts[p.id] = { completedAt: p.completed ? '2026-12-16T00:00:00Z' : null, bookmarked: Boolean(p.bookmarked), lastSeenAt: null };
       if (body.last) server.last = { part: body.last, at: '2026-12-16T00:00:00Z' };
       return server;
+    }),
+    startEnglishQuiz: vi.fn(async ({ partId, mode }) => ({ partId, chapterId: 'L0-05', title: t('Word order 1', 'শব্দের ক্রম ১'), mode, quizToken: 'tok', items: QUIZ_ITEMS })),
+    checkEnglishItem: vi.fn(async ({ itemId }) => RESULTS.find((r) => r.itemId === itemId)),
+    submitEnglishQuiz: vi.fn(async () => ({ kind: 'part', mode: 'practice', recorded: false, attemptId: null, score: { total: 4, correct: 3, wrong: 1, skipped: 0, percent: 75 }, summary: SUMMARY, results: RESULTS })),
+    startEnglishRevision: vi.fn(async () => {
+      throw new ApiError(422, 'NOTHING_TO_REVISE', 'Nothing yet');
     }),
   };
 }
@@ -214,5 +241,72 @@ describe('English module', () => {
     expect(localStorage.getItem('edtech:english')).toBeNull();
     await user.click(screen.getByRole('button', { name: /^Mark as completed/ }));
     await waitFor(() => expect(source.saveEnglishProgress).toHaveBeenCalledWith({ parts: [{ id: 'L0-05-p02', completed: true }] }));
+  });
+  it('lesson: practice and test links', async () => {
+    renderAt('/english/book/L0-05/L0-05-p01');
+    await screen.findByRole('heading', { level: 1, name: /Word order L0-05-p01/ });
+    expect(screen.getByRole('link', { name: /^Practice this lesson/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01/practice');
+    expect(screen.getByRole('link', { name: /^Take a test/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01/practice?mode=test');
+  });
+
+  it('practice: every input type, check one answer, submit, see the result with lessons to re-read', async () => {
+    const { user, source } = renderAt('/english/book/L0-05/L0-05-p01/practice');
+    expect(await screen.findByText(/কোন বাক্যটি ঠিক\?/)).toBeInTheDocument();
+    expect(source.startEnglishQuiz).toHaveBeenCalledWith({ partId: 'L0-05-p01', mode: 'practice' });
+
+    const check = screen.getByRole('button', { name: /^Check/ });
+    expect(check).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: /I eat rice\./ }));
+    await user.click(check);
+    expect(source.checkEnglishItem).toHaveBeenCalledWith({ quizToken: 'tok', itemId: 'L0-05-p01-q01', response: { choice: 0 } });
+    expect((await screen.findAllByRole('status')).some((el) => /Correct!/.test(el.textContent))).toBe(true);
+    expect(screen.getByRole('radio', { name: /I eat rice\./ })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /^Next/ }));
+    for (const w of ['I', 'eat', 'rice.']) await user.click(screen.getByRole('button', { name: w }));
+    expect(screen.getByText(/2 of 4 answered/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Next/ }));
+    await user.click(screen.getByRole('radio', { name: 'go' }));
+
+    await user.click(screen.getByRole('button', { name: /^Next/ }));
+    await user.type(screen.getByRole('textbox'), 'I eat water');
+    await user.click(screen.getByRole('button', { name: /^Submit/ }));
+
+    expect(source.submitEnglishQuiz).toHaveBeenCalledWith({
+      quizToken: 'tok',
+      responses: [
+        { itemId: 'L0-05-p01-q01', response: { choice: 0 } },
+        { itemId: 'L0-05-p01-q02', response: { words: ['I', 'eat', 'rice.'] } },
+        { itemId: 'L0-05-p01-q03', response: { segment: 1 } },
+        { itemId: 'L0-05-p01-q04', response: { text: 'I eat water' } },
+      ],
+    });
+    expect((await screen.findAllByText('75%')).length).toBeGreaterThan(0);
+    expect(screen.getByText(/3 of 4 correct/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Read again/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01');
+    expect(screen.getAllByText(/I drink water\./).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Sign in to save results/)).toBeInTheDocument();
+  }, 20000); // many clicks and typing
+
+  it('test mode: no Check; unanswered questions are flagged before submitting', async () => {
+    const { user, source } = renderAt('/english/book/L0-05/L0-05-p01/practice?mode=test');
+    await screen.findByText(/কোন বাক্যটি ঠিক\?/);
+    expect(source.startEnglishQuiz).toHaveBeenCalledWith({ partId: 'L0-05-p01', mode: 'test' });
+    expect(screen.queryByRole('button', { name: /^Check/ })).toBeNull();
+    for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: /^Next/ }));
+    expect(screen.getByText(/4 questions are unanswered/)).toBeInTheDocument();
+  });
+
+  it('revision: guests are asked to sign in', async () => {
+    renderAt('/english/revision');
+    expect(await screen.findByText(/Sign in to take a revision test/)).toBeInTheDocument();
+  });
+
+  it('revision: signed in with nothing studied yet, it says so', async () => {
+    const source = stubSource({ signedIn: true });
+    renderAt('/english/revision', source);
+    expect(await screen.findByText(/Finish a lesson or take a lesson quiz first/)).toBeInTheDocument();
+    expect(source.startEnglishRevision).toHaveBeenCalledWith({ mode: 'test' });
   });
 });
