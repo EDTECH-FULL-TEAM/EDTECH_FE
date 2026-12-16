@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './app/AuthContext';
 import { DataSourceProvider } from './app/DataSourceContext';
@@ -53,6 +53,18 @@ import GkDrillPage from './pages/learn/GkDrillPage';
 import BookHomePage from './pages/learn/BookHomePage';
 import BookChapterPage from './pages/learn/BookChapterPage';
 import CookieConsent from './components/auth/CookieConsent';
+import { CardGridSkeleton } from './pages/funnel/FunnelLayout';
+
+// English module (/english): loaded on first visit, so it adds nothing to the first page load.
+const EnglishHomePage = lazy(() => import('./pages/english/EnglishHomePage'));
+const EnglishBookPage = lazy(() => import('./pages/english/EnglishBookPage'));
+const EnglishChapterPage = lazy(() => import('./pages/english/EnglishChapterPage'));
+const EnglishPartPage = lazy(() => import('./pages/english/EnglishPartPage'));
+const lazyPage = (Page) => (
+  <Suspense fallback={<div className="mx-auto max-w-4xl px-4 pt-10"><CardGridSkeleton count={3} /></div>}>
+    <Page />
+  </Suspense>
+);
 
 const USE_FIXTURES = import.meta.env.VITE_USE_FIXTURES === 'true';
 
@@ -102,6 +114,10 @@ export function AppRoutes() {
       <Route path="/learn/:subject" element={<SubjectPage />} />
       <Route path="/learn/:subject/:chapter" element={<ChapterPage />} />
       <Route path="/learn/:subject/:chapter/quiz/:level" element={<QuizPage />} />
+      <Route path="/english" element={lazyPage(EnglishHomePage)} />
+      <Route path="/english/book" element={lazyPage(EnglishBookPage)} />
+      <Route path="/english/book/:chapterId" element={lazyPage(EnglishChapterPage)} />
+      <Route path="/english/book/:chapterId/:partId" element={lazyPage(EnglishPartPage)} />
       <Route path="/vocabulary" element={<VocabularyPage />} />
       <Route path="/pyq" element={<PyqPage />} />
       <Route path="/model-papers" element={<ModelPapersPage />} />

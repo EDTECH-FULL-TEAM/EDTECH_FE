@@ -45,7 +45,7 @@ describe('phone menu', () => {
     const links = within(sheet).getAllByRole('link');
     // 2026-11-29: the same five groups as the desktop tabs; Home and Revision first, then
     // Learn, Practice and Progress with their pages under a heading.
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/revision', '/learn', '/vocabulary', '/tips', '/pyq', '/model-papers', '/exams', '/challenge', '/me', '/plan', '/analysis']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/revision', '/learn', '/english', '/vocabulary', '/tips', '/pyq', '/model-papers', '/exams', '/challenge', '/me', '/plan', '/analysis']);
     const groups = within(sheet).getAllByRole('heading', { level: 3 });
     expect(groups).toHaveLength(3);
     ['Learn', 'Practice', 'Progress'].forEach((name, i) => expect(groups[i]).toHaveTextContent(new RegExp(`^${name}`)));

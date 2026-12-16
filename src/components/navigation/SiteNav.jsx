@@ -4,6 +4,7 @@ import { NAV } from '../../lib/homeCopy';
 import { PLAN } from '../../lib/planCopy';
 import { REV } from '../../lib/revisionHubCopy';
 import { MP } from '../../lib/modelPaperCopy';
+import { EN } from '../../lib/englishCopy';
 import { Localized } from '../topic-hub/Localized';
 import { useOptionalAuth } from '../../app/AuthContext';
 
@@ -19,9 +20,10 @@ export const ITEMS = [
     key: 'learn',
     label: NAV.learnGroup,
     icon: '📘',
-    match: ['/learn', '/vocabulary', '/tips', '/math', '/my-course'],
+    match: ['/learn', '/english', '/vocabulary', '/tips', '/math', '/my-course'],
     children: [
       { key: 'learnBasics', to: '/learn', label: NAV.learn, sub: NAV.learnSub, icon: '📘' },
+      { key: 'english', to: '/english', label: EN.nav, sub: EN.navSub, icon: '🔠' },
       { key: 'vocabulary', to: '/vocabulary', label: NAV.vocabulary, sub: NAV.vocabularySub, icon: '🔤' },
       { key: 'tips', to: '/tips', label: NAV.tips, sub: NAV.tipsSub, icon: '💡' },
     ],

@@ -1,6 +1,7 @@
 import { ApiError, request } from './api';
 import { createFixturePracticeSource, createGkFactPracticeSource, createGkDrillPracticeSource, createHttpPracticeSource, createPyqPracticeSource } from './practiceSource';
 import { bookApi, createBookPracticeSource } from './bookSource';
+import { englishApi } from './englishSource';
 import { catalogFixture, markingFixture } from '../fixtures/catalog';
 import { profitLossTopic } from '../fixtures/profitLoss';
 import { practiceBank } from '../fixtures/practiceQuestions';
@@ -83,6 +84,8 @@ import { vocabularyFixture } from '../fixtures/vocabulary';
  *                                                    answer with answerVocabularyPractice (result has `review`)
  *   getBook(book) / getBookChapter(book, code) / getBookProgress(book) / saveBookReading / saveBookResult
  *   bookPracticeSource(book, code, { mode, sections, preview, onChecked }) -> study books (lib/bookSource.js)
+ *   getEnglishCourse() / getEnglishChapter(id) / getEnglishPart(id) / getEnglishProgress() / saveEnglishProgress(body)
+ *                                                 -> English Book (lib/englishSource.js); needs the server
  */
 export function createHttpDataSource() {
   const lang = (language) => `language=${encodeURIComponent(language)}`;
@@ -226,6 +229,7 @@ export function createHttpDataSource() {
     getGkRevision: () => request('/gk/revision'),
     getGkDaily: () => request(`/gk/daily?tz=${-new Date().getTimezoneOffset()}`),
     ...bookApi,
+    ...englishApi,
     bookPracticeSource: (book, code, opts) => createBookPracticeSource(book, code, opts),
     listVocabularyWords: (params = {}) => request(`/vocabulary/words?${new URLSearchParams(params)}`),
     getVocabularyWordOfDay: () => request(`/vocabulary/word-of-day?tz=${-new Date().getTimezoneOffset()}`),
@@ -603,6 +607,12 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
 
   return {
     kind: 'fixture',
+    // The English Book needs the server (lessons are not bundled offline).
+    getEnglishCourse: learnOffline,
+    getEnglishChapter: learnOffline,
+    getEnglishPart: learnOffline,
+    getEnglishProgress: learnOffline,
+    saveEnglishProgress: learnOffline,
     getTopicPatterns: ({ subject, topic }) => wait({ subject, topic, patterns: [] }),
     // Offline fixtures keep no server-side revision list.
     listBookmarks: () => wait({ total: 0, hasMore: false, groups: [], items: [] }),
