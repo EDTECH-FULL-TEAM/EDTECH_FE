@@ -12,4 +12,6 @@ export const indiaApi = {
   getIndiaProgress: () => request('/india/progress'),
   saveIndiaProgress: (section, id, body) =>
     request(`/india/progress/${encodeURIComponent(section)}/${encodeURIComponent(id)}`, { method: 'PUT', body }),
+  saveIndiaFlashcardProgress: (section, id, cardId, rating) =>
+    request(`/india/flashcards/${encodeURIComponent(section)}/${encodeURIComponent(id)}/${encodeURIComponent(cardId)}`, { method: 'PUT', body: { rating } }),
 };

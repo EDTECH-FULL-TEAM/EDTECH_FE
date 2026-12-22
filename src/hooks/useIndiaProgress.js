@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useDataSource } from '../app/DataSourceContext';
 import { useOptionalAuth } from '../app/AuthContext';
-import { applyProgress, emptyProgress, readGuestProgress, writeGuestProgress } from '../lib/indiaProgress';
+import { applyFlashcardProgress, applyProgress, emptyProgress, readGuestProgress, writeGuestProgress } from '../lib/indiaProgress';
 
 /**
  * Studied / bookmarked / last viewed in the India Knowledge Hub. Signed in: kept on the server; guest: kept in this
@@ -40,5 +40,16 @@ export default function useIndiaProgress() {
     if (signedIn) source.saveIndiaProgress(section, id, change).then(setProgress).catch(() => {});
   }, [source, signedIn]);
 
-  return { progress, mark, signedIn, ready };
+  const markFlashcard = useCallback((section, id, cardId, rating) => {
+    setProgress((p) => {
+      const next = applyFlashcardProgress(p, section, id, cardId, rating);
+      if (!signedIn) writeGuestProgress(next);
+      return next;
+    });
+    if (signedIn) {
+      source.saveIndiaFlashcardProgress(section, id, cardId, rating).then(setProgress).catch(() => {});
+    }
+  }, [source, signedIn]);
+
+  return { progress, mark, markFlashcard, signedIn, ready };
 }

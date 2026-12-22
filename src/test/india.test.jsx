@@ -13,6 +13,7 @@ import HubVisual from '../components/india/visuals/HubVisual';
 import { highlightParts } from '../components/topic-hub/Localized';
 import IndiaMapVisual, { projector } from '../components/india/visuals/IndiaMapVisual';
 import SourceList from '../components/india/SourceList';
+import VisualFlashcards from '../components/india/VisualFlashcards';
 import { indiaApi } from '../lib/indiaSource';
 
 const t = (en, bn) => ({ en, bn });
@@ -129,6 +130,300 @@ describe('India Knowledge Hub', () => {
     expect(screen.getByRole('link', { name: /ওড়িশা/ })).toBeInTheDocument();
   });
 
+  it('wildlife section cards show their own image and Commons attribution', async () => {
+    const image = {
+      src: 'https://upload.wikimedia.org/wikipedia/commons/f/fe/Beauty_of_Kaziranga_National_Park.jpg',
+      page: 'https://commons.wikimedia.org/wiki/File:Beauty_of_Kaziranga_National_Park.jpg',
+      alt: t('One-horned rhinoceros in Kaziranga', 'কাজিরাঙ্গায় একশৃঙ্গ গন্ডার'),
+      caption: t('A rhino at Kaziranga National Park', 'কাজিরাঙ্গা জাতীয় উদ্যানে গন্ডার'),
+      credit: 'Diganta Talukdar',
+      license: 'CC BY-SA 4.0',
+    };
+    const wildlife = section('wildlife', {
+      title: t('National parks and biodiversity', 'জাতীয় উদ্যান ও জীববৈচিত্র্য'),
+      entityCount: 1,
+      live: true,
+    });
+    const wildlifeEntity = {
+      id: 'kaziranga',
+      kind: 'national_park',
+      name: t('Kaziranga National Park', 'কাজিরাঙ্গা জাতীয় উদ্যান'),
+      summary: t('A World Heritage site in Assam', 'অসমের বিশ্ব ঐতিহ্যস্থল'),
+      image,
+      tags: [],
+    };
+    const source = stubSource({
+      getIndiaSection: vi.fn(async (id) => (id === 'wildlife'
+        ? { section: wildlife, entities: [wildlifeEntity] }
+        : { section: HUB.sections[0], entities: ENTITIES })),
+    });
+    renderAt('/learn/gk/india/wildlife', source);
+
+    expect(await screen.findByRole('img', { name: image.alt.bn })).toHaveAttribute('src', image.src);
+    const figure = screen.getByRole('img', { name: image.alt.bn }).closest('figure');
+    expect(figure).toHaveTextContent('Diganta Talukdar');
+    expect(figure).toHaveTextContent('CC BY-SA 4.0');
+    expect(screen.getByRole('link', { name: /কাজিরাঙ্গা জাতীয় উদ্যান/ })).toHaveAttribute('href', '/learn/gk/india/wildlife/kaziranga');
+  });
+
+  it('the interactive map searches by capital, selects states and UTs, and opens their profile facts', async () => {
+    const map = {
+      width: 40,
+      height: 40,
+      land: 'M0,0Z',
+      india: 'M1,1 L39,1 L39,39 L1,39 Z',
+      neighbours: [],
+      states: [
+        { id: 'west_bengal', name: t('West Bengal', 'পশ্চিমবঙ্গ'), d: 'M4,4 L18,4 L18,18 L4,18 Z', label: [11, 11] },
+        { id: 'delhi', name: t('Delhi', 'দিল্লি'), d: 'M22,22 L30,22 L30,30 L22,30 Z', label: [26, 26] },
+      ],
+      rivers: [],
+      ranges: [],
+      peaks: [],
+    };
+    const entities = [
+      { id: 'west_bengal', kind: 'state', name: t('West Bengal', 'পশ্চিমবঙ্গ'), capital: t('Kolkata', 'কলকাতা'), summary: t('Eastern state', 'পূর্ব ভারতের রাজ্য') },
+      { id: 'delhi', kind: 'union_territory', name: t('Delhi', 'দিল্লি'), capital: t('New Delhi', 'নয়াদিল্লি'), summary: t('National capital territory', 'জাতীয় রাজধানী অঞ্চল') },
+    ];
+    const source = stubSource({
+      getIndiaMap: vi.fn(async () => map),
+      getIndiaSection: vi.fn(async () => ({ section: HUB.sections[0], entities })),
+      getIndiaEntity: vi.fn(async (_section, id) => ({
+        ...ENTITY,
+        entity: {
+          ...ENTITY.entity,
+          ...entities.find((entity) => entity.id === id),
+          groups: [],
+          images: [],
+          sources: [],
+          claims: [],
+        },
+      })),
+    });
+    const { user } = renderAt('/learn/gk/india/map', source);
+    expect(await screen.findByRole('heading', { level: 1, name: 'ইন্টারঅ্যাক্টিভ ভারতের মানচিত্র' })).toBeInTheDocument();
+    const search = await screen.findByRole('searchbox', { name: 'রাজ্য, কেন্দ্রশাসিত অঞ্চল বা রাজধানী খোঁজো' });
+    const mapSvg = screen.getByRole('group', { name: 'ইন্টারঅ্যাক্টিভ ভারতের মানচিত্র' });
+    const mapGroup = mapSvg.querySelector('g');
+    const statePaths = mapSvg.querySelectorAll('path[role="button"]');
+    expect(statePaths[0].getAttribute('fill')).not.toBe(statePaths[1].getAttribute('fill'));
+    const stateLabels = Array.from(mapSvg.querySelectorAll('text'));
+    expect(stateLabels.find((label) => label.textContent === 'পশ্চিমবঙ্গ')).toHaveClass('text-[12px]', 'font-extrabold');
+    await user.click(screen.getByRole('button', { name: 'বড় করে দেখো' }));
+    expect(mapGroup.getAttribute('transform')).toContain('scale(1.2)');
+    await user.click(screen.getByRole('button', { name: /আগের মাপে ফেরো/ }));
+    expect(mapGroup.getAttribute('transform')).toContain('scale(1)');
+    await user.type(search, 'কলকাতা');
+    const [westBengalResult] = screen.getAllByRole('button', { name: /পশ্চিমবঙ্গ/ });
+    await user.click(westBengalResult);
+    expect(await screen.findByRole('heading', { level: 2, name: 'পশ্চিমবঙ্গ' })).toBeInTheDocument();
+    expect(statePaths[0]).toHaveAttribute('fill', '#6366f1');
+    expect(stateLabels.find((label) => label.textContent === 'পশ্চিমবঙ্গ')).toHaveClass('fill-white');
+    expect(source.getIndiaEntity).toHaveBeenCalledWith('states', 'west_bengal');
+    expect(await screen.findByRole('link', { name: /সম্পূর্ণ পরিচিতি/ })).toHaveAttribute('href', '/learn/gk/india/states/west-bengal');
+
+    await user.click(screen.getByRole('button', { name: /পরের রাজ্য বা কেন্দ্রশাসিত অঞ্চল/ }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'দিল্লি' })).toBeInTheDocument();
+    expect(screen.getByText('কেন্দ্রশাসিত অঞ্চল')).toBeInTheDocument();
+    expect(source.getIndiaEntity).toHaveBeenCalledWith('states', 'delhi');
+  });
+
+  it('map layers select rivers and physical regions and show feature-specific profile facts', async () => {
+    const map = {
+      width: 40,
+      height: 40,
+      land: 'M0,0Z',
+      india: 'M1,1 L39,1 L39,39 L1,39 Z',
+      neighbours: [],
+      states: [],
+      rivers: [
+        { id: 'ganga', name: t('Ganga', 'গঙ্গা'), d: 'M3,4 L9,10', source: [3, 4], mouth: [9, 10], label: [6, 7] },
+        { id: 'yamuna', name: t('Yamuna', 'যমুনা'), d: 'M2,6 L8,12', source: [2, 6], mouth: [8, 12], label: [5, 9] },
+      ],
+      ranges: [{ id: 'himalayas', kind: 'range', name: t('Himalayas', 'হিমালয়'), d: 'M4,4 L18,4 L18,18 L4,18 Z', label: [11, 11] }],
+      peaks: [],
+    };
+    const makeProfile = (sectionId, id, name, items) => ({
+      section: { id: sectionId, emoji: '🗺️', title: t(sectionId, sectionId) },
+      entity: {
+        id,
+        kind: sectionId === 'rivers' ? 'river_system' : 'topic',
+        name,
+        summary: t('A checked geographical profile.', 'যাচাই করা ভৌগোলিক পরিচিতি।'),
+        groups: [{ id: 'facts', title: t('Key facts', 'গুরুত্বপূর্ণ তথ্য'), items: items.map(([itemId, label, value]) => ({ id: itemId, label: t(label, label), value: t(value, value) })) }],
+        images: [],
+        sources: [],
+        claims: [],
+      },
+    });
+    const profiles = {
+      'rivers:ganga_system': makeProfile('rivers', 'ganga_system', t('The Ganga system', 'গঙ্গা নদীপ্রণালী'), [
+        ['source', 'উৎস', 'গোমুখ, গঙ্গোত্রী হিমবাহ'],
+        ['length', 'দৈর্ঘ্য', '২,৫২৫ কিমি'],
+        ['mouth', 'মোহনা', 'সাগরদ্বীপের কাছে বঙ্গোপসাগর'],
+        ['states', 'নদীপ্রবাহের রাজ্য', 'উত্তরাখণ্ড, উত্তরপ্রদেশ, বিহার, পশ্চিমবঙ্গ'],
+      ]),
+      'rivers:ganga_tributaries': makeProfile('rivers', 'ganga_tributaries', t('Tributaries of the Ganga', 'গঙ্গার উপনদী'), [
+        ['yamuna_source', 'উৎস ও সঙ্গম', 'যমুনোত্রী হিমবাহ থেকে উৎপন্ন হয়ে প্রয়াগরাজে গঙ্গায় মেশে'],
+        ['yamuna_states', 'অববাহিকার রাজ্য', 'যমুনা অববাহিকা: উত্তরাখণ্ড, উত্তরপ্রদেশ, হরিয়ানা'],
+        ['chambal_route', 'চম্বলের পথ', 'চম্বল রাজস্থানের কোটা হয়ে যমুনায় মেশে'],
+      ]),
+      'mountains:himalayas': makeProfile('mountains', 'himalayas', t('The Himalayas', 'হিমালয়'), [
+        ['origin', 'উৎপত্তি', 'নবীন ভঙ্গিল পর্বত'],
+      ]),
+    };
+    const tributaryItems = profiles['rivers:ganga_tributaries'].entity.groups[0].items;
+    profiles['rivers:ganga_tributaries'].entity.groups = [
+      { id: 'yamuna', title: t('The Yamuna: longest tributary', 'যমুনা: দীর্ঘতম উপনদী'), items: tributaryItems.slice(0, 2) },
+      { id: 'chambal', title: t('The Chambal', 'চম্বল'), items: tributaryItems.slice(2) },
+    ];
+    const source = stubSource({
+      getIndiaMap: vi.fn(async () => map),
+      getIndiaSection: vi.fn(async () => ({ section: HUB.sections[0], entities: [] })),
+      getIndiaEntity: vi.fn(async (sectionId, id) => profiles[`${sectionId}:${id}`]),
+    });
+    const { user } = renderAt('/learn/gk/india/map', source);
+    await screen.findByRole('heading', { level: 1, name: 'ইন্টারঅ্যাক্টিভ ভারতের মানচিত্র' });
+
+    await user.selectOptions(screen.getByRole('combobox'), 'rivers');
+    await user.click(screen.getByRole('button', { name: 'গঙ্গা' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'গঙ্গা' })).toBeInTheDocument();
+    expect(await screen.findByText('গোমুখ, গঙ্গোত্রী হিমবাহ')).toBeInTheDocument();
+    expect(screen.getByText('২,৫২৫ কিমি')).toBeInTheDocument();
+    expect(screen.getByText('সাগরদ্বীপের কাছে বঙ্গোপসাগর')).toBeInTheDocument();
+    expect(screen.getByText('উত্তরাখণ্ড, উত্তরপ্রদেশ, বিহার, পশ্চিমবঙ্গ')).toBeInTheDocument();
+    expect(source.getIndiaEntity).toHaveBeenCalledWith('rivers', 'ganga_system');
+    expect(screen.getByRole('link', { name: /সম্পূর্ণ পরিচিতি/ })).toHaveAttribute('href', '/learn/gk/india/rivers/ganga-system');
+
+    await user.click(screen.getByRole('button', { name: 'যমুনা' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'যমুনা' })).toBeInTheDocument();
+    expect(await screen.findByText(/যমুনোত্রী হিমবাহ/)).toBeInTheDocument();
+    expect(screen.queryByText(/চম্বল রাজস্থানের কোটা/)).not.toBeInTheDocument();
+    expect(source.getIndiaEntity).toHaveBeenCalledWith('rivers', 'ganga_tributaries');
+
+    await user.selectOptions(screen.getByRole('combobox'), 'physical');
+    const himalayas = screen.getByRole('button', { name: 'হিমালয়' });
+    himalayas.focus();
+    expect(himalayas).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { level: 2, name: 'হিমালয়' })).toBeInTheDocument();
+    expect(await screen.findByText('নবীন ভঙ্গিল পর্বত')).toBeInTheDocument();
+    expect(source.getIndiaEntity).toHaveBeenCalledWith('mountains', 'himalayas');
+  });
+
+  it('the four thematic map layers show sourced mineral belts and filter state facts by topic', async () => {
+    const map = {
+      width: 600,
+      height: 700,
+      projection: { lat1: 12, lat2: 32, lat0: 22, lon0: 82.5, n: 0.37, F: 2.6, rho0: 6.3, scale: 100, x0: -0.3, y0: 0.4 },
+      frame: { west: 65.5, east: 99.5, south: 5, north: 38.2 },
+      land: 'M0,0Z',
+      india: 'M10,10 L590,10 L590,690Z',
+      neighbours: [],
+      seas: [],
+      states: [{ id: 'west_bengal', name: t('West Bengal', 'পশ্চিমবঙ্গ'), d: 'M4,4 L18,4 L18,18 Z', label: [11, 11] }],
+      rivers: [],
+      ranges: [],
+      peaks: [],
+    };
+    const stateProfile = {
+      ...ENTITY,
+      entity: {
+        ...ENTITY.entity,
+        groups: [
+          {
+            id: 'economy',
+            title: t('Agriculture, industry and economy', 'কৃষি, শিল্প ও অর্থনীতি'),
+            items: [{ id: 'economy', label: t('Economic feature', 'অর্থনৈতিক বৈশিষ্ট্য'), value: t('Tea, jute and rice', 'চা, পাট ও ধান') }],
+          },
+          {
+            id: 'famous_places',
+            title: t('National parks and famous places', 'জাতীয় উদ্যান ও বিখ্যাত স্থান'),
+            items: [
+              { id: 'national_parks', label: t('National parks', 'জাতীয় উদ্যান'), value: t('Sundarbans and Jaldapara', 'সুন্দরবন ও জলদাপাড়া') },
+              { id: 'famous_spot', label: t('Famous place', 'বিখ্যাত স্থান'), value: t('Dakshineswar Kali Temple', 'দক্ষিণেশ্বর কালীমন্দির') },
+              { id: 'why_famous', label: t('Why famous', 'কেন বিখ্যাত'), value: t('A major pilgrimage site', 'একটি গুরুত্বপূর্ণ তীর্থস্থান') },
+              { id: 'unesco_sites', label: t('UNESCO World Heritage properties', 'UNESCO বিশ্ব ঐতিহ্য স্থাপনা'), value: t('Sundarbans and Santiniketan', 'সুন্দরবন ও শান্তিনিকেতন') },
+            ],
+          },
+        ],
+        images: [],
+        sources: [],
+        claims: [],
+      },
+    };
+    const mineralVisual = {
+      type: 'india_map',
+      alt: t('Mineral belt map', 'খনিজ বলয়ের মানচিত্র'),
+      caption: t('States are shaded to show broad belts, not exact locations.', 'বিস্তৃত বলয় বোঝাতে রাজ্য রং করা হয়েছে, নির্দিষ্ট স্থান নয়।'),
+      claims: [],
+      data: { highlight: [{ label: t('North-eastern plateau belt', 'উত্তর-পূর্ব মালভূমি বলয়'), states: ['west_bengal'], tone: 'rose' }] },
+    };
+    const mineralProfile = {
+      section: { id: 'minerals', emoji: '⛏️', title: t('Minerals', 'খনিজ') },
+      entity: {
+        id: 'mineral_belts',
+        name: t('Mineral belts of India', 'ভারতের খনিজ বলয়'),
+        summary: t('Broad geological belts', 'বিস্তৃত ভূতাত্ত্বিক বলয়'),
+        groups: [{ id: 'belts', title: t('Main mineral belts', 'প্রধান খনিজ বলয়'), visual: mineralVisual, items: [] }],
+        sources: [],
+        claims: [],
+      },
+    };
+    const wildlifeImage = {
+      src: 'https://upload.wikimedia.org/wikipedia/commons/f/fe/Beauty_of_Kaziranga_National_Park.jpg',
+      page: 'https://commons.wikimedia.org/wiki/File:Beauty_of_Kaziranga_National_Park.jpg',
+      alt: t('One-horned rhinoceros in Kaziranga', 'কাজিরাঙ্গায় একশৃঙ্গ গন্ডার'),
+      caption: t('A rhino at Kaziranga National Park', 'কাজিরাঙ্গা জাতীয় উদ্যানে গন্ডার'),
+      credit: 'Diganta Talukdar',
+      license: 'CC BY-SA 4.0',
+    };
+    const wildlifeSection = {
+      section: { id: 'wildlife', title: t('National parks and biodiversity', 'জাতীয় উদ্যান ও জীববৈচিত্র্য') },
+      entities: [{
+        id: 'kaziranga',
+        name: t('Kaziranga National Park', 'কাজিরাঙ্গা জাতীয় উদ্যান'),
+        image: wildlifeImage,
+      }],
+    };
+    const source = stubSource({
+      getIndiaMap: vi.fn(async () => map),
+      getIndiaSection: vi.fn(async (id) => (id === 'wildlife'
+        ? wildlifeSection
+        : { section: HUB.sections[0], entities: [ENTITIES[1]] })),
+      getIndiaEntity: vi.fn(async (sectionId) => (sectionId === 'minerals' ? mineralProfile : stateProfile)),
+    });
+    const { user } = renderAt('/learn/gk/india/map', source);
+    await screen.findByRole('heading', { level: 1, name: 'ইন্টারঅ্যাক্টিভ ভারতের মানচিত্র' });
+
+    const layerSelect = screen.getByRole('combobox');
+    const statePath = screen.getByRole('group', { name: 'ইন্টারঅ্যাক্টিভ ভারতের মানচিত্র' }).querySelector('path[role="button"]');
+    await user.selectOptions(layerSelect, 'minerals');
+    expect(await screen.findByRole('heading', { level: 2, name: 'ভারতের খনিজ বলয়' })).toBeInTheDocument();
+    expect(statePath).toHaveAttribute('fill', '#fda4af');
+    expect(source.getIndiaEntity).toHaveBeenCalledWith('minerals', 'mineral_belts');
+
+    await user.click(statePath);
+    await screen.findByRole('heading', { level: 2, name: 'পশ্চিমবঙ্গ' });
+    await user.selectOptions(layerSelect, 'parks');
+    await user.click(await screen.findByText('জাতীয় উদ্যান ও বিখ্যাত স্থান'));
+    expect(await screen.findByText('সুন্দরবন ও জলদাপাড়া')).toBeInTheDocument();
+    expect(screen.queryByText('দক্ষিণেশ্বর কালীমন্দির')).not.toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: wildlifeImage.alt.bn })).toHaveAttribute('src', wildlifeImage.src);
+    expect(screen.getByRole('link', { name: /কাজিরাঙ্গা জাতীয় উদ্যান/ })).toHaveAttribute('href', '/learn/gk/india/wildlife/kaziranga');
+
+    await user.selectOptions(layerSelect, 'economic');
+    await user.click(await screen.findByText('কৃষি, শিল্প ও অর্থনীতি'));
+    expect(await screen.findByText('চা, পাট ও ধান')).toBeInTheDocument();
+    expect(screen.queryByText('সুন্দরবন ও জলদাপাড়া')).not.toBeInTheDocument();
+
+    await user.selectOptions(layerSelect, 'historical');
+    await user.click(await screen.findByText('জাতীয় উদ্যান ও বিখ্যাত স্থান'));
+    expect(await screen.findByText('দক্ষিণেশ্বর কালীমন্দির')).toBeInTheDocument();
+    expect(screen.getByText('সুন্দরবন ও শান্তিনিকেতন')).toBeInTheDocument();
+    expect(screen.queryByText('সুন্দরবন ও জলদাপাড়া')).not.toBeInTheDocument();
+  });
+
   it('an empty section says it is being written and links to reading and practice', async () => {
     renderAt('/learn/gk/india/rivers');
     expect(await screen.findByText('এই বিভাগটি লেখা চলছে')).toBeInTheDocument();
@@ -183,12 +478,74 @@ describe('India Knowledge Hub', () => {
 
   it('progress helpers mirror the server: counts, unmark, last viewed; data-year labels read naturally', () => {
     let p = applyProgress(emptyProgress(), 'states', 'goa', { studied: true, bookmarked: true }, 'T1');
-    expect(p.counts).toEqual({ studied: 1, bookmarked: 1 });
+    expect(p.counts).toMatchObject({ studied: 1, bookmarked: 1 });
     p = applyProgress(p, 'states', 'goa', { studied: false, viewed: true }, 'T2');
-    expect(p.counts).toEqual({ studied: 0, bookmarked: 1 });
+    expect(p.counts).toMatchObject({ studied: 0, bookmarked: 1 });
     expect(p.last).toEqual({ section: 'states', entity: 'goa', at: 'T2' });
     expect(asOfText('FY2024-25')).toEqual({ en: 'FY 2024-25', bn: 'অর্থবর্ষ ২০২৪-২৫' });
     expect(asOfText('2026-12-22')).toEqual({ en: 'as of 22-12-2026', bn: '২২-১২-২০২৬ অনুযায়ী' });
+  });
+
+  it('visual flashcards hide the answer until recall, then reveal and advance', async () => {
+    const user = userEvent.setup();
+    const cards = [
+      { id: 'location', prompt: { bn: 'রঙ করা রাজ্যটি কোনটি?' }, answer: { bn: 'পশ্চিমবঙ্গ' }, explanation: { bn: 'রাজ্যের রাজধানী কলকাতা।' }, claims: ['c01'], image: null },
+      { id: 'capital', prompt: { bn: 'পশ্চিমবঙ্গের রাজধানী কী?' }, answer: { bn: 'কলকাতা' }, explanation: { bn: 'কলকাতা পশ্চিমবঙ্গের রাজধানী।' }, claims: ['c01'], image: null },
+    ];
+    const onRate = vi.fn();
+    render(<VisualFlashcards cards={cards} onRate={onRate} />);
+    expect(screen.getByText('রঙ করা রাজ্যটি কোনটি?')).toBeInTheDocument();
+    expect(screen.queryByText('পশ্চিমবঙ্গ')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reveal flashcard answer' }));
+    expect(screen.getByText('পশ্চিমবঙ্গ')).toBeInTheDocument();
+    expect(screen.getByText('রাজ্যের রাজধানী কলকাতা।')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /ঠিক মনে পড়েছে/ }));
+    expect(onRate).toHaveBeenCalledWith('good', 'location');
+    await user.click(screen.getByRole('button', { name: /পরের/ }));
+    expect(screen.getByText('পশ্চিমবঙ্গের রাজধানী কী?')).toBeInTheDocument();
+    expect(screen.queryByText('কলকাতা')).not.toBeInTheDocument();
+  });
+
+  it('each flashcard shows only its own question image, with no generic map fallback', async () => {
+    const user = userEvent.setup();
+    const famousSpotImage = {
+      src: 'https://upload.wikimedia.org/wikipedia/commons/1/1c/Tirupati_Temple.jpg',
+      page: 'https://commons.wikimedia.org/wiki/File:Tirupati_Temple.jpg',
+      alt: { bn: 'তিরুমালা ভেঙ্কটেশ্বর মন্দির' },
+      caption: { bn: 'তিরুমালা ভেঙ্কটেশ্বর তীর্থ' },
+      credit: 'Mondalpooja',
+      license: 'CC BY-SA 4.0',
+    };
+    const capitalImage = {
+      src: 'https://upload.wikimedia.org/wikipedia/commons/4/4d/Andhra_Pradeah_Capital_Region.jpg',
+      page: 'https://commons.wikimedia.org/wiki/File:Andhra_Pradeah_Capital_Region.jpg',
+      alt: { bn: 'অমরাবতীকে চিহ্নিত করা অন্ধ্রপ্রদেশের রাজধানী অঞ্চলের মানচিত্র' },
+      caption: { bn: 'কৃষ্ণা নদীর তীরে অমরাবতীর অবস্থান' },
+      credit: 'Vin09',
+      license: 'CC BY-SA 4.0',
+    };
+    render(<VisualFlashcards cards={[
+      {
+        id: 'andhra_pradesh_famous_spot',
+        prompt: { bn: 'অন্ধ্রপ্রদেশের বিখ্যাত মন্দির কোনটি?' },
+        answer: { bn: 'তিরুমালা ভেঙ্কটেশ্বর মন্দির' },
+        explanation: { bn: 'বিশ্ববিখ্যাত বৈষ্ণব তীর্থ।' },
+        image: famousSpotImage,
+        claims: ['c01'],
+      },
+      {
+        id: 'andhra_pradesh_capital',
+        prompt: { bn: 'অন্ধ্রপ্রদেশের রাজধানী কোনটি?' },
+        answer: { bn: 'অমরাবতী' },
+        explanation: { bn: 'অমরাবতী অন্ধ্রপ্রদেশের রাজধানী।' },
+        image: capitalImage,
+        claims: ['c01'],
+      },
+    ]} />);
+    expect(screen.getByRole('img', { name: 'তিরুমালা ভেঙ্কটেশ্বর মন্দির' })).toHaveAttribute('src', famousSpotImage.src);
+    await user.click(screen.getByRole('button', { name: /পরের/ }));
+    expect(screen.getByRole('img', { name: capitalImage.alt.bn })).toHaveAttribute('src', capitalImage.src);
+    expect(screen.queryByRole('img', { name: 'তিরুমালা ভেঙ্কটেশ্বর মন্দির' })).not.toBeInTheDocument();
   });
 
   it('group pictures are drawn from the data: every label from the content, alt text for screen readers, unknown types draw nothing', () => {
@@ -243,11 +600,17 @@ describe('India Knowledge Hub', () => {
         { id: 'gujarat', name: b('গুজরাত'), d: 'M5,5Z', label: [50, 300] },
         { id: 'ladakh', name: b('লাদাখ'), d: 'M6,6Z', label: [150, 60], stroke: false },
       ],
+      rivers: [
+        { id: 'ganga', name: b('গঙ্গা'), d: 'M210,120 L300,260 L420,400', source: [210, 120], mouth: [420, 400], label: [300, 260] },
+      ],
     };
     const data = {
       highlight: [{ label: b('কর্কটক্রান্তি যায়: ৮টি রাজ্য'), states: ['gujarat'], tone: 'amber' }],
       lines: [{ lat: 23.5, label: b('কর্কটক্রান্তি ২৩°৩০´ উ'), short: b('২৩°৩০´ উ') }],
       points: [{ lat: 25.15, lon: 82.57, label: b('মির্জাপুর') }],
+      rivers: [
+        { id: 'ganga', source_label: b('গঙ্গোত্রী / গোমুখ'), mouth_label: b('সাগরদ্বীপ / বঙ্গোপসাগর'), tone: 'sky' },
+      ],
     };
     const { container, unmount } = render(<IndiaMapVisual data={data} map={map} />);
     const svg = container.querySelector('svg');
@@ -257,6 +620,10 @@ describe('India Knowledge Hub', () => {
     expect(svg.textContent).not.toContain('কর্কটক্রান্তি ২৩°৩০´ উ');
     expect(svg.textContent).toContain('মির্জাপুর');
     expect(svg.textContent).toContain('নেপাল');
+    expect(svg.textContent).toContain('গঙ্গা');
+    expect(svg.textContent).toContain('গঙ্গোত্রী / গোমুখ');
+    expect(svg.textContent).toContain('সাগরদ্বীপ / বঙ্গোপসাগর');
+    expect(screen.getByText('শেষপ্রান্ত')).toBeInTheDocument();
     expect(screen.getByText('কর্কটক্রান্তি ২৩°৩০´ উ')).toBeInTheDocument(); // legend
     expect(screen.getByText('কর্কটক্রান্তি যায়: ৮টি রাজ্য')).toBeInTheDocument();
     unmount();

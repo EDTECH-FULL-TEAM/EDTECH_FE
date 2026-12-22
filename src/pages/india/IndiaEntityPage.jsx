@@ -9,6 +9,9 @@ import useIndiaProgress from '../../hooks/useIndiaProgress';
 import HubAccordion from '../../components/india/HubAccordion';
 import LevelSwitch from '../../components/india/LevelSwitch';
 import SourceList from '../../components/india/SourceList';
+import HubPhoto from '../../components/india/HubPhoto';
+import HubVisual from '../../components/india/visuals/HubVisual';
+import VisualFlashcards from '../../components/india/VisualFlashcards';
 import { Tricolour } from '../../components/india/SectionTile';
 import { CARD_FOR_BOOK, IN, KIND, idFromSlug, indiaPaths, progressKey } from '../../lib/indiaCopy';
 import { bookChapterPath } from '../../lib/bookCopy';
@@ -54,13 +57,49 @@ function ExamCorner({ exam }) {
   );
 }
 
+/**
+ * The page's opening map and photos, before the facts: the map beside the first two photos on wide screens, the
+ * rest of the photos below.
+ */
+function Glance({ entity, sourceNumbersFor }) {
+  const images = entity.images || [];
+  if (!entity.map && !images.length) return null;
+  const side = entity.map ? images.slice(0, 2) : [];
+  const below = entity.map ? images.slice(2) : images;
+  return (
+    <section aria-labelledby="india-glance" className="mt-6">
+      <h2 id="india-glance" className="mb-3 text-lg font-bold text-slate-900 dark:text-white">
+        <span aria-hidden="true">🗺️ </span>
+        <Localized value={IN.glanceTitle} />
+      </h2>
+      <div className={entity.map && side.length ? 'grid gap-4 md:grid-cols-5' : ''}>
+        {entity.map && (
+          <div className={side.length ? 'md:col-span-3' : ''}>
+            <HubVisual visual={entity.map} sourceNumbers={sourceNumbersFor(entity.map)} />
+          </div>
+        )}
+        {side.length > 0 && (
+          <div className="grid content-start gap-4 sm:grid-cols-2 md:col-span-2 md:grid-cols-1">
+            {side.map((img) => <HubPhoto key={img.src} image={img} />)}
+          </div>
+        )}
+      </div>
+      {below.length > 0 && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {below.map((img) => <HubPhoto key={img.src} image={img} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function IndiaEntityPage() {
   const params = useParams();
   const sectionId = idFromSlug(params.section);
   const id = idFromSlug(params.id);
   const source = useDataSource();
   const res = useResource(`india:entity:${sectionId}:${id}`, () => source.getIndiaEntity(sectionId, id));
-  const { progress, mark } = useIndiaProgress();
+  const { progress, mark, markFlashcard } = useIndiaProgress();
   const [level, setLevelState] = useState(readLevel);
   const setLevel = useCallback((l) => {
     setLevelState(l);
@@ -122,6 +161,14 @@ export default function IndiaEntityPage() {
               </button>
             </div>
           </header>
+
+          <Glance entity={e} sourceNumbersFor={sourceNumbersFor} />
+          <VisualFlashcards
+            cards={e.flashcards}
+            map={e.map}
+            progressCounts={progress.counts}
+            onRate={(rating, cardId) => markFlashcard(sectionId, e.id, cardId, rating)}
+          />
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-3">

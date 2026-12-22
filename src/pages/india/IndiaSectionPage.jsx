@@ -11,6 +11,7 @@ import { useLanguagePreference } from '../../hooks/useLanguagePreference';
 import { CARD_FOR_BOOK, IN, KIND, idFromSlug, indiaPaths, progressKey } from '../../lib/indiaCopy';
 import { bookChapterPath, bookHomePath } from '../../lib/bookCopy';
 import { toSlug } from '../../lib/routes';
+import HubPhoto from '../../components/india/HubPhoto';
 import { Breadcrumb, btnPrimary, btnSecondary, card, chip, studiedIn } from './shared';
 
 /** Where to read and practise while a section has no published topics yet. */
@@ -40,20 +41,20 @@ function EmptySection({ section }) {
 
 function EntityCard({ section, entity, state }) {
   return (
-    <Link
-      to={indiaPaths.entity(section, entity.id)}
-      className="group flex flex-col rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:bg-slate-900 dark:ring-slate-800"
-    >
-      <span className="flex items-start justify-between gap-2">
-        <Localized value={entity.name} as="h3" className="text-lg font-bold text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300" />
-        <span className="flex shrink-0 gap-1 text-sm" aria-hidden="true">
-          {state?.bookmarked && <span title="bookmarked">★</span>}
-          {state?.studiedAt && <span title="studied" className="text-emerald-600">✓</span>}
+    <article className="group flex flex-col rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:bg-slate-900 dark:ring-slate-800">
+      {entity.image && <div className="mb-3"><HubPhoto image={entity.image} /></div>}
+      <Link to={indiaPaths.entity(section, entity.id)} className="flex flex-1 flex-col rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+        <span className="flex items-start justify-between gap-2">
+          <Localized value={entity.name} as="h3" className="text-lg font-bold text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300" />
+          <span className="flex shrink-0 gap-1 text-sm" aria-hidden="true">
+            {state?.bookmarked && <span title="bookmarked">★</span>}
+            {state?.studiedAt && <span title="studied" className="text-emerald-600">✓</span>}
+          </span>
         </span>
-      </span>
-      {KIND[entity.kind] && <Localized value={KIND[entity.kind]} className={`${chip} mt-1 w-fit bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300`} />}
-      <Localized value={entity.summary} as="p" className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300" />
-    </Link>
+        {KIND[entity.kind] && <Localized value={KIND[entity.kind]} className={`${chip} mt-1 w-fit bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300`} />}
+        <Localized value={entity.summary} as="p" className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300" />
+      </Link>
+    </article>
   );
 }
 

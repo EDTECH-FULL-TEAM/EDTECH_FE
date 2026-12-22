@@ -3,9 +3,10 @@ import PageShell from '../../components/navigation/PageShell';
 import { Localized } from '../../components/topic-hub/Localized';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 import { SectionTile, Tricolour } from '../../components/india/SectionTile';
+import HubVisual from '../../components/india/visuals/HubVisual';
 import useIndiaProgress from '../../hooks/useIndiaProgress';
 import { GK_REVISION, IN, indiaPaths } from '../../lib/indiaCopy';
-import { Breadcrumb, card, chip, studiedIn, useIndiaHub } from './shared';
+import { Breadcrumb, btnSecondary, card, chip, studiedIn, useIndiaHub } from './shared';
 
 function QuickCard({ to, icon, title, sub, soon = false }) {
   const inner = (
@@ -54,6 +55,32 @@ export default function IndiaHubPage() {
         {!signedIn && <Localized value={IN.signInForProgress} as="p" className="mt-4 text-sm font-medium text-white/80" />}
       </section>
 
+      {data && (
+        <section aria-labelledby="india-overview-map" className="mt-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="india-overview-map" className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <span aria-hidden="true">🗺️ </span>
+              <Localized value={{ bn: 'ভারতের মানচিত্র', en: 'Map of India' }} />
+            </h2>
+            <Link to="/learn/gk/india/map" className={btnSecondary}>
+              <Localized value={IN.interactiveMap} /> →
+            </Link>
+          </div>
+          <HubVisual
+            visual={{
+              type: 'india_map',
+              claims: [],
+              alt: { bn: 'ছবি: ভারতের অবস্থান, সীমা, রাজ্য ও কেন্দ্রশাসিত অঞ্চল', en: 'Picture: the location and boundaries of India with states and union territories' },
+              data: {
+                highlight: [
+                  { label: { bn: 'ভারতের মূল ভূখণ্ড', en: 'Mainland India' }, states: ['arunachal_pradesh', 'gujarat', 'west_bengal'], tone: 'sky' }
+                ]
+              }
+            }}
+          />
+        </section>
+      )}
+
       {last && (
         <section className={`${card} mt-6 flex flex-wrap items-center justify-between gap-3 border-l-4 border-orange-400`}>
           <span>
@@ -84,7 +111,7 @@ export default function IndiaHubPage() {
         <section aria-labelledby="india-quick" className="mt-10">
           <h2 id="india-quick" className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white"><Localized value={IN.quickTitle} /></h2>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
-            <QuickCard icon="🗺️" title={IN.mapQuiz} sub={IN.mapQuizSub} soon />
+            <QuickCard to="/learn/gk/india/map" icon="🗺️" title={IN.interactiveMap} sub={IN.interactiveMapSub} />
             <QuickCard to="/learn/gk/geography" icon="✍️" title={IN.practiseGeo} sub={IN.practiseGeoSub} />
             <QuickCard to={GK_REVISION} icon="🔁" title={IN.revision} sub={IN.revisionSub} />
           </div>

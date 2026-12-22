@@ -14,12 +14,12 @@ const DRAWINGS = { zones: ZonesVisual, extent: ExtentVisual, clocks: ClockVisual
  * A group's picture: an SVG drawn from the group's sourced data, its alt text for screen readers, a caption and
  * the numbered source links. An unknown type draws nothing, so an older app never breaks on new content.
  */
-export default function HubVisual({ visual, sourceNumbers = [] }) {
+export default function HubVisual({ visual, sourceNumbers = [], map = null }) {
   const Drawing = DRAWINGS[visual?.type];
   if (!Drawing) return null;
   return (
     <figure className="rounded-2xl bg-gradient-to-br from-slate-50 via-white to-indigo-50/60 p-3 ring-1 ring-slate-200 sm:p-4 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 dark:ring-slate-800">
-      <Drawing data={visual.data} />
+      <Drawing data={visual.data} map={map} />
       {visual.alt && <Localized value={visual.alt} as="p" className="sr-only" />}
       {(visual.caption || sourceNumbers.length > 0) && (
         <figcaption className="mt-2 text-center text-xs font-medium text-slate-500 dark:text-slate-400">

@@ -12,16 +12,44 @@ const TONE = {
   violet: { fill: 'fill-violet-300 dark:fill-violet-500/80', stroke: 'stroke-violet-600 dark:stroke-violet-300', text: 'fill-violet-800 dark:fill-violet-200', swatch: 'bg-violet-300 dark:bg-violet-500/80', line: 'bg-violet-600 dark:bg-violet-300' },
 };
 const SET_TONES = ['amber', 'sky', 'emerald'];
+/** Physical regions by kind: translucent, so coloured states show through. */
+const REGION = {
+  range: { fill: 'fill-amber-900/30 stroke-amber-900/60 dark:fill-amber-300/25 dark:stroke-amber-200/60', text: 'fill-amber-950 dark:fill-amber-100', swatch: 'bg-amber-900/40 dark:bg-amber-300/40' },
+  plateau: { fill: 'fill-orange-500/25 stroke-orange-800/50 dark:fill-orange-300/20 dark:stroke-orange-200/50', text: 'fill-orange-950 dark:fill-orange-100', swatch: 'bg-orange-500/40 dark:bg-orange-300/40' },
+  plain: { fill: 'fill-lime-500/25 stroke-lime-800/40 dark:fill-lime-300/20 dark:stroke-lime-200/40', text: 'fill-lime-950 dark:fill-lime-100', swatch: 'bg-lime-500/40 dark:bg-lime-300/40' },
+  desert: { fill: 'fill-yellow-400/45 stroke-yellow-800/50 dark:fill-yellow-300/25 dark:stroke-yellow-200/50', text: 'fill-yellow-950 dark:fill-yellow-100', swatch: 'bg-yellow-400/60 dark:bg-yellow-300/40' },
+  other: { fill: 'fill-teal-500/25 stroke-teal-800/50 dark:fill-teal-300/20 dark:stroke-teal-200/50', text: 'fill-teal-950 dark:fill-teal-100', swatch: 'bg-teal-500/40 dark:bg-teal-300/40' },
+};
+const regionStyle = (kind) => REGION[kind] || REGION.other;
+const REGION_LABEL = {
+  range: { bn: 'পর্বতশ্রেণি', en: 'Mountain range' },
+  plateau: { bn: 'মালভূমি', en: 'Plateau' },
+  plain: { bn: 'সমভূমি', en: 'Plain' },
+  desert: { bn: 'মরুভূমি', en: 'Desert' },
+  other: { bn: 'উপকূল, বদ্বীপ ও উপত্যকা', en: 'Coast, delta and valley' },
+};
+const MAP_WORDS = {
+  river: { bn: 'নদী', en: 'River' },
+  source: { bn: 'উৎস', en: 'Source' },
+  end: { bn: 'শেষপ্রান্ত', en: 'End point' },
+  peak: { bn: 'শৃঙ্গ', en: 'Peak' },
+};
 const LINE_TONES = ['rose', 'violet', 'sky', 'emerald', 'amber'];
 const HALO = { paintOrder: 'stroke', strokeWidth: 4, strokeLinejoin: 'round' };
 
 // One request per page load, shared by every map on the page.
 let mapRequest = null;
+let mapRequestSource = null;
 export function loadIndiaMap() {
-  mapRequest ||= indiaApi.getIndiaMap().catch((e) => {
-    mapRequest = null;
-    throw e;
-  });
+  const getMap = indiaApi.getIndiaMap;
+  if (!mapRequest || mapRequestSource !== getMap) {
+    mapRequestSource = getMap;
+    mapRequest = getMap().catch((e) => {
+      mapRequest = null;
+      mapRequestSource = null;
+      throw e;
+    });
+  }
   return mapRequest;
 }
 
@@ -91,6 +119,10 @@ export default function IndiaMapVisual({ data, map: preloaded = null }) {
   }, [preloaded]);
 
   const sets = (data.highlight || []).map((h, i) => ({ ...h, tone: TONE[h.tone] ? h.tone : SET_TONES[i % SET_TONES.length] }));
+  const pick = (rows, layer) => (rows || []).map((row) => ({ row, f: (map?.[layer] || []).find((x) => x.id === row.id) })).filter((x) => x.f);
+  const regions = pick(data.ranges, 'ranges');
+  const rivers = pick(data.rivers, 'rivers');
+  const peaks = pick(data.peaks, 'peaks');
   const lines = (data.lines || []).map((l, i) => ({ ...l, tone: TONE[l.tone] ? l.tone : LINE_TONES[i % LINE_TONES.length] }));
 
   if (failed) return null;
@@ -126,10 +158,25 @@ export default function IndiaMapVisual({ data, map: preloaded = null }) {
             return <path key={`${i}-${id}`} d={s.d} fill={firstSet.get(id) === i ? undefined : `url(#${hatch}-${i})`} className={firstSet.get(id) === i ? TONE[set.tone].fill : undefined} />;
           }),
         )}
+        {regions.map(({ row, f }) => (
+          <path key={`r-${f.id}`} d={f.d} className={regionStyle(f.kind).fill} strokeWidth="0.8" strokeLinejoin="round" />
+        ))}
         {map.states.filter((s) => s.stroke !== false).map((s) => (
           <path key={s.id} d={s.d} fill="none" className="stroke-slate-400 dark:stroke-slate-500" strokeWidth="0.6" strokeLinejoin="round" />
         ))}
         <path d={map.india} fill="none" className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.4" strokeLinejoin="round" />
+
+        {rivers.map(({ row, f }) => (
+          <path
+            key={`v-${f.id}`}
+            d={f.d}
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={row.faint ? 1.1 : 2.4}
+            className={row.faint ? 'stroke-sky-500/70 dark:stroke-sky-400/60' : TONE[row.tone]?.stroke || 'stroke-sky-600 dark:stroke-sky-400'}
+          />
+        ))}
 
         {lines.map((l, i) => {
           const [x, y, anchor] = lineLabelAt(project, map, l);
@@ -152,6 +199,42 @@ export default function IndiaMapVisual({ data, map: preloaded = null }) {
           return s && <SvgText key={id} value={s.name} x={fitX(s.name, s.label[0], 13, map.width)} y={s.label[1]} size={13} weight={800} className="fill-slate-900 stroke-white dark:fill-white dark:stroke-slate-900" style={HALO} />;
         })}
 
+        {regions.map(({ row, f }) => (
+          <SvgText key={`rl-${f.id}`} value={row.label || f.name} x={fitX(row.label || f.name, f.label[0], 12, map.width)} y={f.label[1]} size={12} weight={800} className={`${regionStyle(f.kind).text} italic stroke-white/90 dark:stroke-slate-900`} style={HALO} />
+        ))}
+        {rivers.filter(({ row }) => !row.faint).map(({ row, f }) => (
+          <SvgText key={`vl-${f.id}`} value={row.label || f.name} x={fitX(row.label || f.name, f.label[0], 12, map.width)} y={f.label[1] - 5} size={12} weight={800} className={`${TONE[row.tone]?.text || TONE.sky.text} italic stroke-white dark:stroke-slate-900`} style={HALO} />
+        ))}
+        {rivers.flatMap(({ row, f }) =>
+          [
+            ['source', row.source_label],
+            ['mouth', row.mouth_label],
+          ]
+            .filter(([, label]) => label)
+            .map(([end, label]) => {
+              const [x, y] = f[end];
+              const left = x > map.width - 130;
+              const tone = TONE[row.tone] || TONE.sky;
+              return (
+                <g key={`${f.id}-${end}`}>
+                  {end === 'source'
+                    ? <circle cx={x} cy={y} r="4.5" className={`fill-white ${tone.stroke} dark:fill-slate-900`} strokeWidth="2.2" />
+                    : <path d={`M${x},${y - 6} L${x + 6},${y} L${x},${y + 6} L${x - 6},${y} Z`} className={`${tone.fill} stroke-white dark:stroke-slate-900`} strokeWidth="1.5" />}
+                  <SvgText value={label} x={left ? x - 8 : x + 8} y={y + 4} size={12} weight={800} anchor={left ? 'end' : 'start'} className={`${tone.text} stroke-white dark:stroke-slate-900`} style={HALO} />
+                </g>
+              );
+            }),
+        )}
+        {peaks.map(({ row, f }) => {
+          const [x, y] = f.at;
+          const left = x > map.width - 120;
+          return (
+            <g key={`p-${f.id}`}>
+              <path d={`M${x},${y - 7} L${x + 6},${y + 4} L${x - 6},${y + 4} Z`} className="fill-stone-800 stroke-white dark:fill-stone-100 dark:stroke-slate-900" strokeWidth="1.5" strokeLinejoin="round" />
+              <SvgText value={row.label || f.name} x={left ? x - 8 : x + 8} y={y + 4} size={12} weight={800} anchor={left ? 'end' : 'start'} className="fill-stone-900 stroke-white dark:fill-stone-100 dark:stroke-slate-900" style={HALO} />
+            </g>
+          );
+        })}
         {(data.points || []).map((p, i) => {
           const [x, y] = project(p.lon, p.lat);
           const left = x > map.width - 110; // near the east edge: label on the left of the dot
@@ -164,7 +247,7 @@ export default function IndiaMapVisual({ data, map: preloaded = null }) {
         })}
       </svg>
 
-      {(sets.length > 0 || lines.length > 0) && (
+      {(sets.length > 0 || lines.length > 0 || regions.length > 0 || rivers.length > 0 || peaks.length > 0) && (
         <ul className="mx-auto mt-2 flex max-w-xl flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
           {sets.map((set, i) => (
             <li key={`s${i}`} className="flex items-center gap-1.5">
@@ -178,6 +261,36 @@ export default function IndiaMapVisual({ data, map: preloaded = null }) {
               <Localized value={l.label} />
             </li>
           ))}
+          {[...new Set(regions.map(({ f }) => (REGION[f.kind] ? f.kind : 'other')))].map((kind) => (
+            <li key={`k-${kind}`} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={`inline-block size-3.5 rounded ${REGION[kind].swatch}`} />
+              <Localized value={REGION_LABEL[kind]} />
+            </li>
+          ))}
+          {rivers.some(({ row }) => !row.faint) && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="inline-block h-1 w-5 rounded bg-sky-600 dark:bg-sky-400" />
+              <Localized value={MAP_WORDS.river} />
+            </li>
+          )}
+          {rivers.some(({ row }) => row.source_label) && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="inline-block size-3 rounded-full border-2 border-sky-700 bg-white dark:border-sky-300 dark:bg-slate-900" />
+              <Localized value={MAP_WORDS.source} />
+            </li>
+          )}
+          {rivers.some(({ row }) => row.mouth_label) && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="inline-block size-2.5 rotate-45 bg-sky-700 dark:bg-sky-300" />
+              <Localized value={MAP_WORDS.end} />
+            </li>
+          )}
+          {peaks.length > 0 && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="text-stone-800 dark:text-stone-100">▲</span>
+              <Localized value={MAP_WORDS.peak} />
+            </li>
+          )}
         </ul>
       )}
     </div>
