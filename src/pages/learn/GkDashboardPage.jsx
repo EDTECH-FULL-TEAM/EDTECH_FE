@@ -13,11 +13,14 @@ import { SubjectTabs } from './SubjectPage';
 import { BookEntryCard } from './BookHomePage';
 import CustomTestLauncher from '../../components/custom-test/CustomTestLauncher';
 import GkDrills from '../../components/gk/GkDrills';
+import IndiaTeaser from '../../components/india/IndiaTeaser';
 import PriorityBadge, { PriorityLegend } from '../../components/priority/PriorityBadge';
 import StageChip from '../../components/mastery/StageChip';
 
 export const gkCardPath = (code) => `/learn/gk/${toSlug(code)}`;
 export const GK_REVISION_PATH = '/learn/gk/revision';
+/** Inner tabs of the GK page (?view=…); chapters is the default and has no parameter. */
+const VIEWS = ['chapters', 'drills', 'india'];
 
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
 
@@ -152,10 +155,10 @@ export default function GkDashboardPage() {
       alive = false;
     };
   }, [source, auth?.user, attempt]);
-  // Which tab: chapters (default) or drills; kept in the URL so the drill page's back link returns here.
+  // Which tab: chapters (default), drills or the India Knowledge Hub; kept in the URL so back links return here.
   const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'drills' ? 'drills' : 'chapters';
-  const setView = (v) => setParams(v === 'drills' ? { view: 'drills' } : {}, { replace: true });
+  const view = VIEWS.includes(params.get('view')) ? params.get('view') : 'chapters';
+  const setView = (v) => setParams(v === 'chapters' ? {} : { view: v }, { replace: true });
   const topicNames = useMemo(
     () => (data ? Object.fromEntries(data.cards.flatMap((c) => c.topics.map((t) => [t, c.title]))) : {}),
     [data],
@@ -182,7 +185,7 @@ export default function GkDashboardPage() {
       <CustomTestLauncher subject="gs" className="mt-6" />
 
       <div role="tablist" aria-label={DRILL.tabsLabel.en} className="mt-8 flex gap-2 border-b border-slate-200 dark:border-slate-800">
-        {[['chapters', '📚', DRILL.tabChapters], ['drills', '⚡', DRILL.tabDrills]].map(([id, icon, label]) => {
+        {[['chapters', '📚', DRILL.tabChapters], ['drills', '⚡', DRILL.tabDrills], ['india', '🧭', DRILL.tabIndia]].map(([id, icon, label]) => {
           const on = view === id;
           return (
             <button
@@ -202,11 +205,17 @@ export default function GkDashboardPage() {
         })}
       </div>
 
-      {view === 'drills' ? (
+      {view === 'india' && (
+        <div role="tabpanel" id="gk-panel-india" aria-labelledby="gk-tab-india">
+          <IndiaTeaser className="mt-6" />
+        </div>
+      )}
+      {view === 'drills' && (
         <div role="tabpanel" id="gk-panel-drills" aria-labelledby="gk-tab-drills">
           <GkDrills className="mt-6" />
         </div>
-      ) : (
+      )}
+      {view === 'chapters' && (
       <div role="tabpanel" id="gk-panel-chapters" aria-labelledby="gk-tab-chapters">
       <BookEntryCard card="indian_history" onlyIfStarted className="mt-6 block max-w-4xl" />
       <PriorityLegend className="mt-4 max-w-4xl" />

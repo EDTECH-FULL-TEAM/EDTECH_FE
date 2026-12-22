@@ -97,9 +97,11 @@ export function slotsFor(value) {
 // ---- Key-point highlighting (fact pages) ---------------------------------------------------
 const D = '[0-9০-৯]';
 const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December|জানুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর';
-const UNITS = 'km|kilometres|per cent|%|কিমি|কিলোমিটার|শতাংশ|মিটার|metres';
-// Dates ("29 December 1972", "June 1972"), then numbers of two or more digits or with a decimal/unit.
-const NUMBER_SRC = `${D}{1,2}\\s+(?:${MONTHS})(?:,?\\s+${D}{4})?|(?:${MONTHS})\\s+${D}{4}|${D}+(?:[.,]${D}+)*\\s?(?:${UNITS})|${D}{2,}(?:[.,]${D}+)*`;
+const UNITS = 'km|kilometres|per cent|%|কিমি|কিলোমিটার|শতাংশ|মিটার|metres|ঘণ্টা|মিনিট|hours|minutes';
+// Dates ("29 December 1972", "June 1972"), angles ("82°30´"), then numbers with a unit, with a decimal point
+// ("3.28") or of two or more digits.
+const ANGLE = `${D}{1,3}°(?:${D}{1,2}[´′'])?`;
+const NUMBER_SRC = `${D}{1,2}\\s+(?:${MONTHS})(?:,?\\s+${D}{4})?|(?:${MONTHS})\\s+${D}{4}|${ANGLE}|${D}+(?:[.,]${D}+)*\\s?(?:${UNITS})|${D}+(?:[.,]${D}+)+|${D}{2,}`;
 // Not inside a word, and not after a hyphen: "GK-HIS-102" or "COP-30" is a code, not a number.
 const NOT_IN_WORD = '(?<![\\p{L}\\p{M}\\p{N}-])';
 const NOT_BEFORE_WORD = '(?![\\p{L}\\p{N}])';
@@ -194,8 +196,9 @@ export function FallbackBadge() {
  * @param {boolean} [props.markdown]  render Markdown + math (use a block `as`)
  * @param {boolean} [props.inline]    Markdown without paragraph wrappers (titles)
  * @param {boolean} [props.breaks]    single newlines become line breaks (lessons)
+ * @param {string[]} [props.highlight] with `markdown`: colour dates, numbers and these key terms
  */
-export const Localized = memo(function Localized({ value, as: Tag = 'span', markdown = false, inline = false, breaks = false, className }) {
+export const Localized = memo(function Localized({ value, as: Tag = 'span', markdown = false, inline = false, breaks = false, highlight = null, className }) {
   const slots = useMemo(() => slotsFor(value), [value]);
   return slots.map(({ source, targets, fallbackFor }) => (
     <Tag
@@ -206,7 +209,7 @@ export const Localized = memo(function Localized({ value, as: Tag = 'span', mark
       className={className}
     >
       {fallbackFor.length > 0 && <FallbackBadge />}
-      {markdown ? <MathMarkdown source={value[source]} inline={inline} breaks={breaks} /> : value[source]}
+      {markdown ? <MathMarkdown source={value[source]} inline={inline} breaks={breaks} highlight={highlight} /> : value[source]}
     </Tag>
   ));
 });

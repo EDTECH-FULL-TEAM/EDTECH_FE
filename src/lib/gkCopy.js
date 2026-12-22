@@ -12,6 +12,7 @@ export const DRILL = Object.freeze({
   drillCount: (n) => t(`${n} drills`, `${bnDigits(n)}টি ড্রিল`),
   tabChapters: t('Chapters & books', 'অধ্যায় ও বই'),
   tabDrills: t('Confusion drills', 'বিভ্রান্তি ড্রিল'),
+  tabIndia: t('India Knowledge Hub', 'ভারত জানো'),
   tabsLabel: t('GK views', 'সাধারণ জ্ঞানের ভাগ'),
   attempted: (done, total) => t(`${done}/${total} attempted`, `${bnDigits(done)}/${bnDigits(total)} চেষ্টা করেছ`),
   left: (n) => t(n ? `${n} left` : 'All done ✓', n ? `${bnDigits(n)}টি বাকি` : 'সব শেষ ✓'),

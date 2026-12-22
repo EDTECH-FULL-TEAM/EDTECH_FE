@@ -2,6 +2,7 @@ import { ApiError, request } from './api';
 import { createFixturePracticeSource, createGkFactPracticeSource, createGkDrillPracticeSource, createHttpPracticeSource, createPyqPracticeSource } from './practiceSource';
 import { bookApi, createBookPracticeSource } from './bookSource';
 import { englishApi } from './englishSource';
+import { indiaApi } from './indiaSource';
 import { catalogFixture, markingFixture } from '../fixtures/catalog';
 import { profitLossTopic } from '../fixtures/profitLoss';
 import { practiceBank } from '../fixtures/practiceQuestions';
@@ -85,6 +86,7 @@ import { vocabularyFixture } from '../fixtures/vocabulary';
  *   getBook(book) / getBookChapter(book, code) / getBookProgress(book) / saveBookReading / saveBookResult
  *   bookPracticeSource(book, code, { mode, sections, preview, onChecked }) -> study books (lib/bookSource.js)
  *   getEnglishCourse() / getEnglishChapter(id) / getEnglishPart(id) / getEnglishProgress() / saveEnglishProgress(body)
+ *   getIndiaHub() / getIndiaMap() / getIndiaSection(section) / getIndiaEntity(section, id) / getIndiaProgress() / saveIndiaProgress(section, id, body)
  *   startEnglishQuiz / startEnglishRevision / checkEnglishItem / submitEnglishQuiz / getEnglishResults / getEnglishResult /
  *   getEnglishMistakes / updateEnglishMistake / analyzeEnglishWriting / getEnglishWriteHistory / getEnglishWriting /
  *   getEnglishWriteStats / aiCheckEnglishItem
@@ -233,6 +235,7 @@ export function createHttpDataSource() {
     getGkDaily: () => request(`/gk/daily?tz=${-new Date().getTimezoneOffset()}`),
     ...bookApi,
     ...englishApi,
+    ...indiaApi,
     bookPracticeSource: (book, code, opts) => createBookPracticeSource(book, code, opts),
     listVocabularyWords: (params = {}) => request(`/vocabulary/words?${new URLSearchParams(params)}`),
     getVocabularyWordOfDay: () => request(`/vocabulary/word-of-day?tz=${-new Date().getTimezoneOffset()}`),
@@ -612,6 +615,12 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     kind: 'fixture',
     // The English Book needs the server (lessons are not bundled offline).
     getEnglishCourse: learnOffline,
+    getIndiaHub: learnOffline,
+    getIndiaMap: learnOffline,
+    getIndiaSection: learnOffline,
+    getIndiaEntity: learnOffline,
+    getIndiaProgress: learnOffline,
+    saveIndiaProgress: learnOffline,
     getEnglishChapter: learnOffline,
     getEnglishPart: learnOffline,
     getEnglishProgress: learnOffline,
