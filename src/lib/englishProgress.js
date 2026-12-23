@@ -61,14 +61,19 @@ export function readingOrder(course) {
   return (course?.levels || []).flatMap((l) => l.chapters.filter((c) => c.available).flatMap((c) => c.parts.map((p) => ({ ...p, chapter: c }))));
 }
 
-/** Status of one chapter for the student: soon | not_started | reading | done. */
+/**
+ * Status of one chapter for the student: soon | not_started | reading | done. Only lessons the student marked
+ * Done count: opening or scrolling a lesson never changes a chapter's status or progress.
+ */
 export function chapterStatus(chapter, progress) {
   if (!chapter.available) return 'soon';
   const done = chapter.parts.filter((p) => progress.parts[p.id]?.completedAt).length;
   if (done && done === chapter.parts.length) return 'done';
-  const touched = chapter.parts.some((p) => progress.parts[p.id]?.completedAt || progress.parts[p.id]?.lastSeenAt);
-  return touched ? 'reading' : 'not_started';
+  return done ? 'reading' : 'not_started';
 }
+
+/** A lesson opened but not yet marked Done: shown as a reminder only, never counted as progress. */
+export const isOpenedNotDone = (state) => Boolean(state?.lastSeenAt && !state?.completedAt);
 
 /** Overall progress: completed / total available parts, percent, suggested next part, last part opened. */
 export function englishSummary(course, progress) {

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDataSource } from '../../app/DataSourceContext';
 import PageShell from '../../components/navigation/PageShell';
 import { Localized } from '../../components/topic-hub/Localized';
 import { LoadError } from '../funnel/FunnelLayout';
 import useEnglishProgress from '../../hooks/useEnglishProgress';
+import { useResource } from '../../hooks/useResource';
+import { paragraphStatus, readParagraphProgress } from '../../lib/englishParagraphs';
 import { EN, englishPaths } from '../../lib/englishCopy';
-import { btnPrimary, btnSecondary, card, chip } from './shared';
+import { btnPrimary, btnSecondary, card, chip, levelTone } from './shared';
 
 const MODES = ['sentence', 'translate', 'paragraph'];
 const MAX = { sentence: 1500, translate: 1500, paragraph: 3000 };
@@ -48,13 +50,12 @@ export default function EnglishWritePage() {
   const tooLong = text.trim().length > MAX[mode];
   const canCheck = !busy && text.trim().length >= 2 && !tooLong && (mode !== 'translate' || task.trim().length > 0);
 
-  async function check(e) {
-    e.preventDefault();
-    if (!canCheck) return;
+  // First the free rules check (no AI); the AI is called only when the student asks for a deeper check.
+  async function run(deep) {
     setBusy(true);
     setError(null);
     try {
-      const body = { mode, text: text.trim(), ...(task.trim() && mode !== 'sentence' && { task: task.trim() }) };
+      const body = { mode, text: text.trim(), deep, ...(task.trim() && mode !== 'sentence' && { task: task.trim() }) };
       setResult(await source.analyzeEnglishWriting(body));
       loadProgress();
     } catch (err) {
@@ -62,6 +63,11 @@ export default function EnglishWritePage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function check(e) {
+    e.preventDefault();
+    if (canCheck) run(false);
   }
 
   async function open(id) {
@@ -87,6 +93,9 @@ export default function EnglishWritePage() {
       <header className="mt-3">
         <Localized value={EN.write.title} as="h1" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white" />
         <Localized value={EN.write.sub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />
+        <a href="#paragraphs" className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-full bg-indigo-50 px-4 text-sm font-semibold text-indigo-800 ring-1 ring-indigo-200 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-200 dark:ring-indigo-500/30">
+          📖 <Localized value={EN.para.sectionTitle} /> ↓
+        </a>
       </header>
 
       {ready && !signedIn && (
@@ -134,14 +143,24 @@ export default function EnglishWritePage() {
 
           {error && <div className="mt-4"><LoadError error={error} onRetry={() => setError(null)} /></div>}
           {result && (
-            <div ref={resultRef} tabIndex={-1} className="mt-6 outline-none">
+            <div ref={resultRef} tabIndex={-1} className="mt-6 space-y-3 outline-none">
               <WriteResult result={result} />
+              {result.source === 'rules' && result.reason === 'basic_first' && (
+                <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+                  <Localized value={EN.write.deepHint} as="p" className="text-sm text-slate-600 dark:text-slate-300" />
+                  <button type="button" className={btnPrimary} disabled={busy} onClick={() => run(true)}>
+                    ✨ <Localized value={busy ? EN.write.checking : EN.write.deepCheck} />
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
           <ProgressPanel {...progress} onOpen={open} />
         </>
       )}
+
+      <ParagraphLibrary />
     </PageShell>
   );
 }
@@ -300,6 +319,64 @@ export function WriteResult({ result }) {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * The paragraph library under the Sentence Builder (open to guests): filter by level; each card shows this
+ * browser's progress on it (lib/englishParagraphs.js).
+ */
+function ParagraphLibrary() {
+  const source = useDataSource();
+  const res = useResource('english:paragraphs', () => source.getEnglishParagraphs());
+  const [level, setLevel] = useState('all');
+  const progress = useMemo(readParagraphProgress, []);
+  const list = res.data?.paragraphs || [];
+  const shown = level === 'all' ? list : list.filter((p) => p.level === level);
+  return (
+    <section id="paragraphs" className="mt-10 scroll-mt-20" aria-labelledby="para-lib-h">
+      <h2 id="para-lib-h" className="text-xl font-bold text-slate-900 dark:text-white"><Localized value={EN.para.sectionTitle} /></h2>
+      <Localized value={EN.para.sectionSub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />
+      {res.status === 'error' && <div className="mt-4"><LoadError error={res.error} onRetry={res.retry} /></div>}
+      {res.status === 'ready' && (
+        <>
+          <div role="group" aria-label="Level" className="mt-4 flex flex-wrap gap-2">
+            {['all', ...(res.data.levels || [])].map((l) => (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={level === l}
+                onClick={() => setLevel(l)}
+                className={`${chip} min-h-9 px-3 text-sm ring-1 ${level === l ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700'}`}
+              >
+                <Localized value={l === 'all' ? EN.para.all : EN.para.levels[l]} />
+              </button>
+            ))}
+          </div>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {shown.map((p) => {
+              const st = paragraphStatus(progress[p.id], p.count);
+              return (
+                <li key={p.id}>
+                  <Link to={englishPaths.paragraph(p.id)} className={`${card} flex h-full flex-col gap-2 p-4 transition hover:-translate-y-0.5 hover:ring-indigo-300 sm:p-4`}>
+                    <span className="flex flex-wrap items-center gap-2 text-xs">
+                      <Localized value={EN.para.levels[p.level]} className={`${chip} ${levelTone[p.level]}`} />
+                      <Localized value={p.topic} className="text-slate-500 dark:text-slate-400" />
+                      {st.finished && <Localized value={EN.para.doneBadge} className={`${chip} bg-emerald-600 text-white`} />}
+                    </span>
+                    <Localized value={p.title} className="text-lg font-bold text-slate-900 dark:text-white" />
+                    <span className="mt-auto text-xs text-slate-500 dark:text-slate-400">
+                      <Localized value={EN.para.sentences(p.count)} />
+                      {st.best !== null ? <> · <Localized value={EN.para.best(st.best, p.count)} /></> : st.answered > 0 ? <> · <Localized value={EN.para.inProgress(st.firstRight, p.count)} /></> : null}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 

@@ -9,7 +9,7 @@ import { createFixtureDataSource } from '../lib/dataSource';
 import { clearResourceCache } from '../hooks/useResource';
 import { languageStore } from '../hooks/useLanguagePreference';
 import { ApiError } from '../lib/api';
-import { englishSummary, mergeBody, readLocal, withChange } from '../lib/englishProgress';
+import { chapterStatus, englishSummary, isOpenedNotDone, mergeBody, readLocal, withChange } from '../lib/englishProgress';
 
 const t = (en, bn) => ({ en, bn });
 const partCard = (id, n) => ({ id, title: t(`Word order ${n}`, `শব্দের ক্রম ${n}`), minutes: 12 });
@@ -123,12 +123,85 @@ const WRITE_RESULT = {
 };
 const WRITE_STATS = { total: 3, recent: 3, errorFree: 33, errorsPer100Words: { earlier: 20, latest: 10 }, frequent: [{ id: 'tense.present_simple.third_person_s', title: t('He / she / it + verb-s', 'He / she / it + verb-s'), count: 2, lesson: { partId: 'L2-02-p03', chapterId: 'L2-02' } }], usage: { used: 1, limit: 30, left: 29 } };
 const WRITE_HISTORY = [{ id: 'w0', mode: 'translate', text: 'I eat rice.', verdict: 'correct', errorCount: 0, source: 'ai', createdAt: '2026-12-16T00:00:00Z' }];
+const SPOKEN_COURSE = {
+  levels: [{ id: 'S1', title: t('Speaking foundations', 'কথা বলার ভিত'), modules: [
+    { id: 'S1-01', level: 'S1', number: 1, title: t('Greetings and goodbyes', 'শুভেচ্ছা ও বিদায়'), available: true, draft: false, minutes: 15 },
+    { id: 'S1-02', level: 'S1', number: 2, title: t('Introducing yourself', 'নিজের পরিচয় দেওয়া'), available: false, draft: false, minutes: null },
+  ] }],
+  totals: { modules: 2, available: 1 },
+};
+const SPOKEN_MODULE = {
+  id: 'S1-01', level: 'S1', status: 'PUBLISHED', title: t('Greetings and goodbyes', 'শুভেচ্ছা ও বিদায়'), minutes: 15,
+  goal_bn: 'শুভেচ্ছা জানাতে শিখবে।', situation_bn: 'কলেজে দেখা।',
+  speakers: { A: { name: 'Riya', role_bn: 'ছাত্রী' }, B: { name: 'Sen', role_bn: 'শিক্ষক' } },
+  dialogue: [{ speaker: 'A', en: 'Good morning, sir.', bn: 'সুপ্রভাত, স্যার।' }],
+  expressions: [{ en: 'Good morning', bn: 'সুপ্রভাত', use_bn: 'সকালে দেখা হলে।' }],
+  vocabulary: [{ en: 'morning', bn: 'সকাল', example: 'Good morning.' }],
+  pronunciation: [{ en: 'morning', say_bn: 'মর্‌নিং', tip_bn: 'শেষের ng নাক দিয়ে।' }],
+  mistakes: [{ wrong: 'Good night at meeting', right: 'Good evening.', why_bn: 'দেখা হলে evening বলো।' }],
+  speak: [{ en: 'Good morning.', bn: 'সুপ্রভাত।' }],
+  roleplay: { setting_bn: 'বিকেলে বন্ধুর সঙ্গে দেখা।', you_bn: 'তুমি বন্ধু।', start: 'r1', nodes: {
+    r1: { say: { en: 'How are you?', bn: 'কেমন আছ?' }, options: [
+      { en: 'I am fine, thanks.', ok: true, next: 'r2' },
+      { en: 'Good night.', ok: false, why_bn: 'এখন বিকেল।' },
+    ] },
+    r2: { say: { en: 'Goodbye!', bn: 'বিদায়!' }, end: true },
+  } },
+  practice: [{ id: 'S1-01-t01', prompt_bn: 'শুভ সকাল বলো।' }],
+  previous: null, next: { id: 'S1-02', title: t('Introducing yourself', 'নিজের পরিচয় দেওয়া') },
+};
+
+const PARA_CARD = { id: 'P-E01', level: 'easy', title: t('My Family', 'আমার পরিবার'), topic: t('Family', 'পরিবার'), count: 2 };
+const PARA = {
+  ...PARA_CARD,
+  words: [{ bn: 'কৃষক', en: 'farmer' }],
+  sentences: [
+    { index: 0, bn: 'আমার বাবা একজন কৃষক।', hint_bn: 'পেশার আগে a / an বসে।' },
+    { index: 1, bn: 'আমরা সবাই একে অপরকে ভালোবাসি।', hint_bn: 'We-এর সঙ্গে love।' },
+  ],
+  next: { id: 'P-E02', level: 'easy', title: t('My Village', 'আমার গ্রাম'), topic: t('Village', 'গ্রাম'), count: 5 },
+};
+function PARA_CHECK(index, text) {
+  const model = index === 0 ? 'My father is a farmer.' : 'We love one another.';
+  const base = { index, model, alternatives: index === 1 ? ['We all love each other.'] : [], tips: [], lesson: { partId: 'L1-05-p02', chapterId: 'L1-05' } };
+  if (text.toLowerCase().replace(/[.]$/, '') === model.toLowerCase().replace(/[.]$/, '')) return { ...base, verdict: 'correct', answer: model, diff: [], mistakes: [] };
+  if (!text) return { ...base, verdict: 'wrong', answer: model, diff: [], mistakes: [] };
+  return {
+    ...base,
+    verdict: 'close',
+    answer: model,
+    diff: [{ word: 'my', op: 'same' }, { word: 'father', op: 'same' }, { word: 'is', op: 'same' }, { word: 'a', op: 'missing' }, { word: 'farmer', op: 'same' }],
+    mistakes: [{ kind: 'article', wrong: '', right: 'a', explain_bn: '"a" বাদ পড়েছে।' }],
+  };
+}
 
 function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {}) {
   return {
     ...createFixtureDataSource({ latencyMs: 0 }),
     getMe: async () => ({ user: signedIn ? { id: 'u1', name: 'Riya', email: 'riya@example.com' } : null }),
     getEnglishCourse: vi.fn(async () => course()),
+    getSpokenCourse: vi.fn(async () => SPOKEN_COURSE),
+    getSpokenModule: vi.fn(async () => SPOKEN_MODULE),
+    getSpokenProgress: vi.fn(async () => ({ lessons: {} })),
+    saveSpokenProgress: vi.fn(async ({ lessons }) => ({ lessons: Object.fromEntries(lessons.map((item) => [item.id, { done: item.done ?? false, bestMatch: item.match ?? 0 }])) })),
+    checkSpokenPractice: vi.fn(async ({ id, text }) => {
+      const correct = text.trim().toLowerCase() === 'good morning, sir.';
+      return {
+        id,
+        correct,
+        skipped: !text.trim(),
+        answer: 'Good morning, sir.',
+        accept: ['Good morning, sir.'],
+        ...(!correct && text.trim() && {
+          nearest: 'Good morning, sir.',
+          diff: [
+            { word: 'Good', op: 'same' },
+            { word: 'morning', op: 'same' },
+            { word: 'sir.', op: 'missing' },
+          ],
+        }),
+      };
+    }),
     getEnglishChapter: vi.fn(async (id) => chapter(id)),
     getEnglishPart: vi.fn(async (id) => part(id)),
     getEnglishProgress: vi.fn(async () => server),
@@ -145,6 +218,10 @@ function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {
     aiCheckEnglishItem: vi.fn(async () => WRITE_RESULT),
     getEnglishWriteStats: vi.fn(async () => WRITE_STATS),
     getEnglishWriteHistory: vi.fn(async () => WRITE_HISTORY),
+    getEnglishParagraphs: vi.fn(async () => ({ levels: ['easy', 'medium', 'hard'], paragraphs: [PARA_CARD, { id: 'P-H01', level: 'hard', title: t('Cyclone', 'ঘূর্ণিঝড়'), topic: t('Disaster', 'দুর্যোগ'), count: 5 }] })),
+    getEnglishParagraph: vi.fn(async () => PARA),
+    getEnglishParagraphModel: vi.fn(async () => ({ id: 'P-E01', en: 'My father is a farmer. We love one another.' })),
+    checkEnglishParagraph: vi.fn(async (id, { index, text }) => PARA_CHECK(index, text)),
     getEnglishWriting: vi.fn(async (id) => ({ ...WRITE_RESULT, id, mode: 'translate', task: 'আমি ভাত খাই।', text: 'I eat rice.', source: 'rules', reason: 'USER_QUOTA', analysis: { ...WRITE_RESULT.analysis, original: 'I eat rice.', corrected: 'I eat rice.', verdict: 'unchecked', errors: [], steps_bn: [], alternatives: [], practice: [] } })),
     updateEnglishMistake: vi.fn(async (id, body) => ({ ...MISTAKE, ...body })),
     startEnglishRevision: vi.fn(async () => {
@@ -177,6 +254,8 @@ const path = () => screen.getByTestId('path').textContent;
 beforeEach(() => {
   localStorage.clear();
   clearResourceCache();
+  delete window.SpeechRecognition;
+  delete window.webkitSpeechRecognition;
   act(() => languageStore.set('en'));
 });
 
@@ -193,6 +272,20 @@ describe('English progress helpers', () => {
     expect(s.last.id).toBe('L0-05-p02');
     expect(mergeBody(p)).toEqual({ parts: [{ id: 'L0-05-p02', completed: true, completedAt: '2026-12-01T00:00:00Z' }], last: 'L0-05-p02' });
   });
+
+  it('opening a lesson never counts: only Done changes a chapter\'s status and progress', () => {
+    const chapter = { available: true, parts: [{ id: 'L0-05-p01' }, { id: 'L0-05-p02' }] };
+    let p = { parts: {}, last: null };
+    p = withChange(p, { id: 'L0-05-p01', seen: true, last: 'L0-05-p01' });
+    expect(chapterStatus(chapter, p)).toBe('not_started');
+    expect(isOpenedNotDone(p.parts['L0-05-p01'])).toBe(true);
+    expect(englishSummary(course(), p)).toMatchObject({ completed: 0, percent: 0 });
+    p = withChange(p, { id: 'L0-05-p01', completed: true });
+    expect(chapterStatus(chapter, p)).toBe('reading');
+    expect(isOpenedNotDone(p.parts['L0-05-p01'])).toBe(false);
+    p = withChange(p, { id: 'L0-05-p02', completed: true });
+    expect(chapterStatus(chapter, p)).toBe('done');
+  });
 });
 
 describe('English module', () => {
@@ -202,13 +295,74 @@ describe('English module', () => {
     expect(screen.getAllByRole('link', { name: /English: from zero/ })[0]).toHaveAttribute('href', '/english');
   });
 
-  it('home: book with progress, Sentence Builder open, spoken English "coming soon", start link', async () => {
+  it('home: book with progress, Sentence Builder and Spoken English links, start link', async () => {
     renderAt('/english');
     expect(await screen.findByRole('heading', { level: 1, name: 'Learn English' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /English Book/ })).toHaveAttribute('href', '/english/book');
     expect(screen.getByRole('link', { name: /Sentence Builder/ })).toHaveAttribute('href', '/english/write');
-    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Spoken English/ })).toHaveAttribute('href', '/english/speak');
     expect(screen.getByRole('link', { name: /^Start the first lesson/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01');
+  });
+
+  it('spoken course lists published modules and labels unavailable lessons', async () => {
+    renderAt('/english/speak');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Spoken English' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /S1-01/ })).toHaveAttribute('href', '/english/speak/S1-01');
+    expect(screen.getByText('Coming soon')).toBeInTheDocument();
+  });
+
+  it('spoken lesson supports role-play, text checking, and signed-in completion', async () => {
+    const { user, source } = renderAt('/english/speak/S1-01', stubSource({ signedIn: true }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Greetings and goodbyes' })).toBeInTheDocument();
+    expect(screen.getByText('Good morning, sir.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Choose a useful expression/ })).toHaveAttribute('href', '#spoken-expressions');
+    await user.click(screen.getByRole('button', { name: 'Good night.' }));
+    expect(screen.getByText('এখন বিকেল।')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('শুভ সকাল বলো।'), 'Good morning, sir.');
+    await user.click(screen.getByRole('button', { name: /Check answer/ }));
+    expect(await screen.findByText(/Good work — your answer matches/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Mark lesson complete/ }));
+    await waitFor(() => expect(source.saveSpokenProgress).toHaveBeenCalledWith({ lessons: [{ id: 'S1-01', done: true }] }));
+  });
+
+  it('spoken practice explains missing words and clears old feedback when the student edits', async () => {
+    const { user, source } = renderAt('/english/speak/S1-01');
+    await screen.findByRole('heading', { level: 1, name: 'Greetings and goodbyes' });
+    const input = screen.getByLabelText('শুভ সকাল বলো।');
+    await user.type(input, 'Good morning');
+    await user.click(screen.getByRole('button', { name: /Check answer/ }));
+
+    expect(await screen.findByText(/Compare your sentence with this close answer/)).toBeInTheDocument();
+    expect(screen.getByText('Closest answer')).toBeInTheDocument();
+    expect(screen.getByText('sir.', { selector: 'span.rounded' })).toHaveClass('font-semibold');
+
+    await user.clear(input);
+    await user.type(input, 'Good morning, sir.');
+    expect(screen.queryByText('Closest answer')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Check answer/ }));
+    expect(await screen.findByText(/Good work — your answer matches/)).toBeInTheDocument();
+    expect(source.checkSpokenPractice).toHaveBeenCalledTimes(2);
+  });
+
+  it('requires consent before browser speech recognition and shows the transcript match', async () => {
+    let recognition;
+    class FakeRecognition {
+      constructor() { recognition = this; }
+      start() {}
+      abort() {}
+    }
+    window.SpeechRecognition = FakeRecognition;
+    const { user } = renderAt('/english/speak/S1-01');
+    await screen.findByRole('heading', { level: 1, name: 'Greetings and goodbyes' });
+    await user.click(screen.getByRole('button', { name: /Start speaking/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please agree to speech recognition');
+    await user.click(screen.getByRole('checkbox'));
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /Start speaking/ }));
+    expect(recognition.onresult).toBeTypeOf('function');
+    act(() => recognition.onresult({ results: [[{ transcript: 'Good morning.' }]] }));
+    expect(await screen.findByText((_, element) => element.tagName === 'P' && element.textContent.includes('Heard: Good morning.'))).toBeInTheDocument();
+    expect(screen.getByText((_, element) => element.tagName === 'P' && element.textContent.includes('Word match: 100%'))).toBeInTheDocument();
   });
 
   it('book: every level and chapter listed, unwritten ones "coming soon" but still open; search filters', async () => {
@@ -249,9 +403,13 @@ describe('English module', () => {
     expect(screen.getByText('13 practice questions are ready for this lesson.')).toBeInTheDocument();
     await waitFor(() => expect(readLocal().last?.part).toBe('L0-05-p02'));
 
-    await user.click(screen.getByRole('button', { name: /^Mark as completed/ }));
+    expect(readLocal().parts['L0-05-p02']?.completedAt).toBeFalsy(); // opening is not completing
+    expect(screen.getByText(/Only lessons marked Done count/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Done/ }));
     expect(screen.getByRole('button', { name: /Completed/ })).toHaveAttribute('aria-pressed', 'true');
     expect(readLocal().parts['L0-05-p02'].completedAt).toBeTruthy();
+    expect(screen.getByText(/Lesson done! 1 of/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Go to the next lesson/ })).toHaveAttribute('href', '/english/book/L0-06/L0-06-p01');
 
     await user.click(screen.getByRole('button', { name: /^Bookmark/ }));
     expect(readLocal().parts['L0-05-p02'].bookmarked).toBe(true);
@@ -273,7 +431,7 @@ describe('English module', () => {
     await screen.findByRole('heading', { level: 1, name: /Word order L0-05-p02/ });
     await waitFor(() => expect(source.saveEnglishProgress).toHaveBeenCalledWith({ parts: [{ id: 'L0-05-p01', completed: true, completedAt: '2026-12-10T00:00:00Z' }], last: 'L0-05-p01' }));
     expect(localStorage.getItem('edtech:english')).toBeNull();
-    await user.click(screen.getByRole('button', { name: /^Mark as completed/ }));
+    await user.click(screen.getByRole('button', { name: /^Done/ }));
     await waitFor(() => expect(source.saveEnglishProgress).toHaveBeenCalledWith({ parts: [{ id: 'L0-05-p02', completed: true }] }));
   });
   it('lesson: practice and test links', async () => {
@@ -397,7 +555,7 @@ it('sentence builder: guests are asked to sign in', async () => {
     expect(check).toBeDisabled();
     await user.type(screen.getByRole('textbox', { name: /Your English/ }), 'he go to school');
     await user.click(check);
-    expect(source.analyzeEnglishWriting).toHaveBeenCalledWith({ mode: 'sentence', text: 'he go to school' });
+    expect(source.analyzeEnglishWriting).toHaveBeenCalledWith({ mode: 'sentence', text: 'he go to school', deep: false });
 
     expect(await screen.findByText('Needs correction')).toBeInTheDocument();
     expect(screen.getByText('Checked by AI')).toBeInTheDocument();
@@ -433,7 +591,61 @@ it('sentence builder: guests are asked to sign in', async () => {
     expect(check).toBeDisabled();
     await user.type(screen.getByRole('textbox', { name: /Bengali sentence/ }), 'আমি ভাত খাই।');
     await user.click(check);
-    expect(source.analyzeEnglishWriting).toHaveBeenCalledWith({ mode: 'translate', text: 'I eat rice.', task: 'আমি ভাত খাই।' });
+    expect(source.analyzeEnglishWriting).toHaveBeenCalledWith({ mode: 'translate', text: 'I eat rice.', deep: false, task: 'আমি ভাত খাই।' });
+  }, 20000);
+
+  it('sentence builder: the free check comes first; the AI runs only when asked', async () => {
+    const source = stubSource({ signedIn: true });
+    source.analyzeEnglishWriting.mockImplementationOnce(async () => ({ ...WRITE_RESULT, source: 'rules', reason: 'basic_first' }));
+    const { user } = renderAt('/english/write', source);
+    await user.type(await screen.findByRole('textbox', { name: /Your English/ }), 'he go to school');
+    await user.click(screen.getByRole('button', { name: /Check my English/ }));
+    expect(await screen.findByText(/Free basic check \(no AI used\)/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Check deeper with AI/ }));
+    expect(source.analyzeEnglishWriting).toHaveBeenLastCalledWith({ mode: 'sentence', text: 'he go to school', deep: true });
+  }, 20000);
+
+  it('paragraph practice: listed under the Sentence Builder for guests too, with a level filter', async () => {
+    const { user } = renderAt('/english/write');
+    expect(await screen.findByRole('link', { name: /My Family/ })).toHaveAttribute('href', '/english/write/p/P-E01');
+    expect(screen.getByRole('link', { name: /Cyclone/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Hard/ }));
+    expect(screen.queryByRole('link', { name: /My Family/ })).toBeNull();
+  }, 20000);
+
+  it('paragraph practice: read, translate each sentence, see the mistake explained, then the result', async () => {
+    localStorage.removeItem('edtech:english:paragraphs');
+    const source = stubSource();
+    const { user } = renderAt('/english/write/p/P-E01', source);
+    expect(await screen.findByRole('heading', { level: 1, name: /My Family/ })).toBeInTheDocument();
+    expect(screen.getByText(/আমার বাবা একজন কৃষক। আমরা সবাই/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull(); // read first
+    await user.click(screen.getByRole('button', { name: /start translating/ }));
+
+    const [first, second] = screen.getAllByRole('listitem').filter((li) => within(li).queryByRole('textbox'));
+    await user.click(within(first).getByRole('button', { name: /Hint/ }));
+    expect(within(first).getByText('পেশার আগে a / an বসে।')).toBeInTheDocument();
+    await user.type(within(first).getByRole('textbox'), 'My father is farmer.');
+    await user.click(within(first).getByRole('button', { name: /^Check/ }));
+    expect(source.checkEnglishParagraph).toHaveBeenCalledWith('P-E01', { index: 0, text: 'My father is farmer.' });
+    expect(await within(first).findByText('Almost right')).toBeInTheDocument();
+    expect(within(first).getByText('+a')).toBeInTheDocument();
+    expect(within(first).getByText(/"a" বাদ পড়েছে।/)).toBeInTheDocument();
+    expect(within(first).getByRole('link', { name: /Read the lesson/ })).toHaveAttribute('href', '/english/book/L1-05/L1-05-p02');
+    expect(within(first).queryByRole('button', { name: /Check deeper with AI/ })).toBeNull(); // guests: no AI
+
+    await user.click(within(first).getByRole('button', { name: /Try again/ }));
+    await user.clear(within(first).getByRole('textbox'));
+    await user.type(within(first).getByRole('textbox'), 'My father is a farmer.');
+    await user.click(within(first).getByRole('button', { name: /^Check/ }));
+    expect(await within(first).findByText('Correct!')).toBeInTheDocument();
+
+    await user.type(within(second).getByRole('textbox'), 'We all love each other.');
+    await user.click(within(second).getByRole('button', { name: /^Check/ }));
+    expect(await screen.findByRole('heading', { name: /Your result/ })).toBeInTheDocument();
+    expect(screen.getByText(/0 of 2 sentences right on the first try/)).toBeInTheDocument();
+    expect(await screen.findByText('My father is a farmer. We love one another.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Next paragraph/ })).toHaveAttribute('href', '/english/write/p/P-E02');
   }, 20000);
 it('practice: a wrong written answer can be checked by the AI (signed in only)', async () => {
     const source = stubSource({ signedIn: true });

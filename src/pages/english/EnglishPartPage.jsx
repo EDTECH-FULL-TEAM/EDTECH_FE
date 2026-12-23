@@ -36,8 +36,8 @@ function Block({ id, title, step, children, className = card }) {
 
 /**
  * One lesson part (/english/book/:chapterId/:partId): the 12-step teaching structure in order, the chapter's
- * other lessons beside it, and Previous · Mark as completed · Next. Opening a lesson records it as the place to
- * continue from; nothing is locked.
+ * other lessons beside it, and Previous · Done · Next. Opening a lesson only records it as the place to continue
+ * from; a lesson counts as complete (status, progress bars) only when the student presses Done. Nothing is locked.
  */
 export default function EnglishPartPage() {
   const { chapterId, partId } = useParams();
@@ -139,7 +139,9 @@ export default function EnglishPartPage() {
               </Block>
             </div>
 
-            <nav aria-label="Lessons" className="mt-8 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+            <DonePanel part={p} chapter={chapter.data} progress={progress} done={done} />
+
+            <nav aria-label="Lessons" className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
               {p.previous ? (
                 <Link to={englishPaths.part(p.previous.id)} className={`${btnSecondary} justify-start`}>
                   ← <span className="min-w-0 truncate"><Localized value={EN.previous} /></span>
@@ -163,6 +165,29 @@ export default function EnglishPartPage() {
         </div>
       )}
     </PageShell>
+  );
+}
+
+/**
+ * Above the Done button: before Done, what Done means (only Done lessons count); after Done, how much of the
+ * chapter is complete and a button to the next lesson. Nothing here marks anything by itself.
+ */
+function DonePanel({ part, chapter, progress, done }) {
+  if (!done) {
+    return <Localized value={EN.markDoneHint} as="p" className="mt-8 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800/60 dark:text-slate-200 dark:ring-slate-700" />;
+  }
+  const parts = chapter?.parts || [];
+  const count = parts.filter((x) => progress.parts[x.id]?.completedAt).length;
+  const complete = parts.length > 0 && count === parts.length;
+  return (
+    <div role="status" className="mt-8 rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:ring-emerald-500/30">
+      <Localized value={complete ? EN.chapterComplete : EN.doneCelebrate(count, parts.length)} as="p" className="font-semibold text-emerald-900 dark:text-emerald-100" />
+      {part.next && (
+        <Link to={englishPaths.part(part.next.id)} className={`${btnPrimary} mt-3`}>
+          <Localized value={EN.goNext} /> →
+        </Link>
+      )}
+    </div>
   );
 }
 

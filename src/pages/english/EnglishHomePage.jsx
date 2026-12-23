@@ -64,7 +64,7 @@ export default function EnglishHomePage() {
               }
             />
             <Destination to={englishPaths.write()} icon="✍️" title={EN.writeCard} sub={EN.writeCardSub} />
-            <Destination icon="🗣️" title={EN.speakCard} sub={EN.speakCardSub} soon />
+            <Destination to={englishPaths.speak()} icon="🗣️" title={EN.speakCard} sub={EN.speakCardSub} />
           </div>
           {signedIn && summary.last && (
             <section className={`${card} mt-6 flex flex-wrap items-center justify-between gap-3`}>

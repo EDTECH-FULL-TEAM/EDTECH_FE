@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { isOpenedNotDone } from '../../lib/englishProgress';
 import { useDataSource } from '../../app/DataSourceContext';
 import PageShell from '../../components/navigation/PageShell';
 import { Localized } from '../../components/topic-hub/Localized';
@@ -106,6 +107,7 @@ function ChapterBody({ ch, progress }) {
                       <Localized value={EN.minutes(p.minutes)} className="text-xs text-slate-500 dark:text-slate-400" />
                     </span>
                     {isDone && <Localized value={EN.status.done} className={`${chip} bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200`} />}
+                    {isOpenedNotDone(progress.parts[p.id]) && <Localized value={EN.openedNotDone} className={`${chip} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`} />}
                   </Link>
                 </li>
               );

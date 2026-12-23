@@ -63,6 +63,8 @@ const EnglishPartPage = lazy(() => import('./pages/english/EnglishPartPage'));
 const EnglishQuizPage = lazy(() => import('./pages/english/EnglishQuizPage'));
 const EnglishMistakesPage = lazy(() => import('./pages/english/EnglishMistakesPage'));
 const EnglishWritePage = lazy(() => import('./pages/english/EnglishWritePage'));
+const EnglishParagraphPage = lazy(() => import('./pages/english/EnglishParagraphPage'));
+const SpokenEnglishPage = lazy(() => import('./pages/english/SpokenEnglishPage'));
 const EnglishRevisionPage = () => <EnglishQuizPage kind="revision" />;
 const lazyPage = (Page) => (
   <Suspense fallback={<div className="mx-auto max-w-4xl px-4 pt-10"><CardGridSkeleton count={3} /></div>}>
@@ -126,6 +128,9 @@ export function AppRoutes() {
       <Route path="/english/revision" element={lazyPage(EnglishRevisionPage)} />
       <Route path="/english/mistakes" element={lazyPage(EnglishMistakesPage)} />
       <Route path="/english/write" element={lazyPage(EnglishWritePage)} />
+      <Route path="/english/write/p/:id" element={lazyPage(EnglishParagraphPage)} />
+      <Route path="/english/speak" element={lazyPage(SpokenEnglishPage)} />
+      <Route path="/english/speak/:id" element={lazyPage(SpokenEnglishPage)} />
       <Route path="/vocabulary" element={<VocabularyPage />} />
       <Route path="/pyq" element={<PyqPage />} />
       <Route path="/model-papers" element={<ModelPapersPage />} />

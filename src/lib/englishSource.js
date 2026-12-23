@@ -24,5 +24,15 @@ export const englishApi = {
   getEnglishWriteHistory: () => request('/english/write/history'),
   getEnglishWriting: (id) => request(`/english/write/${encodeURIComponent(id)}`),
   getEnglishWriteStats: () => request('/english/write/stats'),
+  // Paragraph practice: open to guests, checked on the server without AI.
+  getEnglishParagraphs: () => request('/english/paragraphs'),
+  getEnglishParagraph: (id) => request(`/english/paragraphs/${encodeURIComponent(id)}`),
+  getEnglishParagraphModel: (id) => request(`/english/paragraphs/${encodeURIComponent(id)}/model`),
+  checkEnglishParagraph: (id, body) => request(`/english/paragraphs/${encodeURIComponent(id)}/check`, { method: 'POST', body }),
   updateEnglishMistake: (id, body) => request(`/english/mistakes/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+  getSpokenCourse: () => request('/english/spoken'),
+  getSpokenModule: (id) => request(`/english/spoken/${encodeURIComponent(id)}`),
+  checkSpokenPractice: (body) => request('/english/spoken/check', { method: 'POST', body }),
+  getSpokenProgress: () => request('/english/spoken/progress'),
+  saveSpokenProgress: (body) => request('/english/spoken/progress', { method: 'PUT', body }),
 };
