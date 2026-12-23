@@ -66,6 +66,11 @@ const EnglishWritePage = lazy(() => import('./pages/english/EnglishWritePage'));
 const EnglishParagraphPage = lazy(() => import('./pages/english/EnglishParagraphPage'));
 const SpokenEnglishPage = lazy(() => import('./pages/english/SpokenEnglishPage'));
 const EnglishRevisionPage = () => <EnglishQuizPage kind="revision" />;
+// India Knowledge Hub (/learn/gk/india): loaded on first visit as well.
+const IndiaHubPage = lazy(() => import('./pages/india/IndiaHubPage'));
+const IndiaMapPage = lazy(() => import('./pages/india/IndiaMapPage'));
+const IndiaSectionPage = lazy(() => import('./pages/india/IndiaSectionPage'));
+const IndiaEntityPage = lazy(() => import('./pages/india/IndiaEntityPage'));
 const lazyPage = (Page) => (
   <Suspense fallback={<div className="mx-auto max-w-4xl px-4 pt-10"><CardGridSkeleton count={3} /></div>}>
     <Page />
@@ -114,6 +119,11 @@ export function AppRoutes() {
       <Route path="/learn/gk/revision" element={<GkRevisionPage />} />
       <Route path="/learn/gk/topic/:code" element={<GkTopicPage />} />
       <Route path="/learn/gk/drill/:id" element={<GkDrillPage />} />
+      {/* Static "india" outranks the :chapter routes below (tested in india.test.jsx). */}
+      <Route path="/learn/gk/india" element={lazyPage(IndiaHubPage)} />
+      <Route path="/learn/gk/india/map" element={lazyPage(IndiaMapPage)} />
+      <Route path="/learn/gk/india/:section" element={lazyPage(IndiaSectionPage)} />
+      <Route path="/learn/gk/india/:section/:id" element={lazyPage(IndiaEntityPage)} />
       <Route path="/learn/gk/:chapter/book" element={<BookHomePage />} />
       <Route path="/learn/gk/:chapter/book/:code" element={<BookChapterPage />} />
       <Route path="/learn/gk/:chapter" element={<GkChapterPage />} />
