@@ -7,6 +7,7 @@ import { request } from './api';
 export const indiaApi = {
   getIndiaHub: () => request('/india'),
   getIndiaMap: () => request('/india/map'),
+  searchIndia: (q) => request(`/india/search?q=${encodeURIComponent(q)}`),
   getIndiaSection: (section) => request(`/india/${encodeURIComponent(section)}`),
   getIndiaEntity: (section, id) => request(`/india/${encodeURIComponent(section)}/${encodeURIComponent(id)}`),
   getIndiaProgress: () => request('/india/progress'),

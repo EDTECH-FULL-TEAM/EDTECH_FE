@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { waitFor, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,8 +7,9 @@ import { DataSourceProvider } from '../app/DataSourceContext';
 import { createFixtureDataSource } from '../lib/dataSource';
 import { clearResourceCache } from '../hooks/useResource';
 import { languageStore } from '../hooks/useLanguagePreference';
-import { applyProgress, emptyProgress, readGuestProgress } from '../lib/indiaProgress';
+import { applyProgress, emptyProgress, readGuestProgress, revisionList } from '../lib/indiaProgress';
 import { asOfText } from '../components/india/FactRow';
+import MapQuiz from '../components/india/MapQuiz';
 import HubVisual from '../components/india/visuals/HubVisual';
 import { highlightParts } from '../components/topic-hub/Localized';
 import IndiaMapVisual, { projector } from '../components/india/visuals/IndiaMapVisual';
@@ -67,6 +68,13 @@ const ENTITY = {
     verification: { status: 'VERIFIED', verifiedAt: '2026-12-22' },
     bengaliReview: 'PENDING',
     practice: { topic: 'geography', subtopic: 'states_capitals' },
+    asked: [{
+      id: 'wbcs-prelims-2022#41', exam: 'WBCS (Exe.) Prelims', year: 2022, no: 41,
+      question: { bn: 'পশ্চিমবঙ্গের রাজধানী কোনটি?', en: 'Which is the capital of West Bengal?' },
+      options: [{ id: 'A', text: { bn: 'শিলিগুড়ি', en: 'Siliguri' } }, { id: 'B', text: { bn: 'কলকাতা শহর', en: 'Kolkata city' } }],
+      answer: 'B', explanation: { bn: 'রাজধানী কলকাতা।', en: 'Kolkata is the capital.' },
+      paperUrl: 'https://wbpsc.gov.in/p.pdf', answerKeyUrl: 'https://psc.wb.gov.in/k.pdf',
+    }],
   },
   links: { book: [{ book: 'geography', chapter: 'GEO-11', section: 'location', title: 'পশ্চিমবঙ্গ: অবস্থান' }], facts: [] },
   neighbours: { prev: { id: 'odisha', name: { bn: 'ওড়িশা', en: 'Odisha' } }, next: null },
@@ -111,6 +119,72 @@ describe('India Knowledge Hub', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /ভারত জানো/ })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /রাজ্য ও কেন্দ্রশাসিত অঞ্চল/ })).toHaveAttribute('href', '/learn/gk/india/states');
     expect(screen.getAllByText('শীঘ্রই আসছে').length).toBeGreaterThan(0);
+  });
+
+  it('the hub home shows today\'s fact, a numbered start-here list and section cover photos', async () => {
+    const cover = { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/960px-X.jpg', page: 'https://commons.wikimedia.org/wiki/File:X.jpg', alt: { bn: 'ছবি' }, caption: { bn: 'ছবি' }, credit: 'A', license: 'CC0' };
+    const hub = {
+      ...HUB,
+      sections: [{ ...HUB.sections[0], cover }, HUB.sections[1]],
+      startHere: [
+        { section: 'states', id: 'west_bengal', name: { bn: 'পশ্চিমবঙ্গ', en: 'West Bengal' }, emoji: '🗺️', image: cover },
+        { section: 'states', id: 'odisha', name: { bn: 'ওড়িশা', en: 'Odisha' }, emoji: '🗺️' },
+      ],
+      today: { section: 'states', emoji: '🗺️', entity: 'west_bengal', entityName: { bn: 'পশ্চিমবঙ্গ' }, label: { bn: 'রাজধানী' }, value: { bn: 'কলকাতা' } },
+    };
+    renderAt('/learn/gk/india', stubSource({ getIndiaHub: vi.fn(async () => hub) }));
+    const today = await screen.findByRole('region', { name: /আজকের ভারত-তথ্য/ });
+    expect(within(today).getByText('কলকাতা')).toBeInTheDocument();
+    expect(within(today).getByRole('link')).toHaveAttribute('href', '/learn/gk/india/states/west-bengal');
+    const start = screen.getByRole('region', { name: /এখান থেকে শুরু করো/ });
+    const items = within(start).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(within(items[1]).getByText('2')).toBeInTheDocument();
+    expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/learn/gk/india/states/odisha');
+    // The states tile carries its cover photo; the rivers tile (no photos yet) does not.
+    expect(document.querySelectorAll(`a[href="/learn/gk/india/states"] img[src="${cover.src}"]`)).toHaveLength(1);
+    expect(document.querySelector('a[href="/learn/gk/india/rivers"] img')).toBeNull();
+  });
+
+  it('the hub home map: tap a state to see its capital and open its page; layer shortcuts open the interactive map', async () => {
+    const map = {
+      width: 40, height: 20, land: 'M0,0Z', india: 'M0,0 L40,0 L40,20 L0,20 Z', neighbours: [], seas: [],
+      states: [
+        { id: 'west_bengal', name: t('West Bengal', 'পশ্চিমবঙ্গ'), d: 'M0,0 L9,0 L9,9 L0,9 Z', label: [4, 4] },
+        { id: 'odisha', name: t('Odisha', 'ওড়িশা'), d: 'M10,0 L19,0 L19,9 L10,9 Z', label: [14, 4] },
+      ],
+    };
+    const entities = [
+      { id: 'west_bengal', kind: 'state', name: map.states[0].name, capital: t('Kolkata', 'কলকাতা') },
+      { id: 'odisha', kind: 'state', name: map.states[1].name, capital: t('Bhubaneswar', 'ভুবনেশ্বর') },
+    ];
+    const { user } = renderAt('/learn/gk/india', stubSource({
+      getIndiaMap: vi.fn(async () => map),
+      getIndiaSection: vi.fn(async () => ({ section: HUB.sections[0], entities })),
+    }));
+    const odisha = await screen.findByRole('button', { name: 'ওড়িশা' });
+    await user.click(odisha);
+    expect(odisha).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('ভুবনেশ্বর')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /পুরো পরিচিতি/ })).toHaveAttribute('href', '/learn/gk/india/states/odisha');
+    expect(screen.getByRole('link', { name: /প্রধান নদী/ }).getAttribute('href')).toBe('/learn/gk/india/map?layer=rivers');
+  });
+
+  it('the hub home searches every page and shows the fact that matched', async () => {
+    const searchIndia = vi.fn(async (q) => ({
+      query: q,
+      results: [{
+        section: 'rivers', emoji: '🌊', sectionTitle: { bn: 'নদী', en: 'Rivers' }, id: 'ganga_system',
+        name: { bn: 'গঙ্গা নদীপ্রণালী', en: 'The Ganga system' },
+        fact: { label: { bn: 'ফরাক্কা ব্যারেজ' }, value: { bn: '১৯৭৫-এ চালু' } },
+      }],
+    }));
+    const { user } = renderAt('/learn/gk/india', stubSource({ searchIndia }));
+    await user.type(await screen.findByRole('searchbox', { name: /পুরো ভারত জানো-তে খোঁজো/ }), 'farakka');
+    const link = await screen.findByRole('link', { name: /গঙ্গা নদীপ্রণালী/ });
+    expect(link).toHaveAttribute('href', '/learn/gk/india/rivers/ganga-system');
+    expect(within(link).getByText('ফরাক্কা ব্যারেজ')).toBeInTheDocument();
+    expect(searchIndia).toHaveBeenLastCalledWith('farakka');
   });
 
   it('the GK page has a third tab, kept in the URL as ?view=india', async () => {
@@ -226,6 +300,39 @@ describe('India Knowledge Hub', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'দিল্লি' })).toBeInTheDocument();
     expect(screen.getByText('কেন্দ্রশাসিত অঞ্চল')).toBeInTheDocument();
     expect(source.getIndiaEntity).toHaveBeenCalledWith('states', 'delhi');
+  });
+
+  it('map quiz: tap the named state; a wrong tap shows both; capital mode; tiny UTs are left out; score at the end', async () => {
+    const user = userEvent.setup();
+    const sq = (x) => `M${x},0 L${x + 9},0 L${x + 9},9 L${x},9 Z`;
+    const map = {
+      width: 40, height: 10, land: 'M0,0Z',
+      states: [
+        { id: 'west_bengal', name: t('West Bengal', 'পশ্চিমবঙ্গ'), d: sq(0), label: [4, 4] },
+        { id: 'odisha', name: t('Odisha', 'ওড়িশা'), d: sq(10), label: [14, 4] },
+        { id: 'lakshadweep', name: t('Lakshadweep', 'লাক্ষাদ্বীপ'), d: sq(20), label: [24, 4] },
+      ],
+    };
+    const entities = [
+      { id: 'west_bengal', name: map.states[0].name, capital: t('Kolkata', 'কলকাতা') },
+      { id: 'odisha', name: map.states[1].name, capital: t('Bhubaneswar', 'ভুবনেশ্বর') },
+      { id: 'lakshadweep', name: map.states[2].name, capital: t('Kavaratti', 'কবরত্তি') },
+    ];
+    const { container } = render(<MapQuiz map={map} entities={entities} order={['odisha', 'west_bengal']} />);
+    const quiz = screen.getByRole('region', { name: /মানচিত্র কুইজ/ });
+    const path = (id) => container.querySelector(`path[data-state="${id}"]`);
+    expect(path('lakshadweep')).not.toHaveAttribute('role');
+    expect(within(quiz).getByRole('status')).toHaveTextContent('ওড়িশা');
+    await user.click(path('west_bengal'));
+    expect(path('west_bengal')).toHaveAttribute('fill', '#f43f5e');
+    expect(path('odisha')).toHaveAttribute('fill', '#10b981');
+    expect(within(quiz).getByRole('status')).toHaveTextContent(/তুমি ট্যাপ করেছ.*পশ্চিমবঙ্গ/);
+    await user.click(within(quiz).getByRole('button', { name: /পরের প্রশ্ন/ }));
+    await user.click(path('west_bengal'));
+    await user.click(within(quiz).getByRole('button', { name: /পরের প্রশ্ন/ }));
+    expect(within(quiz).getByRole('status')).toHaveTextContent('২টির মধ্যে ১টি ঠিক');
+    await user.click(within(quiz).getByRole('button', { name: /রাজধানী দেখে/ }));
+    expect(within(quiz).getByRole('status')).toHaveTextContent('ভুবনেশ্বর');
   });
 
   it('map layers select rivers and physical regions and show feature-specific profile facts', async () => {
@@ -436,8 +543,14 @@ describe('India Knowledge Hub', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /পশ্চিমবঙ্গ/ })).toBeInTheDocument();
     expect(source.getIndiaEntity).toHaveBeenCalledWith('states', 'west_bengal');
 
+    // Key facts at a glance: basic, then exam-level facts, before the full list.
+    const keyFacts = screen.getByRole('region', { name: /এক নজরে মূল তথ্য/ });
+    expect(within(keyFacts).getByText('কলকাতা')).toBeInTheDocument();
+    expect(within(keyFacts).getByText('গঙ্গা, দামোদর')).toBeInTheDocument();
+    expect(within(keyFacts).queryByText('বিশদ ইতিহাস')).not.toBeInTheDocument();
+
     // Level 2 (default): basic + exam facts; the advanced one is hidden.
-    expect(screen.getByText('কলকাতা')).toBeInTheDocument();
+    expect(screen.getAllByText('কলকাতা')).toHaveLength(2);
     expect(screen.getByText('২০১১ অনুযায়ী')).toBeInTheDocument();
     expect(screen.queryByText('বিশদ ইতিহাস')).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: /গভীরে/ }));
@@ -474,6 +587,36 @@ describe('India Knowledge Hub', () => {
     expect(saved.entities['states:west_bengal'].studiedAt).toBeTruthy();
     expect(saved.last.entity).toBe('west_bengal');
     expect(source.saveIndiaProgress).not.toHaveBeenCalled();
+
+    // Asked in WBCS: a wrong tap shows the official answer, the explanation and the paper and key links.
+    const asked = screen.getByRole('region', { name: /WBCS-এ যা এসেছে/ });
+    expect(within(asked).getByText(/প্রশ্ন ৪১/)).toBeInTheDocument();
+    expect(within(asked).queryByRole('link', { name: /সরকারি উত্তরমালা/ })).toBeNull();
+    await user.click(within(asked).getByRole('button', { name: /A\..*শিলিগুড়ি/ }));
+    expect(within(asked).getByText(/সরকারি উত্তর$/)).toBeInTheDocument();
+    expect(within(asked).getByRole('button', { name: /B\..*কলকাতা/ })).toBeDisabled();
+    expect(within(asked).getByRole('link', { name: /সরকারি উত্তরমালা/ })).toHaveAttribute('href', 'https://psc.wb.gov.in/k.pdf');
+    expect(within(asked).getByRole('status')).toHaveTextContent('১টির মধ্যে ১টি চেষ্টা, ০টি ঠিক');
+
+    // Print / save PDF opens the print dialog.
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    await user.click(screen.getByRole('button', { name: /প্রিন্ট \/ PDF/ }));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    print.mockRestore();
+  });
+
+  it('revision list: bookmarked pages, and pages studied a week or more ago (oldest first), published pages only', () => {
+    const now = Date.parse('2026-12-24T12:00:00Z');
+    const progress = { entities: {
+      'states:west_bengal': { studiedAt: '2026-12-10T00:00:00Z', bookmarked: true },
+      'rivers:godavari': { studiedAt: '2026-12-01T00:00:00Z', bookmarked: false },
+      'rivers:kaveri': { studiedAt: '2026-12-22T00:00:00Z', bookmarked: false },
+      'rivers:gone': { studiedAt: '2026-11-01T00:00:00Z', bookmarked: true },
+    } };
+    const names = { 'states:west_bengal': { bn: 'পশ্চিমবঙ্গ' }, 'rivers:godavari': { bn: 'গোদাবরী' }, 'rivers:kaveri': { bn: 'কাবেরী' } };
+    const { bookmarked, due } = revisionList(progress, names, now);
+    expect(bookmarked.map((r) => r.id)).toEqual(['west_bengal']);
+    expect(due.map((r) => [r.id, r.daysAgo])).toEqual([['godavari', 23], ['west_bengal', 14]]);
   });
 
   it('progress helpers mirror the server: counts, unmark, last viewed; data-year labels read naturally', () => {
@@ -569,6 +712,25 @@ describe('India Knowledge Hub', () => {
     // Multi-line labels become separate lines (tspans).
     render(<HubVisual visual={{ type: 'compass', data: types.compass, claims: ['c01'], alt: b('ছবি') }} />);
     expect(screen.getAllByText('সুলেমান').some((el) => el.tagName.toLowerCase() === 'tspan')).toBe(true);
+  });
+
+  it('comparison tables and timelines: headings, one cell per column, events in order with a star', () => {
+    const b = (bn) => ({ bn });
+    const { container, unmount } = render(<HubVisual visual={{
+      type: 'compare', claims: ['c01'], alt: b('ছক'),
+      data: { cols: [{ label: b('লোকসভা') }, { label: b('রাজ্যসভা') }], rows: [{ label: b('সর্বাধিক সদস্য'), a: b('৫৫০'), b: b('২৫০') }, { label: b('মেয়াদ'), a: b('৫ বছর'), b: b('স্থায়ী কক্ষ') }] },
+    }} />);
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent.replace(/EN/g, ''))).toEqual(['', 'লোকসভা', 'রাজ্যসভা']);
+    expect(screen.getAllByRole('rowheader').map((th) => th.textContent.replace(/EN/g, ''))).toEqual(['সর্বাধিক সদস্য', 'মেয়াদ']);
+    expect(container.querySelectorAll('tbody td')).toHaveLength(4);
+    unmount();
+
+    render(<HubVisual visual={{
+      type: 'timeline', claims: ['c01'], alt: b('সময়রেখা'),
+      data: { rows: [{ when: b('১৮৮৫'), label: b('কংগ্রেস প্রতিষ্ঠা') }, { when: b('১৯০৫'), label: b('বঙ্গভঙ্গ'), mark: true }, { when: b('১৯২০'), label: b('অসহযোগ') }] },
+    }} />);
+    const events = screen.getAllByRole('listitem');
+    expect(events.map((li) => li.textContent.replace(/EN/g, ''))).toEqual(['১৮৮৫কংগ্রেস প্রতিষ্ঠা', '১৯০৫★বঙ্গভঙ্গ', '১৯২০অসহযোগ']);
   });
 
   it('bar charts: one bar per row, the old figure struck through, starred rows', () => {

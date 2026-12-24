@@ -3,6 +3,13 @@ import { Localized } from '../topic-hub/Localized';
 import HubVisual from './visuals/HubVisual';
 import HubPhoto from './HubPhoto';
 
+const LEVEL_LABEL = {
+  basic: { bn: 'মৌলিক', en: 'Basic' },
+  moderate: { bn: 'মাঝারি', en: 'Moderate' },
+  exam: { bn: 'পরীক্ষার স্তর', en: 'Exam level' },
+  advanced: { bn: 'উচ্চতর', en: 'Advanced' },
+};
+
 export default function VisualFlashcards({ cards = [], map, progressCounts, onRate, onBookmark }) {
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -35,7 +42,7 @@ export default function VisualFlashcards({ cards = [], map, progressCounts, onRa
           <Localized value={{ bn: 'দৃশ্য ফ্ল্যাশকার্ড', en: 'Visual flashcards' }} />
         </h2>
         <div className="flex items-center gap-2">
-          {card.difficulty && <span className="rounded-full bg-violet-100 px-2 py-1 text-xs font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-200">{card.difficulty}</span>}
+          {card.difficulty && <span className="rounded-full bg-violet-100 px-2 py-1 text-xs font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-200">{LEVEL_LABEL[card.difficulty] ? <Localized value={LEVEL_LABEL[card.difficulty]} /> : card.difficulty}</span>}
           <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">{index + 1} / {cards.length}</span>
         </div>
 

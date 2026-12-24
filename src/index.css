@@ -304,3 +304,16 @@ html.lang-switching body {
     display: none;
   }
 }
+
+/* India hub topic page: "Print / save PDF" prints the page content only (no site header, menu or footer). */
+@media print {
+  body:has(#india-print-scope) header,
+  body:has(#india-print-scope) footer,
+  body:has(#india-print-scope) nav[aria-label='Breadcrumb'] {
+    display: none !important;
+  }
+  body:has(#india-print-scope) section,
+  body:has(#india-print-scope) li {
+    break-inside: avoid;
+  }
+}

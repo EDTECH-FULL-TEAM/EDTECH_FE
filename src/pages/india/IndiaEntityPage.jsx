@@ -12,6 +12,7 @@ import SourceList from '../../components/india/SourceList';
 import HubPhoto from '../../components/india/HubPhoto';
 import HubVisual from '../../components/india/visuals/HubVisual';
 import VisualFlashcards from '../../components/india/VisualFlashcards';
+import AskedInExam from '../../components/india/AskedInExam';
 import { Tricolour } from '../../components/india/SectionTile';
 import { CARD_FOR_BOOK, IN, KIND, idFromSlug, indiaPaths, progressKey } from '../../lib/indiaCopy';
 import { bookChapterPath } from '../../lib/bookCopy';
@@ -53,6 +54,34 @@ function ExamCorner({ exam }) {
           </div>
         )}
       </div>
+    </section>
+  );
+}
+
+/**
+ * The first things to learn on a page: up to six facts (basic ones first, then exam-level), as cards above the
+ * full list. Each fact appears again, with its sources, in the boxes below.
+ */
+function KeyFacts({ groups }) {
+  const all = groups.flatMap((g) => g.items);
+  const picked = [...all.filter((it) => it.level === 1), ...all.filter((it) => it.level === 2)].slice(0, 6);
+  if (picked.length < 3) return null;
+  return (
+    <section aria-labelledby="india-keyfacts" className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <h2 id="india-keyfacts" className="text-lg font-bold text-slate-900 dark:text-white">
+        <span aria-hidden="true">⚡ </span><Localized value={IN.keyFactsTitle} />
+      </h2>
+      <Localized value={IN.keyFactsSub} as="p" className="mt-0.5 text-sm text-slate-500 dark:text-slate-400" />
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {picked.map((it) => (
+          <li key={it.id} className="rounded-xl bg-gradient-to-br from-indigo-50 to-white p-3 ring-1 ring-indigo-100 dark:from-indigo-500/10 dark:to-slate-900 dark:ring-indigo-500/20">
+            <Localized value={it.label} as="p" className="text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300" />
+            <p className="mt-1 font-semibold leading-snug text-slate-900 dark:text-white">
+              <Localized value={it.value} markdown inline highlight={[]} />
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -101,6 +130,21 @@ export default function IndiaEntityPage() {
   const res = useResource(`india:entity:${sectionId}:${id}`, () => source.getIndiaEntity(sectionId, id));
   const { progress, mark, markFlashcard } = useIndiaProgress();
   const [level, setLevelState] = useState(readLevel);
+  // Print / save as PDF: every box opens for the printout, then the page returns to how it was.
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    if (!printing) return undefined;
+    const done = () => setPrinting(false);
+    window.addEventListener('afterprint', done);
+    const timer = setTimeout(() => {
+      window.print();
+      done();
+    }, 50);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('afterprint', done);
+    };
+  }, [printing]);
   const setLevel = useCallback((l) => {
     setLevelState(l);
     try {
@@ -155,6 +199,10 @@ export default function IndiaEntityPage() {
               >
                 <Localized value={state?.studiedAt ? IN.studiedDone : IN.markStudied} />
               </button>
+              <button type="button" onClick={() => setPrinting(true)} className={`${btnSecondary} print:hidden`}>
+                <span aria-hidden="true">🖨️</span>
+                <Localized value={IN.printPage} />
+              </button>
               <button type="button" aria-pressed={Boolean(state?.bookmarked)} onClick={() => mark(sectionId, e.id, { bookmarked: !state?.bookmarked })} className={btnSecondary}>
                 <span aria-hidden="true">{state?.bookmarked ? '★' : '☆'}</span>
                 <Localized value={state?.bookmarked ? IN.bookmarked : IN.bookmark} />
@@ -162,6 +210,8 @@ export default function IndiaEntityPage() {
             </div>
           </header>
 
+          <span id="india-print-scope" hidden />
+          <KeyFacts groups={e.groups} />
           <Glance entity={e} sourceNumbersFor={sourceNumbersFor} />
           <VisualFlashcards
             cards={e.flashcards}
@@ -179,10 +229,11 @@ export default function IndiaEntityPage() {
           </div>
 
           <div className="mt-4">
-            <HubAccordion groups={e.groups} level={level} sourceNumbersFor={sourceNumbersFor} storeKey={progressKey(sectionId, e.id)} />
+            <HubAccordion groups={e.groups} level={level} sourceNumbersFor={sourceNumbersFor} storeKey={progressKey(sectionId, e.id)} allOpen={printing} />
           </div>
 
           <ExamCorner exam={e.exam} />
+          <AskedInExam questions={e.asked} />
 
           {(data.links.book.length > 0 || data.links.facts.length > 0 || e.practice) && (
             <section aria-labelledby="india-links" className="mt-6">

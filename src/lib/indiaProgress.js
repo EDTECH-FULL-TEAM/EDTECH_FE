@@ -83,3 +83,21 @@ export function writeGuestProgress(progress) {
     /* storage full or blocked: progress just isn't kept */
   }
 }
+
+/**
+ * What to revise, from progress: bookmarked pages, and pages studied at least `days` days ago (oldest first).
+ * Only pages in `names` (published) are listed. Each: { section, id, name, studiedAt, daysAgo }.
+ */
+export function revisionList(progress, names = {}, now = Date.now(), days = 7) {
+  const rows = Object.entries(progress?.entities || {})
+    .filter(([key]) => names[key])
+    .map(([key, v]) => {
+      const [section, id] = key.split(':');
+      const daysAgo = v.studiedAt ? Math.floor((now - new Date(v.studiedAt).getTime()) / 86_400_000) : null;
+      return { key, section, id, name: names[key], studiedAt: v.studiedAt, bookmarked: Boolean(v.bookmarked), daysAgo };
+    });
+  return {
+    bookmarked: rows.filter((r) => r.bookmarked),
+    due: rows.filter((r) => r.daysAgo != null && r.daysAgo >= days).sort((a, b) => b.daysAgo - a.daysAgo),
+  };
+}

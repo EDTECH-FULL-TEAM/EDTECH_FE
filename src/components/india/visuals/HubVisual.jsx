@@ -2,13 +2,15 @@ import { Localized } from '../../topic-hub/Localized';
 import { SourceRefs } from '../FactRow';
 import BarsVisual from './BarsVisual';
 import ClockVisual from './ClockVisual';
+import CompareVisual from './CompareVisual';
 import CompassVisual from './CompassVisual';
 import ExtentVisual from './ExtentVisual';
 import IndiaMapVisual from './IndiaMapVisual';
+import TimelineVisual from './TimelineVisual';
 import ZonesVisual from './ZonesVisual';
 
 /** Visual types the backend validator knows (src/services/india.validate.js VISUALS). */
-const DRAWINGS = { zones: ZonesVisual, extent: ExtentVisual, clocks: ClockVisual, compass: CompassVisual, bars: BarsVisual, india_map: IndiaMapVisual };
+const DRAWINGS = { zones: ZonesVisual, extent: ExtentVisual, clocks: ClockVisual, compass: CompassVisual, bars: BarsVisual, india_map: IndiaMapVisual, compare: CompareVisual, timeline: TimelineVisual };
 
 /**
  * A group's picture: an SVG drawn from the group's sourced data, its alt text for screen readers, a caption and

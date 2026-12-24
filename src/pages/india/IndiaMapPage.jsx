@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import PageShell from '../../components/navigation/PageShell';
 import InteractiveIndiaMap from '../../components/india/InteractiveIndiaMap';
+import MapQuiz from '../../components/india/MapQuiz';
 import { Localized } from '../../components/topic-hub/Localized';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 import { useDataSource } from '../../app/DataSourceContext';
@@ -11,7 +13,10 @@ import { Breadcrumb } from './shared';
 export default function IndiaMapPage() {
   const source = useDataSource();
   const [selection, setSelection] = useState(null);
-  const [layer, setLayer] = useState('political');
+  const [params] = useSearchParams();
+  const { hash } = useLocation();
+  // ?layer=rivers opens the map on that layer (links from the hub home); #india-map-quiz scrolls to the quiz.
+  const [layer, setLayer] = useState(() => (['political', 'physical', 'rivers', 'mountains', 'minerals', 'parks', 'economic', 'historical'].includes(params.get('layer')) ? params.get('layer') : 'political'));
   const selectedId = selection?.type === 'state' ? selection.id : null;
   const selectedFeature = selection?.selectionType === 'feature' ? selection : null;
   const profileTarget = selectedFeature?.profile || (selectedId ? { section: 'states', id: selectedId } : null);
@@ -36,6 +41,10 @@ export default function IndiaMapPage() {
     layerProfileTarget ? `india:entity:${layerProfileTarget.section}:${layerProfileTarget.id}` : null,
     () => source.getIndiaEntity(layerProfileTarget.section, layerProfileTarget.id),
   );
+
+  useEffect(() => {
+    if (hash === '#india-map-quiz' && mapData.status === 'ready') document.getElementById('india-map-quiz')?.scrollIntoView?.({ block: 'start' });
+  }, [hash, mapData.status]);
 
   return (
     <PageShell className="max-w-7xl pb-16 pt-6 sm:pt-8">
@@ -64,6 +73,7 @@ export default function IndiaMapPage() {
             layerProfile={layerProfile}
             wildlifeGallery={wildlifeGallery}
           />
+          <MapQuiz map={mapData.data.map} entities={mapData.data.entities} />
         </div>
       )}
     </PageShell>
