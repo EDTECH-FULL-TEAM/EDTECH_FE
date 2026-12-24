@@ -434,6 +434,30 @@ describe('English module', () => {
     await user.click(screen.getByRole('button', { name: /^Done/ }));
     await waitFor(() => expect(source.saveEnglishProgress).toHaveBeenCalledWith({ parts: [{ id: 'L0-05-p02', completed: true }] }));
   });
+  it('lesson: 12-step bar, self-test hides the English until tapped, listen buttons where speech exists', async () => {
+    const spoken = [];
+    window.speechSynthesis = { cancel() {}, speak: (u) => spoken.push(u.text), getVoices: () => [] };
+    window.SpeechSynthesisUtterance = function Utterance(text) { this.text = text; };
+    try {
+      const { user } = renderAt('/english/book/L0-05/L0-05-p01');
+      await screen.findByRole('heading', { level: 1, name: /Word order L0-05-p01/ });
+      const steps = within(screen.getByRole('navigation', { name: 'Lesson steps' })).getAllByRole('link');
+      expect(steps).toHaveLength(12);
+      expect(steps[5]).toHaveAttribute('href', '#examples');
+      await user.click(screen.getAllByRole('button', { name: 'Listen: I eat rice.' })[0]);
+      expect(spoken).toEqual(['I eat rice.']);
+      expect(screen.getByRole('button', { name: 'Listen: He reads a book.' })).toBeInTheDocument();
+      const examples = document.getElementById('examples');
+      await user.click(within(examples).getByRole('checkbox', { name: /Test yourself/ }));
+      expect(within(examples).queryByText(/I eat rice\./)).toBeNull();
+      await user.click(within(examples).getByRole('button', { name: /Tap to show the English/ }));
+      expect(within(examples).getByText(/I eat rice\./)).toBeInTheDocument();
+    } finally {
+      delete window.speechSynthesis;
+      delete window.SpeechSynthesisUtterance;
+    }
+  });
+
   it('lesson: practice and test links', async () => {
     renderAt('/english/book/L0-05/L0-05-p01');
     await screen.findByRole('heading', { level: 1, name: /Word order L0-05-p01/ });

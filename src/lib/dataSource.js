@@ -85,8 +85,8 @@ import { vocabularyFixture } from '../fixtures/vocabulary';
  *                                                    answer with answerVocabularyPractice (result has `review`)
  *   getBook(book) / getBookChapter(book, code) / getBookProgress(book) / saveBookReading / saveBookResult
  *   bookPracticeSource(book, code, { mode, sections, preview, onChecked }) -> study books (lib/bookSource.js)
- *   getEnglishCourse() / getEnglishChapter(id) / getEnglishPart(id) / getEnglishProgress() / saveEnglishProgress(body)
- *   getIndiaHub() / getIndiaMap() / getIndiaSection(section) / getIndiaEntity(section, id) / getIndiaProgress() / saveIndiaProgress(section, id, body)
+ *   getEnglishCourse() / getEnglishToday() / getEnglishChapter(id) / getEnglishPart(id) / getEnglishProgress() / saveEnglishProgress(body)
+ *   getIndiaHub() / getIndiaMap() / searchIndia(q) / getIndiaSection(section) / getIndiaEntity(section, id) / getIndiaProgress() / saveIndiaProgress(section, id, body)
  *   startEnglishQuiz / startEnglishRevision / checkEnglishItem / submitEnglishQuiz / getEnglishResults / getEnglishResult /
  *   getEnglishMistakes / updateEnglishMistake / analyzeEnglishWriting / getEnglishWriteHistory / getEnglishWriting /
  *   getEnglishWriteStats / getEnglishParagraphs / getEnglishParagraph / getEnglishParagraphModel / checkEnglishParagraph /
@@ -617,8 +617,10 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     kind: 'fixture',
     // The English Book needs the server (lessons are not bundled offline).
     getEnglishCourse: learnOffline,
+    getEnglishToday: learnOffline,
     getIndiaHub: learnOffline,
     getIndiaMap: learnOffline,
+    searchIndia: learnOffline,
     getIndiaSection: learnOffline,
     getIndiaEntity: learnOffline,
     getIndiaProgress: learnOffline,

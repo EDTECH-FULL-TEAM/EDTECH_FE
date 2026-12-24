@@ -6,6 +6,7 @@ import { request } from './api';
  */
 export const englishApi = {
   getEnglishCourse: () => request('/english/course'),
+  getEnglishToday: () => request('/english/today'),
   getEnglishChapter: (id) => request(`/english/chapters/${id}`),
   getEnglishPart: (id) => request(`/english/parts/${id}`),
   getEnglishProgress: () => request('/english/progress'),
