@@ -147,6 +147,13 @@ export const GK = Object.freeze({
     'এই পরীক্ষা ও ফিল্টারের জন্য প্রকাশিত সাম্প্রতিক ঘটনার তথ্য এখনও ম্যাপ করা হয়নি।',
   ),
   more: t('Why it matters', 'বিস্তারিত'),
+  moreAndSources: t('Details and sources', 'বিস্তারিত ও উৎস'),
+  recallMode: t('Test yourself: hide the facts', 'নিজেকে যাচাই: তথ্য লুকাও'),
+  recallHint: t('Read the title, recall the fact in your head, then tap to check.', 'শিরোনাম পড়ে মনে মনে তথ্যটা বলো, তারপর ছুঁয়ে মিলিয়ে নাও।'),
+  tapToReveal: t('Tap to show the fact', 'তথ্যটা দেখতে ছোঁও'),
+  readInBook: t('Read in the book', 'বইয়ে বিস্তারিত পড়ো'),
+  askedFor: t('Useful for', 'যে পরীক্ষায় কাজে লাগে'),
+  factId: t('Fact ID', 'তথ্যের নম্বর'),
   sources: t('Source', 'সূত্র'),
   examRelevance: t('Exam relevance', 'পরীক্ষায় প্রাসঙ্গিকতা'),
   reviewDue: t(

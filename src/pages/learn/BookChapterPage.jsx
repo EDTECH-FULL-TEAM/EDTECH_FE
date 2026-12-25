@@ -11,6 +11,9 @@ import { BOOK, BOOK_FOR_CARD, bnNum, bookLabels, cardFromSlug, bookChapterPath, 
 import { chapterStatus, tally, weakSections } from '../../lib/bookProgress';
 import { ProgressBar } from './BookHomePage';
 import { gkTopicPath } from './GkChapterPage';
+import HotspotModel from '../../components/learn/HotspotModel';
+import SectionLesson, { LessonButton } from '../../components/learn/SectionLesson';
+import SectionVisual, { visualKind } from '../../components/learn/SectionVisual';
 
 const box = 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5 dark:bg-slate-900 dark:ring-slate-800';
 const BOX_TONE = {
@@ -22,6 +25,9 @@ const BOX_TONE = {
 };
 const DEPTHS = ['quick', 'standard', 'deep'];
 const sectionAnchor = (id) => `sec-${id}`;
+const NO_EVENTS = [];
+/** Scrolls to a section of this chapter (from an interactive model's "read this part"). */
+const goSection = (id) => document.getElementById(sectionAnchor(id))?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 
 /** Bengali chapter text (Markdown). */
 function Text({ children, className = '' }) {
@@ -77,41 +83,74 @@ function DepthSwitch({ depth, onDepth, hasDeep }) {
 }
 
 /**
- * A map or diagram from Wikimedia Commons, with its caption, credit and licence. Opens the Commons page (full size,
- * licence) in a new tab. If the image cannot load (offline), the figure is hidden instead of showing a broken image.
+ * A map or diagram from Wikimedia Commons, with its caption, credit and licence. Tapping it opens it large on this
+ * page; the credit line links to the Commons page (full size, licence). If the image cannot load (offline), the
+ * figure is hidden instead of showing a broken image.
  */
 function Figure({ figure }) {
   const [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const dialog = useRef(null);
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    if (zoom && !d.open) d.showModal?.();
+    if (!zoom && d.open) d.close?.();
+  }, [zoom]);
   if (failed) return null;
   return (
     <figure className="overflow-hidden rounded-xl ring-1 ring-slate-200 dark:ring-slate-700">
-      <a href={figure.page} target="_blank" rel="noopener noreferrer" className="block bg-white" title={BOOK.figureOpen.en}>
-        <img src={figure.src} alt={figure.alt} lang="bn" loading="lazy" decoding="async" onError={() => setFailed(true)} className="mx-auto max-h-[32rem] w-auto max-w-full object-contain" />
-      </a>
+      <button type="button" onClick={() => setZoom(true)} className="group relative block w-full cursor-zoom-in bg-white" aria-label={`${figure.alt} — ${BOOK.figureZoom.en}`}>
+        <img src={figure.src} alt={figure.alt} lang="bn" loading="lazy" decoding="async" onError={() => setFailed(true)} className="mx-auto max-h-[32rem] w-auto max-w-full rounded-lg bg-white object-contain" />
+        <span aria-hidden="true" className="absolute right-2 top-2 rounded-full bg-slate-900/70 px-2.5 py-1 text-xs font-semibold text-white opacity-80 group-hover:opacity-100">⤢ <Localized value={BOOK.figureZoom} /></span>
+      </button>
       <figcaption className="space-y-1 bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
         <p lang="bn" className="text-sm text-slate-800 dark:text-slate-100">{figure.caption}</p>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
           <Localized value={BOOK.figureCredit} />: {figure.credit} · {figure.license} ·{' '}
-          <a href={figure.page} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Wikimedia Commons</a>
+          <a href={figure.page} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" title={BOOK.figureOpen.en}>Wikimedia Commons</a>
         </p>
       </figcaption>
+      <dialog ref={dialog} onClose={() => setZoom(false)} onClick={(e) => e.target === dialog.current && setZoom(false)} className="m-auto max-h-[95vh] max-w-[95vw] rounded-2xl bg-white p-0 backdrop:bg-slate-950/80 dark:bg-slate-900">
+        {zoom && (
+          <div className="flex max-h-[95vh] flex-col">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-2 dark:border-slate-700">
+              <p lang="bn" className="text-sm text-slate-800 dark:text-slate-100">{figure.caption}</p>
+              <button type="button" onClick={() => setZoom(false)} className="min-h-9 shrink-0 rounded-lg px-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 dark:text-slate-200 dark:ring-slate-700">✕ <Localized value={BOOK.figureClose} /></button>
+            </div>
+            <div className="overflow-auto bg-white">
+              <img src={figure.src} alt={figure.alt} lang="bn" className="mx-auto max-h-[85vh] w-auto max-w-full rounded-lg bg-white object-contain" />
+            </div>
+          </div>
+        )}
+      </dialog>
     </figure>
   );
 }
 
 /** One section of the detailed explanation, at the chosen depth, with its boxes, sources and "read" state. */
-function ChapterSection({ index, section, depth, sources, read, onRead, observe }) {
+function ChapterSection({ index, section, depth, sources, read, onRead, observe, book, events = [] }) {
   const head = useRef(null);
   useEffect(() => observe?.(section.id, head.current), [observe, section.id]);
+  // A section with no picture gets a drawn one; when that is the summary card, the quick read IS the card.
+  const drawn = !section.figures?.length && !section.models?.length;
+  const quickAsCard = drawn && visualKind(section, events) === 'summary';
+  const [lesson, setLesson] = useState(false);
   return (
     <section id={sectionAnchor(section.id)} className={`${box} scroll-mt-24`} aria-labelledby={`${sectionAnchor(section.id)}-h`}>
       <h2 ref={head} id={`${sectionAnchor(section.id)}-h`} lang="bn" className="text-xl font-bold text-slate-900 dark:text-white">
         <span className="mr-2 text-indigo-600 tabular-nums dark:text-indigo-400">{bnNum(index + 1)}.</span>
         {section.heading}
       </h2>
+      <div className="mt-2">
+        <LessonButton section={section} onOpen={() => setLesson(true)} />
+      </div>
+      {lesson && <SectionLesson book={book} section={section} onClose={() => setLesson(false)} />}
       <div className="mt-3 space-y-3">
-        {depth === 'quick' ? <Text>{section.quick}</Text> : <Text>{section.standard}</Text>}
+        {depth === 'quick' ? !quickAsCard && <Text>{section.quick}</Text> : <Text>{section.standard}</Text>}
         {section.figures?.map((f) => <Figure key={f.src} figure={f} />)}
+        {section.models?.map((m) => <HotspotModel key={m.src} model={m} onSection={goSection} />)}
+        {drawn && <SectionVisual book={book} section={section} events={events} />}
         {depth === 'deep' && section.deep && (
           <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 dark:bg-slate-800/60 dark:ring-slate-700">
             <Localized value={BOOK.deepMore} as="p" className="text-sm font-bold text-indigo-800 dark:text-indigo-300" />
@@ -352,6 +391,12 @@ export default function BookChapterPage() {
   }, [source, bookCode, code, preview, attempt]);
 
   const chapter = state.chapter;
+  // The chapter's events grouped by section, for each section's drawn timeline.
+  const eventsBySection = useMemo(() => {
+    const m = {};
+    for (const e of chapter?.events || []) if (e.section) (m[e.section] ||= []).push(e);
+    return m;
+  }, [chapter]);
 
   // Open at the section in the address (#sec-…), e.g. from "Continue reading" or "Revise this section".
   useEffect(() => {
@@ -482,7 +527,7 @@ export default function BookChapterPage() {
           </Block>
 
           {chapter.sections.map((s, i) => (
-            <ChapterSection key={s.id} index={i} section={s} depth={depth} sources={chapter.sources} read={read.has(s.id)} onRead={(id) => recordReading({ chapter: chapter.code, read: [id], section: id })} observe={observe} />
+            <ChapterSection key={s.id} index={i} section={s} book={bookCode} events={eventsBySection[s.id] || NO_EVENTS} depth={depth} sources={chapter.sources} read={read.has(s.id)} onRead={(id) => recordReading({ chapter: chapter.code, read: [id], section: id })} observe={observe} />
           ))}
 
           {depth !== 'quick' && (

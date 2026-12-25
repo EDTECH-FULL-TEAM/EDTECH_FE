@@ -1,76 +1,8 @@
-import { memo, useMemo } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkMath from 'remark-math';
-import remarkGfm from 'remark-gfm';
-import rehypeKatex from 'rehype-katex';
-import katex from 'katex';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { UI } from '../../lib/i18n';
 
 // Must match the language switcher (hooks/useLanguagePreference.js).
 const UI_LANGS = ['en', 'bn'];
-
-// GFM for tables (study books use them for lists of facts). singleTilde off: content writes "~২,৫০০ কিমি"
-// for "about", and two such "~" on one line must not turn into strikethrough.
-const REMARK_PLUGINS = [[remarkGfm, { singleTilde: false }], remarkMath];
-
-/**
- * Opt-in (`breaks`): a single newline inside a paragraph becomes a line break, as authors of
- * lessons expect ("Statement: …" on one line, "Conclusions: …" on the next). Off by default
- * because book chapters wrap long paragraphs across lines. Code blocks and math are separate
- * node types and stay untouched.
- */
-function remarkSoftBreaks() {
-  const walk = (node) => {
-    if (!node.children) return;
-    node.children = node.children.flatMap((child) => {
-      if (child.type !== 'text' || !child.value.includes('\n')) {
-        walk(child);
-        return [child];
-      }
-      return child.value.split('\n').flatMap((part, i) => [...(i ? [{ type: 'break' }] : []), ...(part ? [{ type: 'text', value: part }] : [])]);
-    });
-  };
-  return walk;
-}
-const REMARK_PLUGINS_BREAKS = [...REMARK_PLUGINS, remarkSoftBreaks];
-// ✗ / ✓ in content (wrong vs right examples) become red / green badges so students see them at once.
-const MARK_RE = /([✗✘✓✔])/;
-const MARK_CLASS = { '✗': 'mark-wrong', '✘': 'mark-wrong', '✓': 'mark-right', '✔': 'mark-right' };
-function rehypeRightWrongMarks() {
-  const walk = (node) => {
-    if (!node.children || (node.type === 'element' && (node.tagName === 'code' || node.tagName === 'pre'))) return;
-    node.children = node.children.flatMap((child) => {
-      if (child.type !== 'text' || !MARK_RE.test(child.value)) {
-        walk(child);
-        return [child];
-      }
-      return child.value.split(MARK_RE).filter(Boolean).map((part) =>
-        MARK_CLASS[part]
-          ? { type: 'element', tagName: 'span', properties: { className: [MARK_CLASS[part]] }, children: [{ type: 'text', value: part }] }
-          : { type: 'text', value: part },
-      );
-    });
-  };
-  return walk;
-}
-
-// strict:'ignore' so editor typos degrade to red source text instead of breaking the page.
-const REHYPE_PLUGINS = [rehypeRightWrongMarks, [rehypeKatex, { throwOnError: false, strict: 'ignore' }]];
-// Links in content are sources (e.g. a current-affairs question's PIB release):
-// open them in a new tab so the student keeps their place in practice.
-const Anchor = ({ href, children }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-600 underline underline-offset-2 hover:text-indigo-500 dark:text-indigo-400">
-    {children}
-  </a>
-);
-// Wide tables scroll sideways inside their own box instead of widening the page on phones.
-const Table = ({ children }) => (
-  <div className="md-table">
-    <table>{children}</table>
-  </div>
-);
-const BLOCK_COMPONENTS = { a: Anchor, table: Table };
-const INLINE_COMPONENTS = { p: ({ children }) => children, a: Anchor };
 
 /**
  * Group UI languages by the content language that will serve them:
@@ -93,7 +25,6 @@ export function slotsFor(value) {
   return [...groups].map(([source, g]) => ({ source, ...g }));
 }
 
-/** Markdown + KaTeX ($inline$, $$display$$). Memoised: typesetting runs once per string. */
 // ---- Key-point highlighting (fact pages) ---------------------------------------------------
 const D = '[0-9০-৯]';
 const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December|জানুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর';
@@ -125,53 +56,49 @@ export function highlightParts(text, terms = []) {
   return out;
 }
 
-function rehypeHighlight({ terms }) {
-  const walk = (node) => {
-    if (!node.children) return;
-    const cls = node.properties?.className;
-    if (node.type === 'element' && (['code', 'pre', 'mark'].includes(node.tagName) || (Array.isArray(cls) && cls.some((c) => String(c).startsWith('katex') || String(c).startsWith('hl-'))))) return;
-    node.children = node.children.flatMap((child) => {
-      if (child.type !== 'text') {
-        walk(child);
-        return [child];
-      }
-      return highlightParts(child.value, terms).map(([value, kind]) =>
-        kind ? { type: 'element', tagName: 'span', properties: { className: HIGHLIGHT_CLASS[kind].split(' ') }, children: [{ type: 'text', value }] } : { type: 'text', value },
-      );
-    });
-  };
-  return walk;
+/* ---- Markdown + math, loaded on demand ---------------------------------------------------------------------
+ * The renderer (react-markdown, KaTeX) lives in MathRender.jsx, its own chunk. Until it arrives, text is shown with
+ * its Markdown marks removed, so the page is readable at once and only the styling fills in.
+ */
+let renderer = null;
+let rendererLoad = null;
+/** Starts (or joins) loading the Markdown + math renderer. */
+export function loadMathRender() {
+  rendererLoad ||= import('./MathRender').then((m) => {
+    renderer = m;
+    return m;
+  });
+  return rendererLoad;
 }
+function useRenderer() {
+  const [, setLoaded] = useState(Boolean(renderer));
+  useEffect(() => {
+    if (!renderer) loadMathRender().then(() => setLoaded(true), () => {});
+  }, []);
+  return renderer;
+}
+/** Readable text while the renderer loads: Markdown marks dropped, $math$ kept as written. */
+export const plainMarkdown = (src) =>
+  String(src ?? '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/(^|\s)[*_](\S(?:.*?\S)?)[*_](?=\s|$)/g, '$1$2')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^\s{0,3}(?:#{1,6}|[-*+]|>)\s+/gm, '')
+    .replace(/\$\$?([^$]+)\$\$?/g, '$1');
 
-export const MathMarkdown = memo(function MathMarkdown({ source, inline = false, highlight = null, breaks = false }) {
-  // Highlighting runs after KaTeX so formulas are never split.
-  const rehype = useMemo(() => (highlight ? [...REHYPE_PLUGINS, [rehypeHighlight, { terms: highlight }]] : REHYPE_PLUGINS), [highlight]);
-  const remark = breaks ? REMARK_PLUGINS_BREAKS : REMARK_PLUGINS;
-  if (inline) {
-    return (
-      <span className="md-inline">
-        <ReactMarkdown remarkPlugins={remark} rehypePlugins={rehype} components={INLINE_COMPONENTS}>
-          {source}
-        </ReactMarkdown>
-      </span>
-    );
-  }
-  return (
-    <div className="md-body">
-      <ReactMarkdown remarkPlugins={remark} rehypePlugins={rehype} components={BLOCK_COMPONENTS}>
-        {source}
-      </ReactMarkdown>
-    </div>
-  );
+export const MathMarkdown = memo(function MathMarkdown(props) {
+  const r = useRenderer();
+  if (r) return <r.MathMarkdown {...props} />;
+  const Wrap = props.inline ? 'span' : 'div';
+  return <Wrap className={props.inline ? 'md-inline' : 'md-body whitespace-pre-line'}>{plainMarkdown(props.source)}</Wrap>;
 });
 
 /** A language-neutral LaTeX formula. KaTeX output includes MathML for screen readers. */
-export const Tex = memo(function Tex({ latex, display = false, className = '' }) {
-  const html = useMemo(
-    () => katex.renderToString(latex, { displayMode: display, throwOnError: false, strict: 'ignore', output: 'htmlAndMathml' }),
-    [latex, display],
-  );
-  return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+export const Tex = memo(function Tex(props) {
+  const r = useRenderer();
+  if (r) return <r.Tex {...props} />;
+  return <span className={props.className}>{props.latex}</span>;
 });
 
 export function FallbackBadge() {

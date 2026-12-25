@@ -6,6 +6,7 @@ import { useOptionalAuth } from '../../app/AuthContext';
 import { AUTH } from '../../lib/i18n';
 import { TARGET_EXAM } from '../../lib/targetExamCopy';
 import { NAV } from '../../lib/homeCopy';
+import { toneOf } from '../profile/Avatar3D';
 import { Localized } from '../topic-hub/Localized';
 import { COURSE } from '../../lib/course';
 import { MP } from '../../lib/mockPapersCopy';
@@ -23,6 +24,12 @@ const initials = (name = '') =>
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('') || '?';
+
+/** The student's own avatar colours (as on the home page's 3D avatar), with a glossy highlight. */
+const avatarGloss = (name) => {
+  const [c1, c2] = toneOf(name);
+  return `radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.15) 18%, transparent 40%), linear-gradient(140deg, ${c1}, ${c2})`;
+};
 
 /** Header control: "Log in" when signed out; initials + menu (performance, log out) when signed in. */
 export default function AccountButton(props) {
@@ -83,7 +90,8 @@ function AccountControl({ auth, className = '' }) {
         aria-controls={menuId}
         aria-label={`${AUTH.account.en}: ${user.name}`}
         onClick={() => setOpen((o) => !o)}
-        className="grid size-11 place-items-center rounded-full bg-indigo-600 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 sm:size-9"
+        className="grid size-11 place-items-center rounded-full bg-indigo-600 text-sm font-bold text-white shadow-sm [text-shadow:0_1px_3px_rgb(0_0_0/0.3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 sm:size-9"
+        style={{ background: avatarGloss(user.name) }}
       >
         {initials(user.name)}
       </button>

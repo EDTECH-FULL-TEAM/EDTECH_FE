@@ -305,6 +305,38 @@ html.lang-switching body {
   }
 }
 
+/* Book "video lesson": a slow zoom on the picture and a fade between slides. */
+@keyframes lesson-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+@keyframes lesson-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lesson-zoom {
+  animation: lesson-zoom 9s ease-out both;
+}
+.lesson-fade {
+  animation: lesson-fade 450ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-zoom,
+  .lesson-fade {
+    animation: none;
+  }
+}
+
 /* India hub topic page: "Print / save PDF" prints the page content only (no site header, menu or footer). */
 @media print {
   body:has(#india-print-scope) header,
@@ -315,5 +347,132 @@ html.lang-switching body {
   body:has(#india-print-scope) section,
   body:has(#india-print-scope) li {
     break-inside: avoid;
+  }
+}
+
+/* ---- 3D avatar of the signed-in student (components/profile/Avatar3D.jsx) ---- */
+.avatar3d {
+  perspective: 700px;
+}
+.avatar3d-float {
+  animation: avatar3d-float 5s ease-in-out infinite;
+}
+.avatar3d-tilt {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.avatar3d-orb {
+  z-index: 1;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.9) 0, rgb(255 255 255 / 0.3) 12%, transparent 32%),
+    radial-gradient(circle at 72% 82%, rgb(0 0 0 / 0.35), transparent 55%),
+    linear-gradient(140deg, var(--c1), var(--c2));
+  box-shadow:
+    inset -10px -14px 26px rgb(0 0 0 / 0.28),
+    inset 6px 8px 18px rgb(255 255 255 / 0.25),
+    0 18px 34px -10px var(--c1);
+}
+.avatar3d-initials {
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+/* The orbit: a circle laid back in 3D (an ellipse on screen) with a light trail running round it; its near half is
+   drawn again over the orb. */
+.avatar3d-ring {
+  position: absolute;
+  inset: -12%;
+  transform: rotate(-12deg) rotateX(74deg);
+}
+.avatar3d-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: calc(var(--size) * 0.03) solid color-mix(in srgb, var(--c2) 40%, transparent);
+}
+.avatar3d-ring-front {
+  z-index: 2;
+  clip-path: inset(50% 0 0 0);
+}
+.avatar3d-spin {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 15%, var(--c1) 40%, #fff 52%, var(--c2) 64%, transparent 85%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--size) * 0.07), #000 calc(100% - var(--size) * 0.065));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--size) * 0.07), #000 calc(100% - var(--size) * 0.065));
+  animation: avatar3d-spin 4s linear infinite;
+}
+/* The moon runs round the same ellipse: x and y swing a quarter turn apart; z-index puts it behind the orb on the
+   far half of each lap. */
+.avatar3d-orbit {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-12deg);
+  animation: avatar3d-moon-z 12s step-end infinite;
+}
+.avatar3d-moon-x {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  animation: avatar3d-moon-x 6s ease-in-out infinite alternate;
+}
+.avatar3d-moon {
+  display: block;
+  width: calc(var(--size) * 0.12);
+  height: calc(var(--size) * 0.12);
+  margin: calc(var(--size) * -0.06) 0 0 calc(var(--size) * -0.06);
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fff, #fde68a 45%, #f59e0b);
+  box-shadow: 0 0 10px #fbbf24;
+  animation: avatar3d-moon-y 6s ease-in-out -3s infinite alternate;
+}
+@keyframes avatar3d-moon-x {
+  from { transform: translateX(calc(var(--size) * -0.62)); }
+  to { transform: translateX(calc(var(--size) * 0.62)); }
+}
+@keyframes avatar3d-moon-y {
+  from { transform: translateY(calc(var(--size) * -0.17)); }
+  to { transform: translateY(calc(var(--size) * 0.17)); }
+}
+@keyframes avatar3d-moon-z {
+  0% { z-index: 3; }
+  50% { z-index: 0; }
+}
+.avatar3d-shadow {
+  width: calc(var(--size) * 0.6);
+  height: calc(var(--size) * 0.1);
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(15 23 42 / 0.35), transparent);
+  transform: translateX(-50%);
+  animation: avatar3d-shadow 5s ease-in-out infinite;
+}
+@media (prefers-color-scheme: dark) {
+  .avatar3d-shadow {
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.6), transparent);
+  }
+}
+@keyframes avatar3d-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7%); }
+}
+@keyframes avatar3d-shadow {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: 1; }
+  50% { transform: translateX(-50%) scale(0.8); opacity: 0.65; }
+}
+@keyframes avatar3d-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar3d-float,
+  .avatar3d-shadow,
+  .avatar3d-spin,
+  .avatar3d-orbit,
+  .avatar3d-moon-x,
+  .avatar3d-moon {
+    animation: none;
+  }
+  .avatar3d-tilt {
+    transition: none;
   }
 }

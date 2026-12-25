@@ -7,6 +7,7 @@ import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 import useBookProgress from '../../hooks/useBookProgress';
 import { BOOK, BOOK_FOR_CARD, bnNum, bookLabels, cardFromSlug, bookChapterPath, bookHomePath } from '../../lib/bookCopy';
 import { bookSummary } from '../../lib/bookProgress';
+import { partIcon, toneAt } from '../../lib/subtopicLook';
 
 const box = 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5 dark:bg-slate-900 dark:ring-slate-800';
 const STATUS_TONE = {
@@ -91,6 +92,108 @@ export function BookEntryCard({ card, onlyIfStarted = false, className = '' }) {
   );
 }
 
+/** The table of contents: a coloured band per part, then one tile per chapter. */
+function BookContents({ book, summary, card, preview }) {
+  const parts = book.parts
+    .map((part) => ({ part, chapters: book.chapters.filter((c) => c.part === part.code) }))
+    .filter((p) => p.chapters.length);
+  return (
+    <nav aria-label={BOOK.contents.en} className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="grid size-11 place-items-center rounded-2xl bg-linear-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-xl shadow-md">📚</span>
+          <div>
+            <Localized value={BOOK.contents} as="h2" className="text-xl font-extrabold text-slate-900 dark:text-white" />
+            <Localized value={BOOK.contentsHint(parts.length, book.chapters.length)} as="p" className="text-xs font-medium text-slate-500 dark:text-slate-400" />
+          </div>
+        </div>
+      </div>
+      {parts.length > 1 && (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label={BOOK.jumpToPart.en}>
+          {parts.map(({ part }, i) => (
+            <a
+              key={part.code}
+              href={`#part-${part.code}`}
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById(`part-${part.code}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold ring-1 ring-inset ring-black/5 ${toneAt(i).pill}`}
+            >
+              <span aria-hidden="true">{partIcon(part.code)}</span>
+              <span lang="bn">{part.title}</span>
+            </a>
+          ))}
+        </div>
+      )}
+      {parts.map(({ part, chapters }, i) => {
+        const tone = toneAt(i);
+        const open = chapters.filter((c) => c.available);
+        const pct = open.length ? Math.round(open.reduce((n, c) => n + (summary.statuses[c.code]?.percent || 0), 0) / open.length) : 0;
+        return (
+          <section key={part.code} id={`part-${part.code}`} className="scroll-mt-24 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <div className={`relative flex items-center gap-3 overflow-hidden px-4 py-4 text-white sm:px-5 ${tone.icon}`}>
+              <span aria-hidden="true" className="pointer-events-none absolute -right-4 -top-6 text-7xl opacity-20 select-none">{partIcon(part.code)}</span>
+              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/20 text-2xl ring-1 ring-white/30 backdrop-blur-sm">{partIcon(part.code)}</span>
+              <div className="relative min-w-0 flex-1">
+                <Localized value={BOOK.partN(i + 1)} as="p" className="text-[11px] font-bold uppercase tracking-wider text-white/80" />
+                <h3 className="text-lg font-extrabold leading-tight" lang="bn">{part.title}</h3>
+              </div>
+              <div className="relative shrink-0 text-right">
+                <Localized value={BOOK.partChapters(chapters.length)} as="p" className="text-xs font-semibold text-white/90" />
+                {pct > 0 && <p className="text-sm font-extrabold tabular-nums">{bnNum(pct)}%</p>}
+              </div>
+            </div>
+            <ol className="grid gap-2.5 p-3 sm:grid-cols-2 sm:gap-3 sm:p-4">
+              {chapters.map((c) => {
+                const s = summary.statuses[c.code];
+                const inner = (
+                  <>
+                    <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-xl text-sm font-extrabold tabular-nums ${c.available ? tone.pill : 'bg-slate-100 text-slate-400 dark:bg-slate-800'}`}>{bnNum(c.number)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block font-bold leading-snug ${c.available ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`} lang="bn">{c.title}</span>
+                      <span className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                        {c.weight && <Localized value={BOOK.weight} className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300" />}
+                        {c.bengal && <Localized value={BOOK.bengal} className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300" />}
+                        {c.available ? (
+                          <>
+                            <Localized value={BOOK.status[s.status]} className={`rounded-full px-2 py-0.5 ${STATUS_TONE[s.status]}`} />
+                            {c.readingMinutes && <Localized value={BOOK.minutes(c.readingMinutes.standard)} className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300" />}
+                            {c.draft && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">DRAFT</span>}
+                          </>
+                        ) : (
+                          <Localized value={BOOK.comingSoon} className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-500 dark:bg-slate-800 dark:text-slate-400" />
+                        )}
+                      </span>
+                      {c.available && s.read > 0 && <span className="mt-2 block"><ProgressBar percent={s.percent} label={`${c.code} ${s.percent}%`} /></span>}
+                    </span>
+                    {c.available && <span aria-hidden="true" className="mt-2 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600 motion-reduce:transition-none dark:text-slate-600">→</span>}
+                  </>
+                );
+                const tile = 'flex h-full min-h-16 items-start gap-3 rounded-2xl p-3 ring-1';
+                return (
+                  <li key={c.code}>
+                    {c.available ? (
+                      <Link
+                        to={`${bookChapterPath(card, c.code)}${preview ? '?preview=1' : ''}`}
+                        className={`group ${tile} bg-linear-to-br to-white transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none dark:to-slate-900 ${tone.tile}`}
+                      >
+                        {inner}
+                      </Link>
+                    ) : (
+                      <div className={`${tile} border border-dashed border-slate-200 bg-slate-50/60 ring-0 dark:border-slate-800 dark:bg-slate-950`} aria-disabled="true">{inner}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+    </nav>
+  );
+}
+
 /**
  * /learn/gk/:card/book: the book's table of contents by part, each chapter's status and share read,
  * the whole-book percentage and "Continue reading".
@@ -144,54 +247,7 @@ export default function BookHomePage() {
 
           <ContinueReading card={card} book={book} progress={progress} />
 
-          <nav aria-label={BOOK.contents.en} className="space-y-5">
-            <Localized value={BOOK.contents} as="h2" className="text-lg font-bold text-slate-900 dark:text-white" />
-            {book.parts.map((part) => {
-              const chapters = book.chapters.filter((c) => c.part === part.code);
-              if (!chapters.length) return null;
-              return (
-                <section key={part.code} className={box}>
-                  <h3 className="text-base font-bold text-indigo-800 dark:text-indigo-300" lang="bn">{part.title}</h3>
-                  <ol className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-                    {chapters.map((c) => {
-                      const s = summary.statuses[c.code];
-                      const inner = (
-                        <>
-                          <span className="w-8 shrink-0 text-right text-sm font-bold tabular-nums text-slate-400">{bnNum(c.number)}</span>
-                          <span className="min-w-0 flex-1">
-                            <span className={`block font-semibold ${c.available ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`} lang="bn">{c.title}</span>
-                            <span className="mt-1 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                              {c.weight && <Localized value={BOOK.weight} className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300" />}
-                              {c.bengal && <Localized value={BOOK.bengal} className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300" />}
-                              {c.available ? (
-                                <>
-                                  <Localized value={BOOK.status[s.status]} className={`rounded px-1.5 py-0.5 ${STATUS_TONE[s.status]}`} />
-                                  {c.readingMinutes && <Localized value={BOOK.minutes(c.readingMinutes.standard)} className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300" />}
-                                  {c.draft && <span className="rounded bg-rose-100 px-1.5 py-0.5 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">DRAFT</span>}
-                                </>
-                              ) : (
-                                <Localized value={BOOK.comingSoon} className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500 dark:bg-slate-800 dark:text-slate-400" />
-                              )}
-                            </span>
-                            {c.available && s.read > 0 && <span className="mt-1.5 block max-w-xs"><ProgressBar percent={s.percent} label={`${c.code} ${s.percent}%`} /></span>}
-                          </span>
-                        </>
-                      );
-                      return (
-                        <li key={c.code}>
-                          {c.available ? (
-                            <Link to={`${bookChapterPath(card, c.code)}${preview ? '?preview=1' : ''}`} className="flex min-h-14 items-start gap-3 py-2.5 hover:bg-indigo-50/60 dark:hover:bg-slate-800/60">{inner}</Link>
-                          ) : (
-                            <div className="flex min-h-14 items-start gap-3 py-2.5" aria-disabled="true">{inner}</div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </section>
-              );
-            })}
-          </nav>
+          <BookContents book={book} summary={summary} card={card} preview={preview} />
         </div>
       )}
     </PageShell>

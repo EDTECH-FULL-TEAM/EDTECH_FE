@@ -149,16 +149,20 @@ describe('GK chapter', () => {
   it('lists facts with honest labels, loads more on request, and links level quizzes', async () => {
     const { user, source } = renderAt('/learn/gk/indian-gk');
     expect(await screen.findByText('Statement GK-IGK-001')).toBeInTheDocument();
-    expect(screen.getAllByText('Verified from source')).toHaveLength(2);
-    expect(screen.getAllByText('Bengali translation pending review')).toHaveLength(1); // the reviewed one has none
+    // Internal labels stay off the card face: a small ✓ for checked facts; ID and review state live in the details.
+    expect(screen.getAllByLabelText('Verified from source')).toHaveLength(2);
+    expect(screen.queryByText('Bengali translation pending review')).toBeNull();
+    expect(screen.queryByText('GK-IGK-001')).toBeNull();
     expect(screen.getByText('Showing 2 of 3')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Show more facts/ }));
     expect(await screen.findByText('Statement GK-IGK-003')).toBeInTheDocument();
     expect(source.listGkFacts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'indian_gk', offset: 2, limit: 20 }));
 
-    const [first] = screen.getAllByRole('button', { name: /Why it matters/ });
+    const [first] = screen.getAllByRole('button', { name: /Details and sources/ });
     await user.click(first);
+    expect(screen.getByText('GK-IGK-001')).toBeInTheDocument();
+    expect(screen.getAllByText('Bengali translation pending review')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Metro Railway history' })).toHaveAttribute('href', 'https://mtp.indianrailways.gov.in/x');
     expect(screen.getByText('Foundation stone')).toBeInTheDocument();
 
@@ -183,7 +187,7 @@ describe('GK chapter', () => {
     await screen.findByText('Statement GK-IGK-001');
     act(() => languageStore.set('bn'));
     expect(screen.getByText('বিবৃতি GK-IGK-001')).toBeInTheDocument();
-    expect(screen.getAllByText('বাংলা অনুবাদ পর্যালোচনার অপেক্ষায়')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /বিস্তারিত ও উৎস/ }).length).toBeGreaterThan(0);
   });
 
   it('shows current-affairs dates, sources, exam relevance, and overdue review warnings', () => {
@@ -196,9 +200,9 @@ describe('GK chapter', () => {
         })}
       />,
     );
-    expect(screen.getAllByText((_, element) => element.tagName === 'SPAN' && element.textContent.includes('Event date') && element.textContent.includes('7 Oct 2026'))).toHaveLength(2);
+    expect(screen.getAllByText((_, element) => element.tagName === 'SPAN' && element.textContent.includes('Event date') && element.textContent.includes('7 Oct 2026'))).toHaveLength(1);
     expect(screen.getByRole('link', { name: /Metro Railway · Metro Railway history/ })).toHaveAttribute('href', 'https://mtp.indianrailways.gov.in/x');
-    expect(screen.getByText((_, element) => element.tagName === 'P' && element.textContent.includes('WBPSC CLERKSHIP'))).toBeInTheDocument();
+    expect(screen.getByText('Clerkship')).toBeInTheDocument(); // "useful for" exam chip
     expect(screen.getByText(/Review date passed/)).toBeInTheDocument();
   });
 

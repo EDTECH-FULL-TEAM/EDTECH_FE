@@ -7,6 +7,7 @@ import { REV } from '../lib/revisionHubCopy';
 import { chapterLink, taskLink } from '../lib/studyPlan';
 import { taskTitle } from '../components/plan/PlanParts';
 import { TARGET_EXAM, TODAY } from '../lib/targetExamCopy';
+import Avatar3D from '../components/profile/Avatar3D';
 import PageShell from '../components/navigation/PageShell';
 import StageChip from '../components/mastery/StageChip';
 import { StuckSummaryCard } from '../components/stuck/StuckParts';
@@ -181,8 +182,12 @@ export default function StudentHome({ user }) {
 
   return (
     <PageShell className="max-w-6xl pb-16 pt-6 sm:pt-10">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <header className="relative isolate flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl bg-linear-to-br from-indigo-50 via-white to-fuchsia-50 p-4 ring-1 ring-indigo-100 sm:gap-6 sm:p-6 dark:from-indigo-500/15 dark:via-slate-900 dark:to-fuchsia-500/10 dark:ring-white/10">
+        {/* soft colour glows behind the greeting */}
+        <span aria-hidden="true" className="absolute -left-10 -top-16 -z-10 size-48 rounded-full bg-indigo-300/30 blur-3xl dark:bg-indigo-500/20" />
+        <span aria-hidden="true" className="absolute -bottom-20 right-0 -z-10 size-56 rounded-full bg-fuchsia-300/25 blur-3xl dark:bg-fuchsia-500/15" />
+        <Avatar3D name={user.name} size={96} />
+        <div className="min-w-0 flex-1">
           <Localized value={COPY.hello(partOfDay(), firstName)} as="h1" className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white" />
           <Localized value={COPY.sub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />
         </div>

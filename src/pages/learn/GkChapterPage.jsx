@@ -1,5 +1,5 @@
 import { BookEntryCard } from './BookHomePage';
-import { BOOK_FOR_CARD } from '../../lib/bookCopy';
+import { BOOK_FOR_CARD, bookChapterPath } from '../../lib/bookCopy';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useDataSource } from '../../app/DataSourceContext';
@@ -15,10 +15,11 @@ import PracticeArena from '../../components/practice/PracticeArena';
 import GkMockDialog from '../../components/gk/GkMockDialog';
 import YearAtAGlance from '../../components/gk/YearAtAGlance';
 import { Localized } from '../../components/topic-hub/Localized';
-import { StructuredText } from '../../components/topic-hub/StructuredText';
+import FactStatement from '../../components/gk/FactStatement';
 import { ArrowRightIcon } from '../../components/topic-hub/icons';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 import { CompletionBar, GK_REVISION_PATH } from './GkDashboardPage';
+import { subtopicIcon, toneAt } from '../../lib/subtopicLook';
 
 const PAGE = 20;
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6 dark:bg-slate-900 dark:ring-slate-800';
@@ -93,32 +94,54 @@ export function FactActions({ fact, onChange }) {
 /** /learn/gk/topic/<code>: one topic (pack) or fact on its own page. */
 export const gkTopicPath = (code) => `/learn/gk/topic/${code}`;
 
-export function FactCard({ fact, onChange }) {
+// Short exam names for the "useful for" chips.
+const EXAM_SHORT = { WBCS: 'WBCS', WBPSC_CLERKSHIP: 'Clerkship', WBPSC_MISC: 'WBPSC Misc', SSC: 'SSC', RAILWAY: 'Railway', BANK: 'Bank', WB_POLICE: 'WB Police', WB_POST: 'WB Post' };
+const DIFF = { 1: 'easy', 2: 'easy', 3: 'medium', 4: 'hard', 5: 'hard' };
+const DIFF_TONE = {
+  easy: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/30',
+  medium: 'bg-amber-50 text-amber-900 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30',
+  hard: 'bg-rose-50 text-rose-800 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-200 dark:ring-rose-500/30',
+};
+
+/**
+ * One fact, built for revising: topic and level on top, the title, then the statement laid out for scanning (a
+ * timeline for dated runs). In recall mode the statement stays hidden until tapped. Internal labels (fact ID, source
+ * check, Bengali review) sit with the sources under "Details and sources". Labels never claim more than the data says.
+ */
+export function FactCard({ fact, onChange, recall = false, subtopicTitle = null, bookLink = null }) {
   const [open, setOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const verified = fact.verification.status === 'VERIFIED';
   const reviewDue = fact.dates.reviewBy && new Date(`${fact.dates.reviewBy.slice(0, 10)}T23:59:59Z`).getTime() < Date.now();
+  const hidden = recall && !revealed;
+  const diff = DIFF[fact.difficulty];
+  const exams = [...new Set((fact.examRelevance || []).map((e) => EXAM_SHORT[e] || e.replace(/_/g, ' ')))];
   return (
-    <li className={card}>
-      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-        <span className="font-mono text-slate-400">{fact.code}</span>
-        {verified && (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/30">
-            ✓ <Localized value={GK.verified} />
-          </span>
-        )}
-        {fact.bengaliReview !== 'REVIEWED' && (
-          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
-            <Localized value={GK.bengaliPending} />
-          </span>
-        )}
+    <li className={`${card} relative overflow-hidden border-l-4 border-indigo-400 dark:border-indigo-500/60`}>
+      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+        {subtopicTitle && <Localized value={subtopicTitle} className="rounded-full bg-indigo-50 px-2.5 py-1 text-indigo-800 ring-1 ring-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-200 dark:ring-indigo-500/30" />}
+        {diff && <Localized value={GK[diff]} className={`rounded-full px-2.5 py-1 ring-1 ${DIFF_TONE[diff]}`} />}
         {fact.factKind === 'CHANGING' && (
           <span className="rounded-full bg-sky-50 px-2.5 py-1 text-sky-900 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-500/30">
             <Localized value={GK.changing} />
           </span>
         )}
+        {verified && <span title={GK.verified.en} aria-label={GK.verified.en} className="ml-auto text-emerald-600 dark:text-emerald-400">✓</span>}
       </div>
       <Localized value={fact.title} as="h3" className="mt-2 text-lg font-bold text-slate-900 dark:text-white" />
-      <StructuredText value={fact.statement} className="mt-1 leading-relaxed text-slate-800 dark:text-slate-100" />
+      {hidden ? (
+        <button type="button" onClick={() => setRevealed(true)} className="mt-2 w-full rounded-xl border-2 border-dashed border-indigo-300 px-4 py-3 text-left text-sm font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-500/40 dark:text-indigo-200 dark:hover:bg-indigo-500/10">
+          👁 <Localized value={GK.tapToReveal} />
+        </button>
+      ) : (
+        <FactStatement value={fact.statement} className="leading-relaxed text-slate-800 dark:text-slate-100" />
+      )}
+      {exams.length > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+          <Localized value={GK.askedFor} className="font-semibold text-slate-500 dark:text-slate-400" />
+          {exams.map((e) => <span key={e} className="rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{e}</span>)}
+        </p>
+      )}
       {fact.topic === 'current_affairs' && (
         <div className="mt-3 space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-950 dark:text-slate-300">
           <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -131,18 +154,37 @@ export function FactCard({ fact, onChange }) {
               {fact.sources[0].publisher ? `${fact.sources[0].publisher} · ` : ''}{fact.sources[0].title}
             </a>
           )}
-          {fact.examRelevance?.length > 0 && (
-            <p><Localized value={GK.examRelevance} />: {fact.examRelevance.map((exam) => exam.replace(/_/g, ' ')).join(', ')}</p>
-          )}
           <Localized value={GK.stageMappingPending} as="p" />
           {reviewDue && <Localized value={GK.reviewDue} as="p" className="font-semibold text-amber-800 dark:text-amber-300" />}
         </div>
       )}
-      {fact.pack && (
-        <Link to={gkTopicPath(fact.code)} className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-lg bg-indigo-600 px-3 text-sm font-bold text-white hover:bg-indigo-500">
-          📚 <Localized value={PACK.openTopic} /> →
-        </Link>
+      {(fact.dates.eventDate || fact.dates.validFrom || fact.referenceYear) && fact.topic !== 'current_affairs' && (
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+          {fact.dates.eventDate && <span><Localized value={GK.eventDate} />: {fmtDate(fact.dates.eventDate)}</span>}
+          {fact.dates.validFrom && <span><Localized value={GK.validFrom} />: {fmtDate(fact.dates.validFrom)}</span>}
+          {fact.referenceYear && <Localized value={GK.referenceYear(fact.referenceYear)} />}
+        </p>
       )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {fact.pack && (
+          <Link to={gkTopicPath(fact.code)} className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-indigo-600 px-3 text-sm font-bold text-white hover:bg-indigo-500">
+            📚 <Localized value={PACK.openTopic} /> →
+          </Link>
+        )}
+        {bookLink && (
+          <Link to={bookLink.to} className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-violet-50 px-3 text-sm font-semibold text-violet-800 ring-1 ring-violet-200 hover:bg-violet-100 dark:bg-violet-500/10 dark:text-violet-200 dark:ring-violet-500/30">
+            📖 <span><Localized value={GK.readInBook} />:</span> <span lang="bn" className="max-w-[14rem] truncate">{bookLink.title}</span>
+          </Link>
+        )}
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="inline-flex min-h-10 items-center rounded-lg bg-slate-50 px-3 text-sm font-semibold text-indigo-700 ring-1 ring-slate-200 hover:bg-indigo-50 dark:bg-slate-950 dark:text-indigo-300 dark:ring-slate-700"
+        >
+          <Localized value={GK.moreAndSources} /> <span aria-hidden="true" className="ml-1">{open ? '▴' : '▾'}</span>
+        </button>
+      </div>
       {fact.relatedPacks?.length > 0 && (
         <p className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm dark:bg-indigo-500/10">
           <span className="font-semibold text-indigo-900 dark:text-indigo-200">🔗 <Localized value={PACK.alsoLearn} />:</span>
@@ -153,23 +195,8 @@ export function FactCard({ fact, onChange }) {
           ))}
         </p>
       )}
-      {(fact.dates.eventDate || fact.dates.validFrom || fact.referenceYear) && (
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-          {fact.dates.eventDate && <span><Localized value={GK.eventDate} />: {fmtDate(fact.dates.eventDate)}</span>}
-          {fact.dates.validFrom && <span><Localized value={GK.validFrom} />: {fmtDate(fact.dates.validFrom)}</span>}
-          {fact.referenceYear && <Localized value={GK.referenceYear(fact.referenceYear)} />}
-        </p>
-      )}
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-slate-50 px-3 text-sm font-semibold text-indigo-700 ring-1 ring-slate-200 hover:bg-indigo-50 dark:bg-slate-950 dark:text-indigo-300 dark:ring-slate-700"
-      >
-        <Localized value={GK.more} />
-      </button>
       {open && (
-        <div className="mt-3 space-y-3 text-sm">
+        <div className="mt-3 space-y-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-950/60">
           {fact.explanation && <Localized value={fact.explanation} markdown as="div" className="leading-relaxed text-slate-700 dark:text-slate-200" />}
           {fact.milestones.length > 0 && (
             <div>
@@ -197,8 +224,12 @@ export function FactCard({ fact, onChange }) {
                 </li>
               ))}
             </ul>
-            {verified && fact.verification.verifiedAt && <Localized value={GK.verifiedOn(fmtDate(fact.verification.verifiedAt))} as="p" className="mt-1 text-xs text-slate-500 dark:text-slate-400" />}
-            {fact.dates.reviewBy && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400"><Localized value={GK.reviewBy} />: {fmtDate(fact.dates.reviewBy)}</p>}
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <span><Localized value={GK.factId} />: <span className="font-mono">{fact.code}</span></span>
+              {verified && <span className="font-semibold text-emerald-700 dark:text-emerald-300">✓ <Localized value={GK.verified} />{fact.verification.verifiedAt ? ` · ${fmtDate(fact.verification.verifiedAt)}` : ''}</span>}
+              {fact.bengaliReview !== 'REVIEWED' && <Localized value={GK.bengaliPending} />}
+              {fact.dates.reviewBy && <span><Localized value={GK.reviewBy} />: {fmtDate(fact.dates.reviewBy)}</span>}
+            </p>
           </div>
         </div>
       )}
@@ -397,6 +428,19 @@ function FactList({ cardInfo, signedIn, targetExam }) {
 
   const replaceFact = useCallback((f) => setState((s) => ({ ...s, facts: s.facts.map((x) => (x.id === f.id ? f : x)) })), []);
   const subtopics = cardInfo.subtopics.filter((s) => s.factCount > 0);
+  const [recall, setRecall] = useState(false);
+  const subtopicTitle = useMemo(() => Object.fromEntries(cardInfo.subtopics.map((s) => [s.code, s.title])), [cardInfo.subtopics]);
+  // The book chapter that teaches each subtopic (first readable chapter listing it), for "read in the book".
+  const bookCode = BOOK_FOR_CARD[cardInfo.code];
+  const book = useResource(bookCode ? `book:list:${bookCode}` : null, () => source.getBook(bookCode));
+  const chapterFor = useMemo(() => {
+    const m = {};
+    for (const c of book.data?.chapters || []) {
+      if (!c.available) continue;
+      for (const st of c.subtopics || []) if (!m[st]) m[st] = { to: bookChapterPath(cardInfo.code, c.code), title: c.title };
+    }
+    return m;
+  }, [book.data, cardInfo.code]);
 
   return (
     <section aria-labelledby="gk-read" className="mt-10">
@@ -488,9 +532,25 @@ function FactList({ cardInfo, signedIn, targetExam }) {
         )}
         {state.facts.length > 0 && (
           <>
-            <Localized value={GK.showing(state.facts.length, state.total)} as="p" className="mb-2 text-sm text-slate-500 dark:text-slate-400" />
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <Localized value={GK.showing(state.facts.length, state.total)} as="p" className="text-sm text-slate-500 dark:text-slate-400" />
+              <label className="flex cursor-pointer items-center gap-2 rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-900 ring-1 ring-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-100 dark:ring-indigo-500/30">
+                <input type="checkbox" checked={recall} onChange={(e) => setRecall(e.target.checked)} className="size-4 accent-indigo-600" />
+                <Localized value={GK.recallMode} />
+              </label>
+            </div>
+            {recall && <Localized value={GK.recallHint} as="p" className="mb-2 text-xs text-slate-600 dark:text-slate-300" />}
             <ul className={`space-y-3 ${state.status === 'loading' ? 'opacity-60' : ''}`}>
-              {state.facts.map((f) => <FactCard key={f.id} fact={f} onChange={signedIn ? replaceFact : undefined} />)}
+              {state.facts.map((f) => (
+                <FactCard
+                  key={recall ? `r-${f.id}` : f.id}
+                  fact={f}
+                  onChange={signedIn ? replaceFact : undefined}
+                  recall={recall}
+                  subtopicTitle={subtopics.length > 1 && !subtopic ? subtopicTitle[f.subtopic] : null}
+                  bookLink={chapterFor[f.subtopic] || null}
+                />
+              ))}
             </ul>
             {state.hasMore && (
               <button
@@ -514,24 +574,49 @@ function TopicProgress({ cardInfo, signedIn }) {
   const rows = cardInfo.subtopics.filter((s) => s.questionCount > 0);
   const other = cardInfo.otherQuestions;
   if (!rows.length && !other?.questionCount) return null;
-  const Row = ({ title, count, progress }) => (
-    <li className="rounded-xl bg-slate-50 p-3 dark:bg-slate-950">
-      <div className="flex items-baseline justify-between gap-2">
-        <Localized value={title} className="text-sm font-semibold text-slate-800 dark:text-slate-100" />
-        <Localized value={GK.questionsShort(count)} className="shrink-0 text-xs tabular-nums text-slate-500 dark:text-slate-400" />
-      </div>
-      <div className="mt-2">
-        <CompletionBar progress={progress} total={count} signedIn={signedIn} compact />
-      </div>
-    </li>
-  );
+  const Row = ({ code, index, title, count, progress }) => {
+    const tone = toneAt(index);
+    const tried = signedIn && progress?.questionsAttempted > 0;
+    const done = tried && count ? Math.round((progress.completedCorrectly / count) * 100) : 0;
+    return (
+      <li className={`group relative overflow-hidden rounded-2xl bg-linear-to-br to-white p-3 ring-1 transition sm:p-4 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none dark:to-slate-900 ${tone.tile}`}>
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-3">
+          <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-xl text-lg shadow-sm sm:size-11 sm:text-xl ${tone.icon}`}>
+            <span className="drop-shadow-sm">{subtopicIcon(code, cardInfo.emoji || '📘')}</span>
+          </span>
+          <div className="min-w-0 flex-1 self-stretch">
+            <Localized value={title} as="p" className="text-[13px] font-bold sm:text-sm leading-snug text-slate-900 dark:text-white" />
+            <Localized value={GK.questionsShort(count)} className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tone.pill}`} />
+          </div>
+          {tried && <span className="absolute right-3 top-3 shrink-0 text-sm font-bold sm:static tabular-nums text-slate-700 dark:text-slate-200">{done}%</span>}
+        </div>
+        {signedIn && (
+          <div className="mt-3">
+            {tried ? (
+              <CompletionBar progress={progress} total={count} signedIn={signedIn} compact />
+            ) : (
+              <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+                <div className="h-1.5 w-full rounded-full sm:w-auto sm:flex-1 bg-slate-200/70 dark:bg-slate-700/60" />
+                <Localized value={GK.notStarted} className="shrink-0 text-[11px] font-medium text-slate-500 dark:text-slate-400" />
+              </div>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  };
   return (
     <section aria-labelledby="gk-topic-progress" className={`mt-8 ${card}`}>
-      <h2 id="gk-topic-progress" className="text-xl font-bold text-slate-900 dark:text-white"><Localized value={GK.topicProgress} /></h2>
-      <Localized value={GK.topicProgressHint} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map((s) => <Row key={s.code} title={s.title} count={s.questionCount} progress={s.progress} />)}
-        {other?.questionCount > 0 && <Row title={GK.other} count={other.questionCount} progress={other.progress} />}
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-xl shadow-md">📊</span>
+        <div>
+          <h2 id="gk-topic-progress" className="text-xl font-bold text-slate-900 dark:text-white"><Localized value={GK.topicProgress} /></h2>
+          <Localized value={GK.topicProgressHint} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+        </div>
+      </div>
+      <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+        {rows.map((s, i) => <Row key={s.code} code={s.code} index={i} title={s.title} count={s.questionCount} progress={s.progress} />)}
+        {other?.questionCount > 0 && <Row code="misc" index={rows.length} title={GK.other} count={other.questionCount} progress={other.progress} />}
       </ul>
     </section>
   );
