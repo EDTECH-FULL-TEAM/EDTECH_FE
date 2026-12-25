@@ -476,3 +476,97 @@ html.lang-switching body {
     transition: none;
   }
 }
+
+/* ---- Study buddy on the Learn page (components/learn/SubjectGuide.jsx) ---- */
+.guide-stage {
+  perspective: 600px;
+}
+.guide-tilt {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.guide-figure {
+  animation: guide-sway 6s ease-in-out infinite;
+  filter: drop-shadow(0 10px 12px rgb(15 23 42 / 0.18));
+}
+.guide-figure * {
+  transform-box: view-box;
+}
+.guide-breathe {
+  transform-origin: 90px 212px;
+  animation: guide-breathe 3.6s ease-in-out infinite;
+}
+.guide-head {
+  transform-origin: 90px 116px;
+  animation: guide-nod 5s ease-in-out infinite;
+}
+.guide-wave {
+  transform-origin: 52px 154px;
+  animation: guide-wave 4s ease-in-out infinite;
+}
+.guide-blink {
+  transform-origin: 90px 84px;
+  animation: guide-blink 4.5s infinite;
+}
+.guide-talk {
+  transform-origin: 90px 102px;
+  animation: guide-talk 0.22s ease-in-out infinite alternate;
+}
+.guide-shadow {
+  transform-origin: 90px 213px;
+  animation: guide-shadow 3.6s ease-in-out infinite;
+}
+.guide-caret {
+  animation: guide-caret 0.8s step-end infinite;
+}
+@keyframes guide-sway {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50% { transform: rotate(1.5deg) translateY(-3px); }
+}
+@keyframes guide-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.015); }
+}
+@keyframes guide-nod {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-4deg); }
+  60% { transform: rotate(3deg); }
+}
+@keyframes guide-wave {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  8% { transform: rotate(18deg); }
+  16% { transform: rotate(-8deg); }
+  24% { transform: rotate(18deg); }
+  32% { transform: rotate(-8deg); }
+  40% { transform: rotate(10deg); }
+}
+@keyframes guide-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes guide-talk {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+@keyframes guide-shadow {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.94); }
+}
+@keyframes guide-caret {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-figure,
+  .guide-breathe,
+  .guide-head,
+  .guide-wave,
+  .guide-blink,
+  .guide-talk,
+  .guide-shadow,
+  .guide-caret {
+    animation: none;
+  }
+  .guide-tilt {
+    transition: none;
+  }
+}

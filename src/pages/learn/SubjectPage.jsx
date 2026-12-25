@@ -12,6 +12,7 @@ import { ArrowRightIcon, CheckIcon } from '../../components/topic-hub/icons';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 import PriorityBadge, { PriorityLegend } from '../../components/priority/PriorityBadge';
 import SubjectJourney from '../../components/learn/SubjectJourney';
+import SubjectGuide from '../../components/learn/SubjectGuide';
 import CustomTestLauncher from '../../components/custom-test/CustomTestLauncher';
 
 const SUBJECT_TABS = [
@@ -126,54 +127,59 @@ function Hero({ subject, chapters }) {
   }, [subject, chapters]);
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-6 text-white shadow-xl shadow-indigo-500/20 sm:p-8">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-white/10" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-24 size-40 rounded-full bg-white/10" />
-      <div className="relative grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
-        <div>
-          <Localized value={LEARN.hello} as="p" className="text-lg font-semibold text-indigo-100" />
-          <Localized value={LEARN.pageTitle} as="h1" className="mt-1 text-3xl font-extrabold tracking-tight sm:text-5xl" />
-          <Localized value={LEARN.heroSub} as="p" className="mt-3 max-w-xl leading-relaxed text-indigo-50" />
-          <ol className="mt-5 flex flex-wrap items-center gap-2">
+    <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-5 text-white shadow-xl shadow-indigo-500/20 sm:px-7 sm:py-6">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 -z-10 size-72 rounded-full bg-white/10 blur-2xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 -z-10 size-64 rounded-full bg-fuchsia-300/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
+      <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-center lg:gap-8">
+        <div className="min-w-0">
+          <Localized value={LEARN.hello} as="p" className="text-sm font-semibold text-indigo-100" />
+          <Localized value={LEARN.pageTitle} as="h1" className="mt-0.5 text-2xl font-extrabold tracking-tight sm:text-4xl" />
+          <Localized value={LEARN.heroSub} as="p" className="mt-2 hidden sm:block max-w-xl text-sm leading-relaxed text-indigo-50" />
+          <ol className="mt-3 flex flex-wrap items-center gap-1.5">
             {LEARN.journey.map((j, i) => (
-              <li key={j.icon} className="flex items-center gap-2">
+              <li key={j.icon} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden="true" className="text-indigo-200">→</span>}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/25">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold ring-1 ring-white/25">
                   <span aria-hidden="true">{j.icon}</span>
                   <Localized value={j.label} />
                 </span>
               </li>
             ))}
           </ol>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-white/15 px-4 py-3 ring-1 ring-white/25 backdrop-blur-sm">
+            <div className="min-w-40 flex-1" title={LEARN.progressHint.en}>
+              <div className="flex items-baseline justify-between gap-2">
+                <Localized value={LEARN.yourProgress} as="p" className="text-xs font-semibold uppercase tracking-wide text-indigo-100" />
+                {stats && <p className="text-xl font-extrabold tabular-nums">{stats.pct}%</p>}
+              </div>
+              {stats ? (
+                <>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/25" role="progressbar" aria-valuenow={stats.pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-emerald-300" style={{ width: `${Math.max(stats.pct, 2)}%` }} />
+                  </div>
+                  <Localized value={LEARN.levelsCleared(stats.cleared, stats.total)} as="p" className="mt-1 text-xs font-medium text-indigo-50" />
+                </>
+              ) : (
+                <div className="mt-1 h-8 animate-pulse rounded-lg bg-white/15 motion-reduce:animate-none" />
+              )}
+            </div>
+            {last && (
+              <Link
+                to={learnPaths.chapter(last.subject, last.topic)}
+                className="flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-sm font-bold text-indigo-700 hover:bg-indigo-50 sm:max-w-60"
+              >
+                <span className="min-w-0">
+                  <Localized value={LEARN.continueLabel} as="span" className="block text-[11px] font-semibold text-slate-500" />
+                  <Localized value={last.title} className="block truncate" />
+                </span>
+                <ArrowRightIcon className="shrink-0" />
+              </Link>
+            )}
+          </div>
         </div>
 
-        <div className="rounded-2xl bg-white/15 p-5 ring-1 ring-white/25 backdrop-blur-sm">
-          <Localized value={LEARN.yourProgress} as="p" className="text-sm font-semibold uppercase tracking-wide text-indigo-100" />
-          {stats ? (
-            <>
-              <p className="mt-1 text-4xl font-extrabold tabular-nums">{stats.pct}%</p>
-              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/25" role="progressbar" aria-valuenow={stats.pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-emerald-300" style={{ width: `${Math.max(stats.pct, 2)}%` }} />
-              </div>
-              <Localized value={LEARN.levelsCleared(stats.cleared, stats.total)} as="p" className="mt-2 text-sm font-medium" />
-              <Localized value={LEARN.progressHint} as="p" className="mt-0.5 text-xs text-indigo-100" />
-            </>
-          ) : (
-            <div className="mt-2 h-16 animate-pulse rounded-xl bg-white/15 motion-reduce:animate-none" />
-          )}
-          {last && (
-            <Link
-              to={learnPaths.chapter(last.subject, last.topic)}
-              className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-50"
-            >
-              <span className="min-w-0">
-                <Localized value={LEARN.continueLabel} as="span" className="block text-xs font-semibold text-slate-500" />
-                <Localized value={last.title} className="truncate" />
-              </span>
-              <ArrowRightIcon className="shrink-0" />
-            </Link>
-          )}
-        </div>
+        <SubjectGuide subject={subject} subjectTitle={SUBJECT_TABS.find((t) => t.code === subject)?.title || SUBJECT_TABS[0].title} variant="hero" />
       </div>
     </section>
   );
@@ -203,6 +209,24 @@ export function SubjectTabs({ subject }) {
   );
 }
 
+/** The "find a chapter" box beside the subject tabs (Learn and GK pages). */
+export function ChapterSearch({ value, onChange }) {
+  const { lang } = useLanguagePreference(); // placeholders are plain strings, not <Localized>
+  return (
+    <label className="relative block sm:w-72">
+      <span className="sr-only">{LEARN.searchLabel[lang] ?? LEARN.searchLabel.en}</span>
+      <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={LEARN.searchPlaceholder[lang] ?? LEARN.searchPlaceholder.en}
+        className="min-h-12 w-full rounded-2xl border-0 bg-white pl-10 pr-4 text-base text-slate-900 ring-1 ring-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-900 dark:text-white dark:ring-slate-700"
+      />
+    </label>
+  );
+}
+
 /** /learn/:subject: Learn Basics, with Math | English tabs and the chosen subject's chapters. */
 export default function SubjectPage() {
   // /learn has no subject segment: it shows the Math tab.
@@ -210,7 +234,6 @@ export default function SubjectPage() {
   const subject = subjectCodeFromSlug(slug);
   const source = useDataSource();
   const [query, setQuery] = useState('');
-  const { lang } = useLanguagePreference(); // placeholders are plain strings, not <Localized>
   const { status, data, error, retry } = useResource(subject && `learn:subject:${subject}`, () => source.getLearnSubject(subject));
   if (!subject) return <Navigate to="/learn" replace />;
 
@@ -225,17 +248,7 @@ export default function SubjectPage() {
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <SubjectTabs subject={subject} />
-        <label className="relative block sm:w-72">
-          <span className="sr-only">{LEARN.searchLabel[lang] ?? LEARN.searchLabel.en}</span>
-          <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={LEARN.searchPlaceholder[lang] ?? LEARN.searchPlaceholder.en}
-            className="min-h-12 w-full rounded-2xl border-0 bg-white pl-10 pr-4 text-base text-slate-900 ring-1 ring-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-900 dark:text-white dark:ring-slate-700"
-          />
-        </label>
+        <ChapterSearch value={query} onChange={setQuery} />
       </div>
 
       <CustomTestLauncher subject={subject} className="mt-6" />

@@ -210,7 +210,8 @@ describe('learn', () => {
     expect(await within(math).findByText('15 chapters')).toBeInTheDocument();
     await user.click(math);
     expect(path()).toBe('/learn/math');
-    await user.click(await screen.findByRole('link', { name: /Percentage/ }));
+    // The chapter card (the "Study next" strip links to the same chapter).
+    await user.click((await screen.findByRole('heading', { name: /^Percentage/, level: 2 })).closest('a'));
     expect(path()).toBe('/learn/math/percentage');
   });
 

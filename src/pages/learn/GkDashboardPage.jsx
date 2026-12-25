@@ -9,8 +9,10 @@ import GkMockDialog from '../../components/gk/GkMockDialog';
 import { Localized } from '../../components/topic-hub/Localized';
 import { ArrowRightIcon } from '../../components/topic-hub/icons';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
-import { SubjectTabs } from './SubjectPage';
+import { ChapterSearch, SubjectTabs } from './SubjectPage';
+import { LEARN } from '../../lib/learnCopy';
 import { BookEntryCard } from './BookHomePage';
+import SubjectGuide from '../../components/learn/SubjectGuide';
 import CustomTestLauncher from '../../components/custom-test/CustomTestLauncher';
 import GkDrills from '../../components/gk/GkDrills';
 import IndiaTeaser from '../../components/india/IndiaTeaser';
@@ -159,6 +161,14 @@ export default function GkDashboardPage() {
   const [params, setParams] = useSearchParams();
   const view = VIEWS.includes(params.get('view')) ? params.get('view') : 'chapters';
   const setView = (v) => setParams(v === 'chapters' ? {} : { view: v }, { replace: true });
+  // The chapter search beside the subject tabs, as on the other Learn subjects: typing shows the Chapters tab.
+  const [query, setQuery] = useState('');
+  const search = (q) => {
+    setQuery(q);
+    if (q.trim() && view !== 'chapters') setView('chapters');
+  };
+  const q = query.trim().toLowerCase();
+  const matches = (c) => !q || `${c.title.en} ${c.title.bn ?? ''} ${c.description?.en ?? ''} ${c.description?.bn ?? ''} ${c.topics.join(' ')}`.toLowerCase().includes(q);
   const topicNames = useMemo(
     () => (data ? Object.fromEntries(data.cards.flatMap((c) => c.topics.map((t) => [t, c.title]))) : {}),
     [data],
@@ -166,25 +176,56 @@ export default function GkDashboardPage() {
 
   return (
     <PageShell className="max-w-6xl pb-16 pt-6 sm:pt-8">
-      <section className="rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-600 p-6 text-white shadow-xl shadow-emerald-500/20 sm:p-8">
-        <Localized value={GK.pageTitle} as="h1" className="text-3xl font-extrabold tracking-tight sm:text-4xl" />
-        <Localized value={GK.heroSub} as="p" className="mt-3 max-w-3xl leading-relaxed text-emerald-50" />
-        {status === 'ready' && !data.signedIn && <Localized value={GK.signInForProgress} as="p" className="mt-3 text-sm font-semibold text-white/90" />}
-        <Link to={GK_REVISION_PATH} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-teal-800 hover:bg-teal-50">
-          <span aria-hidden="true">🔁</span>
-          <span>
-            <Localized value={GK.revisionCentre} />
-            <Localized value={GK.revisionHint} as="span" className="block text-xs font-medium text-slate-500" />
-          </span>
-        </Link>
+      <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-emerald-600 via-teal-600 to-sky-600 px-5 py-5 text-white shadow-xl shadow-emerald-500/20 sm:px-7 sm:py-6">
+        {/* soft light and a faint dot grid behind the content */}
+        <span aria-hidden="true" className="absolute -right-16 -top-20 -z-10 size-72 rounded-full bg-white/10 blur-2xl" />
+        <span aria-hidden="true" className="absolute -bottom-24 left-1/3 -z-10 size-64 rounded-full bg-sky-300/20 blur-3xl" />
+        <span aria-hidden="true" className="absolute inset-0 -z-10 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-center lg:gap-8">
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wide ring-1 ring-white/25">
+              <span aria-hidden="true">🌏</span> WBPSC · WBCS · SSC
+            </span>
+            <Localized value={GK.pageTitle} as="h1" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl" />
+            <Localized value={GK.heroSub} as="p" className="mt-2 hidden sm:block max-w-xl text-sm leading-relaxed text-emerald-50" />
+            {status === 'ready' && !data.signedIn && <Localized value={GK.signInForProgress} as="p" className="mt-1.5 text-xs font-semibold text-white/90" />}
+            {/* Quick jumps to the three parts of the page. */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {[['chapters', '📚', DRILL.tabChapters], ['drills', '⚡', DRILL.tabDrills], ['india', '🧭', DRILL.tabIndia]].map(([id, icon, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setView(id);
+                    document.getElementById('gk-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-semibold sm:text-sm ring-1 ring-white/30 transition hover:bg-white/25 motion-reduce:transition-none"
+                >
+                  <span aria-hidden="true">{icon}</span>
+                  <Localized value={label} />
+                </button>
+              ))}
+            </div>
+            <Link to={GK_REVISION_PATH} className="group mt-3 inline-flex min-h-11 items-center gap-2.5 rounded-2xl bg-white py-1.5 pl-1.5 pr-4 text-sm font-bold text-teal-900 shadow-lg shadow-teal-900/20 transition hover:-translate-y-0.5 motion-reduce:transition-none">
+              <span aria-hidden="true" className="grid size-8 place-items-center rounded-xl bg-linear-to-br from-emerald-400 to-teal-600 text-base text-white">🔁</span>
+              <span>
+                <Localized value={GK.revisionCentre} />
+                <Localized value={GK.revisionHint} as="span" className="block text-xs font-medium text-slate-500" />
+              </span>
+              <span aria-hidden="true" className="ml-1 text-teal-600 transition group-hover:translate-x-0.5 motion-reduce:transition-none">→</span>
+            </Link>
+          </div>
+          <SubjectGuide subject="gs" subjectTitle={{ en: 'GK', bn: 'সাধারণ জ্ঞান' }} variant="hero" />
+        </div>
       </section>
 
-      <div className="mt-8">
+      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <SubjectTabs subject="gs" />
+        <ChapterSearch value={query} onChange={search} />
       </div>
       <CustomTestLauncher subject="gs" className="mt-6" />
 
-      <div role="tablist" aria-label={DRILL.tabsLabel.en} className="mt-8 flex gap-2 border-b border-slate-200 dark:border-slate-800">
+      <div id="gk-tabs" role="tablist" aria-label={DRILL.tabsLabel.en} className="mt-8 scroll-mt-24 flex gap-2 border-b border-slate-200 dark:border-slate-800">
         {[['chapters', '📚', DRILL.tabChapters], ['drills', '⚡', DRILL.tabDrills], ['india', '🧭', DRILL.tabIndia]].map(([id, icon, label]) => {
           const on = view === id;
           return (
@@ -222,11 +263,14 @@ export default function GkDashboardPage() {
 
       {status === 'loading' && <div className="mt-6"><CardGridSkeleton count={6} height="h-64" /></div>}
       {status === 'error' && <div className="mt-6"><LoadError error={error} onRetry={retry} /></div>}
-      {status === 'ready' && data.sections.map((s) => (
+      {status === 'ready' && q && !data.cards.some(matches) && (
+        <Localized value={LEARN.noMatch} as="p" className="mt-6 rounded-2xl bg-white p-8 text-center text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800" />
+      )}
+      {status === 'ready' && data.sections.filter((s) => !q || data.cards.some((c) => c.section === s.code && matches(c))).map((s) => (
         <Section
           key={s.code}
           section={s}
-          cards={data.cards.filter((c) => c.section === s.code)}
+          cards={data.cards.filter((c) => c.section === s.code && matches(c))}
           signedIn={data.signedIn}
           onMock={setMock}
           stages={stages}
