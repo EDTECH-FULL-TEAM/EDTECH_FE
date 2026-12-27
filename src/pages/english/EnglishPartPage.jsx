@@ -242,7 +242,7 @@ export default function EnglishPartPage() {
 
 /**
  * Above the Done button: before Done, what Done means (only Done lessons count); after Done, how much of the
- * chapter is complete and a button to the next lesson. Nothing here marks anything by itself.
+ * chapter is complete, 3 questions to recall the lesson, and a button to the next one. Nothing here marks anything by itself.
  */
 function DonePanel({ part, chapter, progress, done }) {
   if (!done) {
@@ -254,11 +254,17 @@ function DonePanel({ part, chapter, progress, done }) {
   return (
     <div role="status" className="mt-8 rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:ring-emerald-500/30">
       <Localized value={complete ? EN.chapterComplete : EN.doneCelebrate(count, parts.length)} as="p" className="font-semibold text-emerald-900 dark:text-emerald-100" />
-      {part.next && (
-        <Link to={englishPaths.part(part.next.id)} className={`${btnPrimary} mt-3`}>
-          <Localized value={EN.goNext} /> →
-        </Link>
-      )}
+      {part.itemCount > 0 && <Localized value={EN.recallHint} as="p" className="mt-1 text-sm text-emerald-900 dark:text-emerald-100" />}
+      <div className="mt-3 flex flex-wrap gap-3">
+        {part.itemCount > 0 && (
+          <Link to={englishPaths.practice(part.id, 'recall')} className={btnPrimary}><Localized value={EN.recallStart} /></Link>
+        )}
+        {part.next && (
+          <Link to={englishPaths.part(part.next.id)} className={part.itemCount > 0 ? btnSecondary : btnPrimary}>
+            <Localized value={EN.goNext} /> →
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

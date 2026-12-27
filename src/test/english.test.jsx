@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -90,7 +90,7 @@ const RESULTS = [
   { itemId: 'L0-05-p01-q04', concept: 'svo.order', type: 'translate', correct: false, skipped: false, feedback: { nearest: 'I drink water.', diff: [{ word: 'i', op: 'same' }, { word: 'drink', op: 'missing' }, { word: 'eat', op: 'extra' }, { word: 'water', op: 'same' }] }, reveal: { ...reveal, answer: 'I drink water.', accept: ['I drink water.'] } },
 ];
 const SUMMARY = {
-  concepts: [{ id: 'svo.order', title: t('Word order', 'শব্দক্রম'), chapter: 'L0-05', total: 4, correct: 3, wrong: 1, skipped: 0, accuracy: 75, level: null, lesson: 'L0-05-p01' }],
+  concepts: [{ id: 'svo.order', title: t('Word order', 'শব্দক্রম'), chapter: 'L0-05', total: 4, correct: 3, wrong: 1, skipped: 0, accuracy: 75, level: 2, memory: 'learning', lesson: 'L0-05-p01' }],
   chapters: [{ chapterId: 'L0-05', total: 4, correct: 3, accuracy: 75 }],
   weak: ['svo.order'],
   forgotten: [],
@@ -463,6 +463,23 @@ describe('English module', () => {
     await screen.findByRole('heading', { level: 1, name: /Word order L0-05-p01/ });
     expect(screen.getByRole('link', { name: /^Practice this lesson/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01/practice');
     expect(screen.getByRole('link', { name: /^Take a test/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01/practice?mode=test');
+  });
+
+  it('recall: offered after Done, asks without instant answers and shows which questions are from earlier lessons', async () => {
+    const { user } = renderAt('/english/book/L0-05/L0-05-p01');
+    await screen.findByRole('heading', { level: 1, name: /Word order L0-05-p01/ });
+    expect(screen.queryByRole('link', { name: /Recall it now/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^Done/ }));
+    expect(await screen.findByRole('link', { name: /Recall it now/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01/practice?mode=recall');
+    cleanup();
+
+    const source = stubSource();
+    source.startEnglishQuiz = vi.fn(async () => ({ kind: 'recall', partId: 'L0-05-p01', mode: 'test', quizToken: 'tok', items: [{ ...QUIZ_ITEMS[0], review: true, partId: 'L0-04-p01' }] }));
+    renderAt('/english/book/L0-05/L0-05-p01/practice?mode=recall', source);
+    expect(await screen.findByText('From an earlier lesson')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Recall: 3 questions/ })).toBeInTheDocument();
+    expect(source.startEnglishQuiz).toHaveBeenCalledWith({ partId: 'L0-05-p01', mode: 'test', recall: true });
+    expect(screen.queryByRole('button', { name: /^Check/ })).toBeNull();
   });
 
   it('practice: every input type, check one answer, submit, see the result with lessons to re-read', async () => {

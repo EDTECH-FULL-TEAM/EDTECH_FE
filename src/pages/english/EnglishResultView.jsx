@@ -68,7 +68,7 @@ export default function EnglishResultView({ items, result, signedIn, onRetry, ba
                 <span className="flex items-center gap-2 text-sm">
                   <span className="text-slate-600 dark:text-slate-300">{c.correct}/{c.total}</span>
                   <span className={`${chip} ${tone(c.accuracy)}`}>{c.accuracy}%</span>
-                  {c.level && <Localized value={EN.quiz.level[c.level]} className={`${chip} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`} />}
+                  {EN.memory[c.memory] && <Localized value={EN.memory[c.memory]} className={`${chip} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`} />}
                 </span>
               </li>
             ))}

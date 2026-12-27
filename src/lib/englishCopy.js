@@ -11,7 +11,7 @@ export const englishPaths = {
   book: () => '/english/book',
   chapter: (id) => `/english/book/${id}`,
   part: (partId) => `/english/book/${partId.slice(0, 5)}/${partId}`,
-  practice: (partId, mode = 'practice') => `/english/book/${partId.slice(0, 5)}/${partId}/practice${mode === 'test' ? '?mode=test' : ''}`,
+  practice: (partId, mode = 'practice') => `/english/book/${partId.slice(0, 5)}/${partId}/practice${mode === 'practice' ? '' : `?mode=${mode}`}`,
   revision: ({ concepts = [], mode = 'test' } = {}) => {
     const q = new URLSearchParams();
     if (concepts.length) q.set('concepts', concepts.join(','));
@@ -51,6 +51,7 @@ export const EN = Object.freeze({
     dueNone: t('Nothing due. Read a new lesson or take a mixed test.', 'আজ কিছু বাকি নেই। নতুন পাঠ পড়ো বা মিশ্র টেস্ট দাও।'),
     dueStart: t('Start revision', 'রিভিশন শুরু করো'),
     weakTitle: t('Needs work', 'আরও অনুশীলন চাই'),
+    memoryTitle: t('What you remember', 'কতটা মনে আছে'),
     guestTitle: t('Your revision plan', 'তোমার রিভিশন পরিকল্পনা'),
     guestSub: t('Sign in and every practice answer builds your own revision plan: what to revise each day, your weak topics and your mistake notebook.', 'লগ ইন করলে প্রতিটি অনুশীলনের উত্তর থেকে তোমার নিজের রিভিশন পরিকল্পনা তৈরি হবে: রোজ কী ঝালাবে, কোথায় দুর্বল, আর ভুলের খাতা।'),
     signIn: t('Log in', 'লগ ইন করো'),
@@ -192,6 +193,8 @@ export const EN = Object.freeze({
   markDoneHint: t('Press Done when you have read the whole lesson. Only lessons marked Done count in your progress.', 'পুরো পাঠ পড়া হলে Done চাপো। শুধু Done করা পাঠই অগ্রগতিতে গোনা হয়।'),
   doneCelebrate: (n, total) => t(`Lesson done! ${n} of ${total} lessons in this chapter are complete.`, `পাঠ শেষ! এই অধ্যায়ের ${bnNum(total)}টার মধ্যে ${bnNum(n)}টা পাঠ সম্পূর্ণ।`),
   chapterComplete: t('Chapter complete! Every lesson is marked Done.', 'অধ্যায় সম্পূর্ণ! সব পাঠ Done করা হয়েছে।'),
+  recallStart: t('Recall it now: 3 quick questions', 'এখনই মনে করে দেখো: ৩টি ছোট প্রশ্ন'),
+  recallHint: t('Answer without looking at the lesson.', 'পাঠ না দেখে উত্তর দাও।'),
   goNext: t('Go to the next lesson', 'পরের পাঠে যাও'),
   openedNotDone: t('Opened · Done pending', 'খোলা হয়েছে · Done বাকি'),
   previous: t('Previous lesson', 'আগের পাঠ'),
@@ -201,10 +204,22 @@ export const EN = Object.freeze({
   startPractice: t('Practice this lesson', 'এই পাঠ অনুশীলন করো'),
   startTest: t('Take a test', 'পরীক্ষা দাও'),
 
+  // Memory states (backend revision.logic.memoryState): from answers over several days, never from finished lessons.
+  memory: {
+    new: t('Not learned yet', 'এখনো শেখা হয়নি'),
+    weak: t('Weak', 'দুর্বল'),
+    due: t('Revise now', 'ঝালিয়ে নাও'),
+    learning: t('Learning', 'শিখছি'),
+    strong: t('Remembered', 'মনে আছে'),
+    mastered: t('Mastered', 'আয়ত্ত'),
+  },
   // Quiz (Mock A, revision Mock B)
   quiz: {
     practiceTitle: t('Practice', 'অনুশীলন'),
     testTitle: t('Test', 'পরীক্ষা'),
+    recallTitle: t('Recall: 3 questions', 'মনে করে দেখো: ৩টি প্রশ্ন'),
+    recallSub: t('Answer from memory. The answers come at the end.', 'মনে করে উত্তর দাও। সঠিক উত্তর শেষে দেখা যাবে।'),
+    fromEarlier: t('From an earlier lesson', 'আগের পাঠ থেকে'),
     revisionTitle: t('Revision test', 'রিভিশন পরীক্ষা'),
     revisionSub: t('Questions from every lesson you have studied, your weak and overdue topics first.', 'যত পাঠ পড়েছ সব থেকে প্রশ্ন — দুর্বল আর রিভিশনের সময় হয়ে যাওয়া বিষয় আগে।'),
     revisionSignIn: t('Sign in to take a revision test: it is built from your own progress.', 'রিভিশন পরীক্ষা তোমার নিজের অগ্রগতি থেকে তৈরি হয়, তাই লগইন করো।'),
@@ -253,7 +268,6 @@ export const EN = Object.freeze({
     aiChecking: t('Asking…', 'জিজ্ঞেস করা হচ্ছে…'),
     aiCheckNote: t('Uses one of today\'s AI checks.', 'আজকের একটি AI যাচাই খরচ হবে।'),
     guestNote: t('Sign in to save results, plan revision and keep a mistake notebook.', 'ফল রাখতে, রিভিশন পরিকল্পনা আর ভুলের খাতা পেতে লগইন করো।'),
-    level: { 1: t('Beginner', 'শুরুর স্তর'), 2: t('Intermediate', 'মাঝারি'), 3: t('Advanced', 'দক্ষ') },
   },
   // Mistake notebook
   mistakes: {

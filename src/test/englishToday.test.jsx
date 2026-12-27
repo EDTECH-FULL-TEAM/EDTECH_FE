@@ -16,6 +16,7 @@ const sentence = {
 const student = {
   due: { count: 3, concepts: [{ id: 'k1', title: { en: 'Articles', bn: 'Articles' } }, { id: 'k2', title: { en: 'Tense', bn: 'Tense' } }] },
   weak: [{ id: 'k3', title: { en: 'Prepositions', bn: 'Prepositions' }, mastery: 40, lesson: { partId: 'p9' } }],
+  memory: { new: 4, weak: 1, due: 3, learning: 6, strong: 0, mastered: 0 },
   mistakes: { open: 2 },
   week: { active: [false, false, true, true, false, true, true], streak: 2 },
 };
@@ -46,6 +47,8 @@ describe('English TodayPanel', () => {
     const start = screen.getAllByRole('link').find((a) => /k1/.test(a.getAttribute('href') || ''));
     expect(start.getAttribute('href')).toMatch(/k1.*k2|k1%2Ck2/);
     expect(screen.getByRole('link', { name: /Prepositions/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem').some((li) => /Learning.*6$/.test(li.textContent))).toBe(true);
+    expect(screen.queryByText('Mastered')).toBeNull();
     const days = screen.getByRole('list', { name: /week/i }).querySelectorAll('li');
     expect(days).toHaveLength(7);
     expect([...days].filter((d) => d.textContent.includes('✓'))).toHaveLength(4);

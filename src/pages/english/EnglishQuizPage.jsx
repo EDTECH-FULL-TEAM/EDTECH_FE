@@ -26,7 +26,7 @@ const toResponse = (value) => {
 };
 
 /**
- * Practice / test for one lesson (/english/book/:chapterId/:partId/practice[?mode=test]) and the revision test across
+ * Practice / test / recall for one lesson (/english/book/:chapterId/:partId/practice[?mode=test|recall]) and the revision test across
  * lessons (/english/revision[?concepts=a,b&mode=practice], signed in; the notebook's "practise these" sends concepts). One question at a time. Practice: "Check" shows the answer straight away.
  * Test: answers are shown after submitting. Marking happens on the server.
  */
@@ -37,7 +37,8 @@ export default function EnglishQuizPage({ kind = 'part' }) {
   const { signedIn, ready: authReady } = useEnglishProgress();
   const conceptKey = kind === 'revision' ? (params.get('concepts') || '').split(',').filter((c) => CONCEPT_ID.test(c) && c.length <= 80).slice(0, 20).join(',') : '';
   const focused = conceptKey !== '';
-  const mode = kind === 'revision' ? (params.get('mode') === 'practice' ? 'practice' : 'test') : params.get('mode') === 'test' ? 'test' : 'practice';
+  const recall = kind === 'part' && params.get('mode') === 'recall'; // 3 questions from memory, marked at the end
+  const mode = recall ? 'test' : kind === 'revision' ? (params.get('mode') === 'practice' ? 'practice' : 'test') : params.get('mode') === 'test' ? 'test' : 'practice';
   const valid = kind === 'revision' || (PART_ID.test(partId || '') && partId.startsWith(`${chapterId}-`));
 
   const [quiz, setQuiz] = useState(null);
@@ -62,12 +63,12 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     setChecked({});
     setAiChecks({});
     setIndex(0);
-    const start = kind === 'revision' ? source.startEnglishRevision(focused ? { mode, concepts: conceptKey.split(',') } : { mode }) : source.startEnglishQuiz({ partId, mode });
+    const start = kind === 'revision' ? source.startEnglishRevision(focused ? { mode, concepts: conceptKey.split(',') } : { mode }) : source.startEnglishQuiz({ partId, mode, ...(recall && { recall: true }) });
     start.then((q) => live && setQuiz(q)).catch((e) => live && setError(e));
     return () => {
       live = false;
     };
-  }, [source, kind, partId, mode, conceptKey, focused, valid, needsSignIn, authReady, attempt]);
+  }, [source, kind, partId, mode, recall, conceptKey, focused, valid, needsSignIn, authReady, attempt]);
 
   const items = quiz?.items || [];
   const item = items[index];
@@ -112,7 +113,7 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     }
   }
 
-  const title = focused ? EN.mistakes.practiseTitle : kind === 'revision' ? EN.quiz.revisionTitle : mode === 'test' ? EN.quiz.testTitle : EN.quiz.practiceTitle;
+  const title = focused ? EN.mistakes.practiseTitle : kind === 'revision' ? EN.quiz.revisionTitle : recall ? EN.quiz.recallTitle : mode === 'test' ? EN.quiz.testTitle : EN.quiz.practiceTitle;
   const back = focused ? englishPaths.mistakes() : kind === 'revision' ? englishPaths.book() : englishPaths.part(partId || '');
   const nothing = error?.code === 'NOTHING_TO_REVISE';
   const notFound = !valid || error?.status === 404;
@@ -127,6 +128,7 @@ export default function EnglishQuizPage({ kind = 'part' }) {
       <header className="mt-3">
         <Localized value={title} as="h1" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white" />
         {quiz?.title && <Localized value={quiz.title} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />}
+        {recall && <Localized value={EN.quiz.recallSub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />}
         {kind === 'revision' && <Localized value={focused ? EN.mistakes.practiseSub : EN.quiz.revisionSub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />}
       </header>
 
@@ -176,6 +178,7 @@ export default function EnglishQuizPage({ kind = 'part' }) {
           <div className={card}>
             <div className="mb-3 flex flex-wrap gap-1.5">
               <span className={`${chip} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`}>{'★'.repeat(item.difficulty)}</span>
+              {item.review && <Localized value={EN.quiz.fromEarlier} className={`${chip} bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200`} />}
             </div>
             <ItemInput key={item.id} item={item} value={answers[item.id]} onChange={(v) => setAnswer(item.id, v)} disabled={Boolean(checked[item.id]) || busy} />
             {checked[item.id] && <div className="mt-4"><ItemFeedback item={item} result={checked[item.id]} /></div>}

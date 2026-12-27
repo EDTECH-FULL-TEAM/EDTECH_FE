@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { Localized } from '../topic-hub/Localized';
 import { useLanguagePreference } from '../../hooks/useLanguagePreference';
 import { canSpeak, speak } from '../../lib/pronounce';
+import { bnNum } from '../../lib/bookCopy';
 import { EN, englishPaths } from '../../lib/englishCopy';
 
 const T = EN.today;
+const MEMORY_SHOWN = ['mastered', 'strong', 'learning', 'weak'];
 const DAY = 86400000;
 const cardBase = 'flex flex-col rounded-2xl p-5 shadow-sm ring-1';
 
@@ -56,6 +58,7 @@ function SentenceCard({ sentence }) {
 }
 
 function RevisionCard({ student }) {
+  const { lang } = useLanguagePreference();
   if (!student) {
     return (
       <section aria-labelledby="en-today-plan" className={`${cardBase} bg-white ring-slate-200 dark:bg-slate-900 dark:ring-slate-800`}>
@@ -69,7 +72,8 @@ function RevisionCard({ student }) {
       </section>
     );
   }
-  const { due, weak } = student;
+  const { due, weak, memory } = student;
+  const remembered = memory ? MEMORY_SHOWN.filter((k) => memory[k] > 0) : [];
   return (
     <section aria-labelledby="en-today-due" className={`${cardBase} bg-white ring-slate-200 dark:bg-slate-900 dark:ring-slate-800`}>
       <h2 id="en-today-due" className="text-sm font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
@@ -103,6 +107,16 @@ function RevisionCard({ student }) {
                   <Link to={englishPaths.part(c.lesson.partId)} className="font-semibold text-slate-800 hover:underline dark:text-slate-100"><Localized value={c.title || { en: c.id, bn: c.id }} /></Link>
                 ) : <Localized value={c.title || { en: c.id, bn: c.id }} />}
               </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {remembered.length > 0 && (
+        <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <Localized value={T.memoryTitle} as="h3" className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400" />
+          <ul className="mt-1.5 flex flex-wrap gap-1.5 text-xs text-slate-700 dark:text-slate-200">
+            {remembered.map((k) => (
+              <li key={k} className="rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800"><Localized value={EN.memory[k]} /> <b>{lang === 'bn' ? bnNum(memory[k]) : memory[k]}</b></li>
             ))}
           </ul>
         </div>
