@@ -505,6 +505,19 @@ describe('English module', () => {
     expect(screen.getByText(/Sign in to save results/)).toBeInTheDocument();
   }, 20000); // many clicks and typing
 
+  it('practice: a typed answer that may also be right is shown as such, not as wrong', async () => {
+    const { user, source } = renderAt('/english/book/L0-05/L0-05-p01/practice');
+    await screen.findByText(/কোন বাক্যটি ঠিক\?/);
+    source.checkEnglishItem.mockResolvedValueOnce({ itemId: 'L0-05-p01-q04', concept: 'svo.order', type: 'translate', correct: false, skipped: false, unsure: true, feedback: { nearest: 'I drink water.', diff: [] }, reveal: { explain: 'ব্যাখ্যা', answer: 'I drink water.', accept: ['I drink water.'] } });
+    for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: /^Next/ }));
+    await user.type(screen.getByRole('textbox'), 'I sip water');
+    await user.click(screen.getByRole('button', { name: /^Check/ }));
+    expect(await screen.findByText(/Your answer may also be right/)).toBeInTheDocument();
+    expect(screen.getByText(/not counted as a mistake/)).toBeInTheDocument();
+    expect(screen.getByText(/Our answer/)).toBeInTheDocument();
+    expect(screen.queryByText('Not quite')).toBeNull();
+  });
+
   it('test mode: no Check; unanswered questions are flagged before submitting', async () => {
     const { user, source } = renderAt('/english/book/L0-05/L0-05-p01/practice?mode=test');
     await screen.findByText(/কোন বাক্যটি ঠিক\?/);

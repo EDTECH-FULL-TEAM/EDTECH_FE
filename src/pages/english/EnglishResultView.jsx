@@ -28,6 +28,7 @@ export default function EnglishResultView({ items, result, signedIn, onRetry, ba
           <Localized value={EN.quiz.score(score.correct, score.total)} className="font-semibold text-slate-700 dark:text-slate-200" />
         </p>
         <Localized value={EN.quiz.counts(score.wrong, score.skipped)} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+        {score.unsure > 0 && <Localized value={EN.quiz.unsureCount(score.unsure)} as="p" className="mt-1 text-sm text-amber-800 dark:text-amber-200" />}
         <Localized value={signedIn && result.recorded ? EN.quiz.saved : EN.quiz.guestNote} as="p" className="mt-3 text-sm text-slate-500 dark:text-slate-400" />
         {signedIn && result.recorded && result.score.wrong > 0 && (
           <Link to={englishPaths.mistakes()} className="mt-2 inline-block text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-300"><Localized value={EN.mistakes.openNotebook} /> →</Link>

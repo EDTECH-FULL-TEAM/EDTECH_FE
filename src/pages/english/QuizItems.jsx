@@ -214,16 +214,19 @@ function Diff({ diff }) {
   );
 }
 
-/** Right / wrong / skipped, the reason, the right answer and the explanation. */
+/** Right / wrong / unsure (may be right) / skipped, the reason, the right answer and the explanation. */
 export function ItemFeedback({ item, result }) {
   if (!result) return null;
   const tone = result.correct
     ? 'bg-emerald-50 ring-emerald-200 dark:bg-emerald-500/10 dark:ring-emerald-500/30'
-    : 'bg-rose-50 ring-rose-200 dark:bg-rose-500/10 dark:ring-rose-500/30';
-  const head = result.correct ? EN.quiz.correct : result.skipped ? EN.quiz.skipped : EN.quiz.wrong;
+    : result.unsure
+      ? 'bg-amber-50 ring-amber-200 dark:bg-amber-500/10 dark:ring-amber-500/30'
+      : 'bg-rose-50 ring-rose-200 dark:bg-rose-500/10 dark:ring-rose-500/30';
+  const head = result.correct ? EN.quiz.correct : result.unsure ? EN.quiz.unsure : result.skipped ? EN.quiz.skipped : EN.quiz.wrong;
   return (
     <div role="status" className={`rounded-xl p-4 ring-1 ${tone}`}>
-      <p className="font-bold text-slate-900 dark:text-white">{result.correct ? '✓' : '✗'} <Localized value={head} /></p>
+      <p className="font-bold text-slate-900 dark:text-white">{result.correct ? '✓' : result.unsure ? '?' : '✗'} <Localized value={head} /></p>
+      {result.unsure && <Localized value={EN.quiz.unsureNote} as="p" className="mt-1 text-sm text-slate-700 dark:text-slate-200" />}
       {result.feedback?.whyWrong && <div lang="bn" className="mt-1 text-slate-800 dark:text-slate-100"><MathMarkdown source={result.feedback.whyWrong} inline /></div>}
       {result.feedback?.diff && !result.correct && (
         <div className="mt-2 text-sm text-slate-700 dark:text-slate-200">
@@ -233,7 +236,7 @@ export function ItemFeedback({ item, result }) {
       )}
       {!result.correct && (
         <p className="mt-2 text-slate-800 dark:text-slate-100">
-          <span className="font-semibold"><Localized value={EN.quiz.rightAnswer} />:</span>{' '}
+          <span className="font-semibold"><Localized value={result.unsure ? EN.quiz.ourAnswer : EN.quiz.rightAnswer} />:</span>{' '}
           <span lang="en" className="font-semibold text-emerald-800 dark:text-emerald-300">{rightAnswerText(item, result.reveal)}</span>
         </p>
       )}
