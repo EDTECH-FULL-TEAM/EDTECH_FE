@@ -14,8 +14,8 @@ const green = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-
 const amber = 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-100';
 
 /**
- * The writing path (/english/write/path), open to everyone: five stages from small sentences to a guided report, and
- * whole-passage translation. Nothing is locked; one task is suggested: an unfinished draft first, else the first
+ * The writing path (/english/write/path), open to everyone: seven stages from small sentences to an independent
+ * report and a précis, full practice papers, and whole-passage translation. Nothing is locked; one task is suggested: an unfinished draft first, else the first
  * task not yet handed in.
  */
 export default function EnglishWritingPathPage() {
@@ -74,6 +74,30 @@ export default function EnglishWritingPathPage() {
           </ul>
         </section>
       ))}
+
+      {res.data?.papers?.length > 0 && (
+        <section className="mt-10" aria-labelledby="path-papers">
+          <Localized value={P.papers} as="h2" id="path-papers" className="text-xl font-bold text-slate-900 dark:text-white" />
+          <Localized value={P.papersSub} as="p" className="text-sm text-slate-600 dark:text-slate-300" />
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {res.data.papers.map((x) => {
+              const open = x.state.draft || Object.keys(drafts).some((k) => k.startsWith(`${x.id}-`));
+              return (
+                <li key={x.id}>
+                  <Link to={englishPaths.writingPaper(x.id)} className={`${card} flex h-full flex-col p-4 transition hover:ring-indigo-300 sm:p-4`}>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Localized value={x.title} className="font-bold text-slate-900 dark:text-white" />
+                      {open && <Localized value={P.draft} className={`${chip} ${amber}`} />}
+                      {!open && x.state.done > 0 && <Localized value={P.paperDone(x.state.done, x.sections)} className={`${chip} ${green}`} />}
+                    </span>
+                    <Localized value={P.paperFacts(x)} className="mt-1 block text-xs text-slate-500 dark:text-slate-400" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {res.data && (
         <section className="mt-10" aria-labelledby="path-passages">

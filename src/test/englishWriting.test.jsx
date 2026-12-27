@@ -18,6 +18,7 @@ const LIST = {
     { stage: 1, title: t('Sentences', 'বাক্য'), beside: [0], sub_bn: 'ছোট বাক্য।', tasks: [card('W1-01', 1, 'sentences', 'Morning', { state: { draft: false, attempts: 1, best: 80, last: 80 } }), card('W1-02', 1, 'sentences', 'Market')] },
     { stage: 5, title: t('Guided report', 'প্রতিবেদন'), beside: [3, 4], sub_bn: 'পুরো প্রতিবেদন।', tasks: [card('W5-01', 5, 'newspaper', 'Bus accident', { words: { min: 100, max: 140 } })] },
   ],
+  papers: [{ id: 'X-C1', exam: 'clerkship', title: t('Clerkship paper 1', 'Clerkship পেপার ১'), minutes: 30, marks: 50, sections: 3, state: { done: 2, draft: false } }],
   passages: [{ id: 'P-T01', level: 'passage', title: t('The river', 'নদী'), topic: t('Nature', 'প্রকৃতি'), count: 6, state: null }],
 };
 const SENTENCES = { id: 'W1-01', stage: 1, kind: 'sentences', title: t('Morning', 'সকাল'), minutes: 5, words: null, stageTitle: t('Sentences', 'বাক্য'), situation_bn: 'সকালের কথা লেখো।', pattern_bn: 'কর্তা + verb', help: [{ bn: 'সকাল', en: 'morning' }], prompts: [{ bn: 'আমি ভাত খাই।', hint_bn: 'I + V1' }, { bn: 'সে স্কুলে যায়।', hint_bn: 'he + -s' }], suggestedHelp: 1, state: null, next: { id: 'W1-02', title: t('Market', 'বাজার') } };
@@ -36,12 +37,23 @@ const RESULT = {
   },
 };
 
+const PRECIS = { id: 'W7-01', stage: 7, kind: 'precis', title: t('Walking', 'হাঁটা'), minutes: 12, words: { min: 28, max: 38 }, stageTitle: t('Précis', 'সারসংক্ষেপ'), situation_bn: 'হাঁটা নিয়ে লেখা।', source: 'Walking is good.\n\nIt costs nothing.', suggestedHelp: 1, state: null, next: null };
+const PAPER = {
+  id: 'X-C1', exam: 'clerkship', title: t('Clerkship paper 1', 'Clerkship পেপার ১'), minutes: 30, marks: 50, note_bn: 'সময় কম।',
+  sections: [
+    { marks: 15, minutes: 10, tasks: [{ ...REPORT, id: 'X-C1-1a', stage: null, help: [], questions_bn: null, starters: null, outline_bn: null }, { ...PRECIS, id: 'X-C1-1b', stage: null }] },
+    { marks: 5, minutes: 20, tasks: [{ id: 'X-C1-2', stage: null, kind: 'usage', title: t('Words', 'শব্দ'), minutes: 20, words: null, situation_bn: null, items: [{ type: 'word', bn: 'ঠিক preposition বসাও।', en: 'He is good ___ maths.', key: null }], state: null }] },
+  ],
+};
+const COMPARE = { before: { words: 90, points: 4, of: 8, mistakes: 5, per100: 5.5 }, after: { words: 110, points: 7, of: 8, mistakes: 1, per100: 0.9 }, gone: [{ wrong: 'was injure', right: 'were injured' }], again: [{ wrong: 'passenger', right: 'passengers' }], fresh: [], pointsAdded: [0], partsFixed: [] };
+
 function source({ signedIn = false } = {}) {
   return {
     ...createFixtureDataSource({ latencyMs: 0 }),
     getMe: async () => ({ user: signedIn ? { id: 'u1', name: 'Riya', email: 'riya@example.com' } : null }),
     getEnglishWritingTasks: vi.fn(async () => LIST),
-    getEnglishWritingTask: vi.fn(async (id) => (id === 'W1-01' ? SENTENCES : REPORT)),
+    getEnglishWritingTask: vi.fn(async (id) => (id === 'W1-01' ? SENTENCES : id === 'W7-01' ? PRECIS : { ...REPORT, id, stage: Number(id[1]) })),
+    getEnglishWritingPaper: vi.fn(async () => PAPER),
     giveUpEnglishWriting: vi.fn(async () => ({ model: { text: 'The model report.' } })),
     saveEnglishWritingDraft: vi.fn(async () => ({})),
     submitEnglishWriting: vi.fn(async () => RESULT),
@@ -132,5 +144,73 @@ describe('writing path', () => {
     await user.click(giveUp);
     expect(await screen.findByText('The model report.')).toBeInTheDocument();
     expect(src.giveUpEnglishWriting).toHaveBeenCalledWith('W5-01');
+  }, 20000);
+
+  it('path: practice papers are listed with marks, time and what is done', async () => {
+    renderAt('/english/write/path');
+    const link = await screen.findByRole('link', { name: /Clerkship paper 1/ });
+    expect(link).toHaveAttribute('href', '/english/write/paper/X-C1');
+    expect(link).toHaveTextContent('50 marks');
+    expect(link).toHaveTextContent('2 of 3 answered');
+  }, 20000);
+
+  it('précis: the passage, a title box and a text box; the model stays closed until opened', async () => {
+    const src = source();
+    src.submitEnglishWriting.mockResolvedValue({ ...RESULT, id: 'W7-01', kind: 'precis', recorded: false, compare: null, model: { headline: 'Walking for Health', text: 'Walking keeps us fit.', notes_bn: [] }, result: { ...RESULT.result, w5h1: [], checks: [{ id: 'own_words', ok: false, label_bn: 'নিজের ভাষা', note_bn: 'হুবহু তোলা হয়েছে।', hint_bn: null, lesson: null, where: { start: 0, end: 15 } }] } });
+    const { user } = renderAt('/english/write/t/W7-01', src);
+    expect(await screen.findByText('It costs nothing.')).toBeInTheDocument();
+    const [title, text] = screen.getAllByRole('textbox');
+    await user.type(title, 'Walking');
+    await user.type(text, 'Walking is good for all.');
+    await user.click(screen.getByRole('button', { name: /hand in/i }));
+    expect(src.submitEnglishWriting).toHaveBeenCalledWith(expect.objectContaining({ answers: { headline: 'Walking', text: 'Walking is good for all.' } }));
+    expect(await screen.findByText('“Walking is good”')).toBeInTheDocument();
+    expect(screen.getByText('Walking keeps us fit.')).not.toBeVisible();
+    await user.click(screen.getByText('Open the model answer'));
+    expect(screen.getByText('Walking keeps us fit.')).toBeVisible();
+    // a guest's second version is sent with the first, so that the two can be compared
+    await user.click(screen.getByRole('button', { name: /correct it and hand in again/i }));
+    await user.click(screen.getByRole('button', { name: /hand in/i }));
+    expect(src.submitEnglishWriting).toHaveBeenLastCalledWith(expect.objectContaining({ before: { headline: 'Walking', text: 'Walking is good for all.' } }));
+  }, 20000);
+
+  it('independent report: English points only; a second version shows what changed', async () => {
+    const src = source({ signedIn: true });
+    src.submitEnglishWriting.mockResolvedValue({ ...RESULT, id: 'W6-01', compare: COMPARE });
+    const { user } = renderAt('/english/write/t/W6-01', src);
+    expect(await screen.findByText('five injured')).toBeInTheDocument();
+    expect(screen.queryByText('পাঁচ জন আহত')).toBeNull();
+    await user.type(screen.getByRole('textbox'), TEXT);
+    await user.click(screen.getByRole('button', { name: /hand in/i }));
+    const box = (await screen.findByRole('heading', { name: 'Compared with your last version' })).closest('section');
+    expect(box).toHaveTextContent('4 of 8');
+    expect(box).toHaveTextContent('7 of 8');
+    expect(within(box).getByText('was injure')).toBeInTheDocument();
+  }, 20000);
+
+  it('paper: starts with the clock, one of two questions, hands in what is written, keeps the rest after an error', async () => {
+    const src = source();
+    const { user } = renderAt('/english/write/paper/X-C1', src);
+    expect(await screen.findByText('সময় কম।')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /start the clock/i }));
+    expect(screen.getByRole('timer')).toHaveTextContent('30 min left');
+    expect(screen.getByRole('button', { name: /hand in the paper/i })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /^Précis/ }));
+    const boxes = screen.getAllByRole('textbox');
+    expect(boxes).toHaveLength(3);
+    await user.type(boxes[1], 'Walking is good.');
+    await user.type(boxes[2], 'at');
+    src.submitEnglishWriting
+      .mockResolvedValueOnce({ ...RESULT, id: 'X-C1-1b', done: 3, total: 4, compare: null })
+      .mockRejectedValueOnce(Object.assign(new Error('offline'), { status: 0 }))
+      .mockResolvedValueOnce({ ...RESULT, id: 'X-C1-2', kind: 'usage', done: 1, total: 1, model: null, result: { words: 1, extra: [], sentences: [{ index: 0, bn: 'ঠিক preposition বসাও।', en: 'He is good ___ maths.', given: 'at', verdict: 'correct', model: 'at', alternatives: [], mistakes: [], tips: [], why_bn: 'good at বসে।' }] } });
+    await user.click(screen.getByRole('button', { name: /hand in the paper/i }));
+    await waitFor(() => expect(src.submitEnglishWriting).toHaveBeenCalledTimes(2));
+    await user.click(await screen.findByRole('button', { name: /hand in the paper/i }));
+    expect(await screen.findByRole('heading', { name: 'Your paper' })).toBeInTheDocument();
+    expect(src.submitEnglishWriting.mock.calls.map(([b]) => b.id)).toEqual(['X-C1-1b', 'X-C1-2', 'X-C1-2']);
+    expect(screen.getByText('3 of 4')).toBeInTheDocument();
+    expect(localDrafts(null)).toEqual({});
   }, 20000);
 });

@@ -18,7 +18,7 @@ const label = 'block text-sm font-semibold text-slate-700 dark:text-slate-200';
 const h2 = 'text-lg font-bold text-slate-900 dark:text-white';
 const h3 = 'text-sm font-bold text-slate-700 dark:text-slate-200';
 
-const emptyAnswers = (t) => (t.kind === 'sentences' ? { items: t.prompts.map(() => '') } : t.kind === 'structure' ? { headline: '', dateline: '', lead: '' } : { text: '' });
+export const emptyAnswers = (t) => (t.prompts || t.items ? { items: (t.prompts || t.items).map(() => '') } : t.kind === 'precis' ? { headline: '', text: '' } : t.kind === 'structure' ? { headline: '', dateline: '', lead: '' } : { text: '' });
 
 /**
  * One writing task (/english/write/t/:id): the task and its help, the writing box with a saved draft, then the result.
@@ -65,6 +65,7 @@ function Task({ task: t, userId, source, onAgain }) {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [model, setModel] = useState(null);
+  const [before, setBefore] = useState(null); // a guest's last version, to compare the next one with
   const resultRef = useRef(null);
   const text = t.kind === 'sentences' ? d.answers.items.join(' ') : t.kind === 'structure' ? `${d.answers.headline} ${d.answers.dateline} ${d.answers.lead}` : d.answers.text;
 
@@ -78,7 +79,7 @@ function Task({ task: t, userId, source, onAgain }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await source.submitEnglishWriting({ id: t.id, answers: d.answers, help: d.help, ms: Math.round(d.ms) });
+      const r = await source.submitEnglishWriting({ id: t.id, answers: d.answers, help: d.help, ms: Math.round(d.ms), ...(before && !userId && { before }) });
       d.finish();
       setResult({ ...r, answers: d.answers });
     } catch (err) {
@@ -102,7 +103,7 @@ function Task({ task: t, userId, source, onAgain }) {
       <header className="mt-3">
         <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
           {t.stage && <><Localized value={P.stage(t.stage)} className={`${chip} bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200`} /><Localized value={t.stageTitle} /></>}
-          {P.kinds[t.kind] && <Localized value={P.kinds[t.kind]} />}
+          {P.kinds[t.kind] && !(t.stage && t.kind === 'precis') && <Localized value={P.kinds[t.kind]} />}
           {t.words && <Localized value={P.words(t.words)} />}
           {t.minutes && <Localized value={P.minutes(t.minutes)} />}
         </p>
@@ -111,7 +112,7 @@ function Task({ task: t, userId, source, onAgain }) {
 
       {result ? (
         <div ref={resultRef} tabIndex={-1} className="scroll-mt-24 outline-none">
-          <WritingResult task={t} result={result} source={source} onImprove={() => setResult(null)} onAgain={onAgain} />
+          <WritingResult task={t} result={result} source={source} onImprove={() => { const { text: last, headline } = result.answers; setBefore(last ? { text: last, ...(headline && { headline }) } : null); setResult(null); }} onAgain={onAgain} />
         </div>
       ) : (
         <>
@@ -121,6 +122,7 @@ function Task({ task: t, userId, source, onAgain }) {
             <Boxes task={t} answers={d.answers} onChange={(answers) => d.change({ answers })} />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-300">
               {t.kind !== 'sentences' && t.kind !== 'structure' ? <Localized value={P.wordCount(countWords(text), t.words)} /> : <span />}
+              {t.stage >= 6 && <Localized value={P.writingTime(Math.round(d.ms / 60000), t.minutes)} />}
               <span aria-live="polite" className="text-xs">{d.saved !== 'idle' && <Localized value={P.saved[d.saved]} />}</span>
             </div>
             <Localized value={EN.write.privacy} as="p" className="text-xs text-slate-500 dark:text-slate-400" />
@@ -138,7 +140,7 @@ function Task({ task: t, userId, source, onAgain }) {
 }
 
 /** The task itself with the help that is open at this level. */
-function Prompt({ task: t, help }) {
+export function Prompt({ task: t, help, exam = t.stage === 6 }) {
   const words = t.help?.length > 0 && (t.stage !== 5 || help <= 2);
   return (
     <section className={`${card} mt-6 space-y-5`}>
@@ -147,12 +149,13 @@ function Prompt({ task: t, help }) {
           <Localized value={P.bnPassage} as="h2" className={h2} />
           <p lang="bn" className="mt-2 text-lg leading-loose text-slate-900 dark:text-slate-100">{t.sentences.join(' ')}</p>
         </div>
-      ) : (
+      ) : t.situation_bn && (
         <div>
-          <Localized value={P.situation} as="h2" className={h2} />
+          <Localized value={t.kind === 'precis' ? P.source : P.situation} as="h2" className={h2} />
           <p lang="bn" className="mt-1 text-lg leading-relaxed text-slate-900 dark:text-slate-100">{t.situation_bn}</p>
         </div>
       )}
+      {t.source && <div lang="en" className="space-y-3 border-l-4 border-indigo-300 pl-4 text-lg leading-relaxed text-slate-900 dark:border-indigo-500/50 dark:text-slate-100">{t.source.split(/\n\s*\n/).map((x) => <p key={x}>{x}</p>)}</div>}
       {t.reporter && (
         <div>
           <Localized value={P.reporter} as="h3" className={h3} />
@@ -169,7 +172,7 @@ function Prompt({ task: t, help }) {
           <ul className="mt-1 list-disc space-y-1.5 pl-5">
             {(t.points || t.facts).map((p, i) => (
               <li key={i} className="text-slate-900 dark:text-slate-100">
-                {t.kind === 'paragraph' ? <span lang="bn">{p.bn}</span> : <><span lang="en" className="font-semibold">{p.en}</span>{(t.stage !== 5 || help <= 2) && <span lang="bn" className="block text-sm text-slate-600 dark:text-slate-300">{p.bn}</span>}</>}
+                {t.kind === 'paragraph' ? <span lang="bn">{p.bn}</span> : <><span lang="en" className="font-semibold">{p.en}</span>{!exam && (t.stage !== 5 || help <= 2) && <span lang="bn" className="block text-sm text-slate-600 dark:text-slate-300">{p.bn}</span>}</>}
               </li>
             ))}
           </ul>
@@ -245,7 +248,7 @@ function HelpChoice({ task: t, help, onChange }) {
   );
 }
 
-function Boxes({ task: t, answers, onChange }) {
+export function Boxes({ task: t, answers, onChange }) {
   const area = { lang: 'en', spellCheck: false, autoCapitalize: 'sentences', placeholder: P.writeHere, className: field };
   if (t.kind === 'sentences') {
     return (
@@ -266,6 +269,34 @@ function Boxes({ task: t, answers, onChange }) {
         ))}
       </ol>
     );
+  }
+  if (t.kind === 'usage') {
+    return (
+      <ol className="space-y-5">
+        {t.items.map((x, i) => (
+          <li key={i}>
+            <label className="block">
+              <span lang="bn" className="block text-slate-700 dark:text-slate-200">{i + 1}. {x.bn}</span>
+              {x.en && <span lang="en" className="block text-lg font-semibold text-slate-900 dark:text-white">{x.en}</span>}
+              {x.key && <span className="block font-semibold text-indigo-700 dark:text-indigo-300"><Localized value={P.useWord(x.key.split('/')[0].trim())} /></span>}
+              <textarea {...area} rows={x.type === 'word' ? 1 : 2} maxLength={500} value={answers.items[i] || ''} onChange={(e) => onChange({ items: t.items.map((_, n) => (n === i ? e.target.value : answers.items[n] || '')) })} />
+            </label>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  if (t.kind === 'precis') {
+    return [
+      <label key="title" className={label}>
+        <Localized value={P.precisTitle} />
+        <textarea {...area} rows={1} maxLength={300} value={answers.headline} onChange={(e) => onChange({ headline: e.target.value })} />
+      </label>,
+      <label key="text" className={label}>
+        <Localized value={P.precisText} />
+        <textarea {...area} rows={9} maxLength={5000} value={answers.text} onChange={(e) => onChange({ text: e.target.value })} />
+      </label>,
+    ];
   }
   if (t.kind === 'structure') {
     return ['headline', 'dateline', 'lead'].map((k) => (
@@ -288,6 +319,7 @@ export function Model({ model }) {
     <section className={`${card} mt-6`} aria-labelledby="writing-model">
       <Localized value={P.model} as="h2" id="writing-model" className={h2} />
       <div lang="en" className="mt-2 whitespace-pre-wrap text-lg leading-relaxed text-slate-900 dark:text-slate-100">
+        {model.text && model.headline && <p className="font-bold">{model.headline}</p>}
         {model.text || <><p className="font-bold">{model.headline}</p><p>{model.dateline}: {model.lead}</p></>}
       </div>
       {model.notes_bn?.length > 0 && <div className="mt-4"><List title={P.whyGood} items={model.notes_bn} lang="bn" /></div>}

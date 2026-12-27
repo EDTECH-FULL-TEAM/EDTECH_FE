@@ -33,6 +33,7 @@ export const englishApi = {
   // Writing path: drafts and results are kept for a signed-in student; the model comes only after handing in.
   getEnglishWritingTasks: () => request('/english/writing/tasks'),
   getEnglishWritingTask: (id) => request(`/english/writing/tasks/${encodeURIComponent(id)}`),
+  getEnglishWritingPaper: (id) => request(`/english/writing/papers/${encodeURIComponent(id)}`),
   giveUpEnglishWriting: (id) => request(`/english/writing/tasks/${encodeURIComponent(id)}/give-up`, { method: 'POST', body: {} }),
   saveEnglishWritingDraft: (id, body) => request(`/english/writing/drafts/${encodeURIComponent(id)}`, { method: 'PUT', body }),
   submitEnglishWriting: (body) => request('/english/writing/submit', { method: 'POST', body }),
