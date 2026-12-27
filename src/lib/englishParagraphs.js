@@ -1,31 +1,34 @@
 /**
- * Paragraph practice progress, kept in this browser (no account needed; checking is free and has no AI):
+ * Paragraph practice progress, kept in this browser, and for a signed-in student also on the
+ * account (hooks/useParagraphProgress.js). Checking is free and has no AI:
  *   { [paragraphId]: { results: { [index]: { first: 'correct' | 'close' | 'wrong' | 'shown', right: boolean } },
  *                      best: number | null, total: number, at: ISO } }
  * `first` is the result of the first try (the score); `right` turns true once the sentence is answered correctly.
  */
 
 const KEY = 'edtech:english:paragraphs';
+/** Guests use the old key; each student on a shared phone has their own. */
+const keyFor = (userId) => (userId ? `${KEY}:${userId}` : KEY);
 
-export function readParagraphProgress() {
+export function readParagraphProgress(userId = null) {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || '{}');
+    const v = JSON.parse(localStorage.getItem(keyFor(userId)) || '{}');
     return v && typeof v === 'object' ? v : {};
   } catch {
     return {};
   }
 }
 
-function save(all) {
+export function storeParagraphProgress(all, userId = null) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(all));
+    localStorage.setItem(keyFor(userId), JSON.stringify(all));
   } catch {
     /* storage full or blocked: progress just is not kept */
   }
   return all;
 }
 
-/** Records one check (pure on `all`, then saved). A sentence's first result never changes until a restart. */
+/** Records one check (pure). A sentence's first result never changes until a restart. */
 export function recordCheck(all, id, total, index, verdict, now = new Date().toISOString()) {
   const entry = { results: {}, best: null, total, ...all[id] };
   const before = entry.results[index];
@@ -35,7 +38,7 @@ export function recordCheck(all, id, total, index, verdict, now = new Date().toI
     const score = Object.values(results).filter((r) => r.first === 'correct').length;
     next.best = Math.max(entry.best ?? 0, score);
   }
-  return save({ ...all, [id]: next });
+  return { ...all, [id]: next };
 }
 
 /** Start again (keeps the best score). `only`: indices to clear (e.g. the wrong ones); default all. */
@@ -43,7 +46,7 @@ export function resetParagraph(all, id, only = null) {
   const entry = all[id];
   if (!entry) return all;
   const results = only ? Object.fromEntries(Object.entries(entry.results).filter(([i]) => !only.includes(Number(i)))) : {};
-  return save({ ...all, [id]: { ...entry, results } });
+  return { ...all, [id]: { ...entry, results, at: new Date().toISOString() } };
 }
 
 /** Summary for a list card: answered, first-try right, still wrong, finished. */

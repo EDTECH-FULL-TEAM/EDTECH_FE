@@ -86,6 +86,8 @@ const EnglishQuizPage = lazyPage(() => import('./pages/english/EnglishQuizPage')
 const EnglishMistakesPage = lazyPage(() => import('./pages/english/EnglishMistakesPage'));
 const EnglishWritePage = lazyPage(() => import('./pages/english/EnglishWritePage'));
 const EnglishParagraphPage = lazyPage(() => import('./pages/english/EnglishParagraphPage'));
+const EnglishWritingPathPage = lazyPage(() => import('./pages/english/EnglishWritingPathPage'));
+const EnglishWritingTaskPage = lazyPage(() => import('./pages/english/EnglishWritingTaskPage'));
 const SpokenEnglishPage = lazyPage(() => import('./pages/english/SpokenEnglishPage'));
 const EnglishRevisionPage = () => <EnglishQuizPage kind="revision" />;
 // India Knowledge Hub (/learn/gk/india).
@@ -165,6 +167,8 @@ export function AppRoutes() {
         <Route path="/english/mistakes" element={<EnglishMistakesPage />} />
         <Route path="/english/write" element={<EnglishWritePage />} />
         <Route path="/english/write/p/:id" element={<EnglishParagraphPage />} />
+        <Route path="/english/write/path" element={<EnglishWritingPathPage />} />
+        <Route path="/english/write/t/:id" element={<EnglishWritingTaskPage />} />
         <Route path="/english/speak" element={<SpokenEnglishPage />} />
         <Route path="/english/speak/:id" element={<SpokenEnglishPage />} />
         <Route path="/vocabulary" element={<VocabularyPage />} />

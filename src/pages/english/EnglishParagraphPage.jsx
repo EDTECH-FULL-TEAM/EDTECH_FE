@@ -8,11 +8,12 @@ import { ProgressBar } from '../learn/BookHomePage';
 import { useResource } from '../../hooks/useResource';
 import useEnglishProgress from '../../hooks/useEnglishProgress';
 import { EN, englishPaths } from '../../lib/englishCopy';
-import { paragraphStatus, readParagraphProgress, recordCheck, resetParagraph } from '../../lib/englishParagraphs';
+import useParagraphProgress from '../../hooks/useParagraphProgress';
+import { paragraphStatus, recordCheck, resetParagraph } from '../../lib/englishParagraphs';
 import { btnPrimary, btnSecondary, card, chip, levelTone } from './shared';
 import { WriteResult } from './EnglishWritePage';
 
-const P_ID = /^P-[EMHX]\d{2}$/;
+const P_ID = /^P-[EMHXT]\d{2}$/;
 const field = 'mt-1 block w-full rounded-xl border-0 bg-white p-3 text-base text-slate-900 ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white dark:ring-slate-700';
 const verdictTone = {
   correct: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
@@ -34,7 +35,7 @@ export default function EnglishParagraphPage() {
   const valid = P_ID.test(id || '');
   const res = useResource(valid ? `english:paragraph:${id}` : null, () => source.getEnglishParagraph(id));
   const p = res.status === 'ready' ? res.data : null;
-  const [all, setAll] = useState(readParagraphProgress);
+  const [all, setAll] = useParagraphProgress();
   const entry = all[id];
   const status = p ? paragraphStatus(entry, p.count) : null;
   const [reading, setReading] = useState(true);
@@ -44,7 +45,7 @@ export default function EnglishParagraphPage() {
   useEffect(() => {
     if (p && status?.answered) setReading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p?.id]);
+  }, [p?.id, Boolean(status?.answered)]);
   useEffect(() => {
     if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0 });
   }, [id]);
@@ -75,6 +76,8 @@ export default function EnglishParagraphPage() {
               <div className="mt-1"><ProgressBar percent={percent} label={`${percent}%`} /></div>
             </div>
           </header>
+
+          <p className="mt-4 text-sm"><Link to={englishPaths.writingTask(p.id)} className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300">📝 <Localized value={EN.para.whole} /> →</Link></p>
 
           <ReadStep p={p} open={reading} onStart={() => setReading(false)} onReopen={() => setReading(true)} />
 

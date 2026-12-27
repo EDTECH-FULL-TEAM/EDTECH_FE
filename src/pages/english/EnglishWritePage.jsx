@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDataSource } from '../../app/DataSourceContext';
 import PageShell from '../../components/navigation/PageShell';
@@ -6,7 +6,8 @@ import { Localized } from '../../components/topic-hub/Localized';
 import { LoadError } from '../funnel/FunnelLayout';
 import useEnglishProgress from '../../hooks/useEnglishProgress';
 import { useResource } from '../../hooks/useResource';
-import { paragraphStatus, readParagraphProgress } from '../../lib/englishParagraphs';
+import useParagraphProgress from '../../hooks/useParagraphProgress';
+import { paragraphStatus } from '../../lib/englishParagraphs';
 import { EN, englishPaths } from '../../lib/englishCopy';
 import { btnPrimary, btnSecondary, card, chip, levelTone } from './shared';
 
@@ -74,9 +75,11 @@ export default function EnglishWritePage() {
     setError(null);
     try {
       const r = await source.getEnglishWriting(id);
-      setMode(r.mode);
-      setTask(r.task || '');
-      setText(r.text);
+      if (MODES.includes(r.mode)) { // a writing-path text is only shown, not put in the box
+        setMode(r.mode);
+        setTask(r.task || '');
+        setText(r.text);
+      }
       setResult(r);
     } catch (err) {
       setError(err);
@@ -95,7 +98,10 @@ export default function EnglishWritePage() {
         <Localized value={EN.write.sub} as="p" className="mt-1 text-slate-600 dark:text-slate-300" />
         <a href="#paragraphs" className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-full bg-indigo-50 px-4 text-sm font-semibold text-indigo-800 ring-1 ring-indigo-200 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-200 dark:ring-indigo-500/30">
           📖 <Localized value={EN.para.sectionTitle} /> ↓
-        </a>
+        </a>{' '}
+        <Link to={englishPaths.writingPath()} className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-full bg-sky-50 px-4 text-sm font-semibold text-sky-900 ring-1 ring-sky-200 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-500/30">
+          📝 <Localized value={EN.path.title} /> →
+        </Link>
       </header>
 
       {ready && !signedIn && (
@@ -330,7 +336,7 @@ function ParagraphLibrary() {
   const source = useDataSource();
   const res = useResource('english:paragraphs', () => source.getEnglishParagraphs());
   const [level, setLevel] = useState('all');
-  const progress = useMemo(readParagraphProgress, []);
+  const progress = useParagraphProgress()[0];
   const list = res.data?.paragraphs || [];
   const shown = level === 'all' ? list : list.filter((p) => p.level === level);
   return (
@@ -432,7 +438,7 @@ function ProgressPanel({ stats, history, error, onOpen }) {
               <span className="min-w-0 flex-1">
                 <span lang="en" className="block truncate text-slate-900 dark:text-white">{h.text}</span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  <Localized value={EN.write.modes[h.mode]} /> · <Localized value={EN.write.errorsCount(h.errorCount)} />
+                  <Localized value={EN.write.modes[h.mode] || EN.write.taskMode} /> · <Localized value={EN.write.errorsCount(h.errorCount)} />
                 </span>
               </span>
               <button type="button" className={btnSecondary} onClick={() => onOpen(h.id)}><Localized value={EN.write.open} /></button>

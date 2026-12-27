@@ -30,6 +30,13 @@ export const englishApi = {
   getEnglishParagraph: (id) => request(`/english/paragraphs/${encodeURIComponent(id)}`),
   getEnglishParagraphModel: (id) => request(`/english/paragraphs/${encodeURIComponent(id)}/model`),
   checkEnglishParagraph: (id, body) => request(`/english/paragraphs/${encodeURIComponent(id)}/check`, { method: 'POST', body }),
+  // Writing path: drafts and results are kept for a signed-in student; the model comes only after handing in.
+  getEnglishWritingTasks: () => request('/english/writing/tasks'),
+  getEnglishWritingTask: (id) => request(`/english/writing/tasks/${encodeURIComponent(id)}`),
+  giveUpEnglishWriting: (id) => request(`/english/writing/tasks/${encodeURIComponent(id)}/give-up`, { method: 'POST', body: {} }),
+  saveEnglishWritingDraft: (id, body) => request(`/english/writing/drafts/${encodeURIComponent(id)}`, { method: 'PUT', body }),
+  submitEnglishWriting: (body) => request('/english/writing/submit', { method: 'POST', body }),
+  syncEnglishParagraphs: (paragraphs) => request('/english/writing/paragraph-progress', { method: 'PUT', body: { paragraphs } }),
   updateEnglishMistake: (id, body) => request(`/english/mistakes/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
   getSpokenCourse: () => request('/english/spoken'),
   getSpokenModule: (id) => request(`/english/spoken/${encodeURIComponent(id)}`),
