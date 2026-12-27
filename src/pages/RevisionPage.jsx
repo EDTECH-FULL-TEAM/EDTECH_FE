@@ -178,6 +178,16 @@ export default function RevisionPage() {
             {d.vocabulary && <Localized value={REV.vocabLine(d.vocabulary.due, d.vocabulary.difficult, d.vocabulary.missed)} as="p" className="text-slate-700 dark:text-slate-200" />}
             <Link to={VOCAB_REVIEW_PATH} className={`${linkBtn} mt-3 bg-indigo-600 text-white hover:bg-indigo-500`}><Localized value={REV.reviewWords} /></Link>
           </Section>
+
+          {d.english && (d.english.due > 0 || d.english.mistakes > 0) && (
+            <Section id="rev-english" icon="📖" title={REV.english}>
+              <ul className="space-y-1">
+                <Row to="/english/revision" label={REV.englishDue(d.english.due)} count={d.english.due} />
+                <Row to="/english/mistakes" label={REV.englishMistakes(d.english.mistakes)} count={d.english.mistakes} />
+              </ul>
+              <Localized value={REV.englishNote} as="p" className="mt-2 text-sm text-slate-500 dark:text-slate-400" />
+            </Section>
+          )}
         </div>
       )}
 

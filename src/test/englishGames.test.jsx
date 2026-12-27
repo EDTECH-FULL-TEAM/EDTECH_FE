@@ -11,7 +11,7 @@ import { languageStore } from '../hooks/useLanguagePreference';
 
 const t = (en, bn) => ({ en, bn });
 const LIST = { games: [
-  { id: 'detective', title: t('Grammar Detective', 'ভুল ধরো'), goal: t('Find and fix', 'সারাও'), minutes: 5, size: 8, rounds: 2, today: true },
+  { id: 'detective', title: t('Grammar Detective', 'ভুল ধরো'), goal: t('Find and fix', 'সারাও'), minutes: 5, size: 8, total: 900, rounds: 2, today: true },
   { id: 'forms', title: t('V1, V2, V3', 'V1, V2, V3'), goal: t('Type the forms', 'রূপ লেখো'), minutes: 4, size: 10, rounds: 0, today: false },
 ] };
 const base = { kind: 'game', mode: 'practice', quizToken: 'token-token' };
@@ -20,7 +20,7 @@ const ROUNDS = {
   change: { ...base, game: 'change', title: t('One Sentence, Many Changes', 'এক বাক্য'), chains: [{ start: t('He goes home.', 'সে বাড়ি যায়।'), steps: ['G-T01-1', 'G-T01-2'] }], items: [
     { id: 'G-T01-1', type: 'change', difficulty: 1, concept: 'x', prompt: { en: 'He goes home.', bn: 'না-বাচক করো।' } },
     { id: 'G-T01-2', type: 'change', difficulty: 1, concept: 'x', prompt: { bn: 'অতীতে নাও।' } }] },
-  story: { ...base, game: 'story', title: t('Complete the Story', 'গল্প'), story: { title: t('The Lost Umbrella', 'ছাতা'), text: 'Mita {1} home.' }, items: [
+  story: { ...base, game: 'story', title: t('Complete the Story', 'গল্প'), stories: [{ title: t('The Lost Umbrella', 'ছাতা'), text: 'Mita {1} home.', items: ['G-S01-1', 'G-S01-2'] }], items: [
     { id: 'G-S01-1', type: 'gap', difficulty: 1, concept: 'x', prompt: { en: 'Mita ___ home.', bn: '(go)-এর ঠিক রূপ লেখো।' } },
     { id: 'G-S01-2', type: 'free', difficulty: 1, concept: 'x', prompt: { bn: 'শেষটা লেখো।' } }] },
   forms: { ...base, game: 'forms', title: t('V1, V2, V3', 'V1, V2, V3'), items: [{ id: 'G-V-go', type: 'forms', difficulty: 1, concept: 'x', prompt: { en: 'go', bn: 'যাওয়া' } }] },
@@ -62,6 +62,7 @@ describe('English learning games', () => {
     const link = await screen.findByRole('link', { name: /Grammar Detective/ });
     expect(link).toHaveAttribute('href', '/english/games/detective');
     expect(within(link).getByText('Played today')).toBeInTheDocument();
+    expect(within(link).getByText('from 900 in all')).toBeInTheDocument();
     expect(screen.getByText('4 min · 10 questions')).toBeInTheDocument();
   });
 

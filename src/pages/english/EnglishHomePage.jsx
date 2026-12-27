@@ -62,6 +62,17 @@ export default function EnglishHomePage() {
 
       {today.status === 'ready' && <TodayPanel key={userId || 'guest'} today={today.data} userId={userId} />}
 
+      {signedIn && (
+        <Link to={englishPaths.readiness()} className={`${card} mt-6 flex items-center gap-4 transition hover:shadow-md motion-reduce:transition-none`}>
+          <span aria-hidden="true" className="text-3xl">📊</span>
+          <span className="min-w-0 flex-1">
+            <Localized value={EN.ready.title} as="span" className="block text-lg font-bold text-slate-900 dark:text-white" />
+            <Localized value={EN.ready.link} as="span" className="block text-sm text-slate-600 dark:text-slate-300" />
+          </span>
+          <span aria-hidden="true" className="text-xl text-indigo-700 dark:text-indigo-300">→</span>
+        </Link>
+      )}
+
       {course.data && summary?.total > 0 && (
         <section aria-labelledby="en-journey" className="mt-8">
           <Localized value={EN.today.journeyTitle} as="h2" id="en-journey" className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white" />

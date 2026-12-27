@@ -69,6 +69,7 @@ export default function EnglishGamesPage() {
                 <Localized value={g.goal} as="span" className="mt-2 block flex-1 text-slate-700 dark:text-slate-200" />
                 <span className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                   <Localized value={G.facts(g.minutes, g.size)} />
+                  {g.total > 0 && <span>(<Localized value={G.total(g.total)} />)</span>}
                   {g.today
                     ? <Localized value={G.today} className={`${chip} bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200`} />
                     : g.rounds > 0 && <Localized value={G.rounds(g.rounds)} />}
@@ -131,6 +132,7 @@ function Round({ round, source, userId, onAgain }) {
   const done = checked[item.id];
   const last = index === items.length - 1;
   const chain = round.chains?.find((c) => c.steps.includes(item.id));
+  const storyAt = round.stories ? round.stories.findIndex((s) => s.items.includes(item.id)) : -1;
   const pendingRule = Boolean(done?.rule && !rules[item.id]);
 
   useEffect(() => { if (done) nextRef.current?.focus({ preventScroll: true }); }, [done]);
@@ -199,7 +201,7 @@ function Round({ round, source, userId, onAgain }) {
         <div className="text-sm font-semibold text-slate-600 dark:text-slate-300"><Localized value={EN.quiz.questionOf(index + 1, items.length)} /></div>
         <div className="mt-2"><ProgressBar percent={Math.round(((index + (done ? 1 : 0)) / items.length) * 100)} label={EN.quiz.questionOf(index + 1, items.length).en} /></div>
       </div>
-      {round.story && <Story story={round.story} items={items} index={index} checked={checked} />}
+      {storyAt >= 0 && <Story story={round.stories[storyAt]} at={storyAt + 1} of={round.stories.length} current={item.id} checked={checked} />}
       {chain && (
         <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">
           <Localized value={G.chain(round.chains.indexOf(chain) + 1, chain.steps.indexOf(item.id) + 1, chain.steps.length)} />
@@ -244,18 +246,19 @@ function RuleChoice({ rule, chosen, onChoose }) {
 }
 
 /** The whole story with the gaps filled so far; the current gap stands out. */
-function Story({ story, items, index, checked }) {
+function Story({ story, at, of, current, checked }) {
   return (
     <section className={`${card} mt-4`} aria-label={story.title.en}>
+      <Localized value={G.storyOf(at, of)} as="p" className="text-sm font-semibold text-slate-600 dark:text-slate-300" />
       <h2 className={h2}><span lang="en">{story.title.en}</span></h2>
       <p lang="en" className="mt-2 text-lg leading-loose text-slate-900 dark:text-slate-100">
         {story.text.split(/(\{\d+\})/).map((s, i) => {
           const gap = s.match(/^\{(\d+)\}$/);
           if (!gap) return s;
           const k = Number(gap[1]) - 1;
-          const r = checked[items[k].id];
+          const r = checked[story.items[k]];
           if (r) return <strong key={i} className="text-emerald-800 dark:text-emerald-300">{r.reveal.answer}</strong>;
-          return <span key={i} className={`whitespace-nowrap rounded px-1 ${k === index ? 'bg-amber-200 font-bold text-amber-950 dark:bg-amber-500/40 dark:text-amber-50' : 'text-slate-500 dark:text-slate-400'}`}>({k + 1}) ____</span>;
+          return <span key={i} className={`whitespace-nowrap rounded px-1 ${story.items[k] === current ? 'bg-amber-200 font-bold text-amber-950 dark:bg-amber-500/40 dark:text-amber-50' : 'text-slate-500 dark:text-slate-400'}`}>({k + 1}) ____</span>;
         })}
       </p>
     </section>

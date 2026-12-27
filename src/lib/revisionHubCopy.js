@@ -15,6 +15,10 @@ export const REV = Object.freeze({
   dueTotal: (n) => t(`${n} to revise today`, `আজ ${bn(n)}টি রিভিশন`),
   dueQuestions: (n) => t(`${n} questions`, `${bn(n)}টি প্রশ্ন`),
   dueFacts: (n) => t(`${n} GK facts`, `${bn(n)}টি সাধারণ জ্ঞানের তথ্য`),
+  english: t('English Book', 'ইংরেজি বই'),
+  englishNote: t('The English Book has its own gaps: 1, 3, 7, 15, 30 and 60 days.', 'ইংরেজি বইয়ের ব্যবধান আলাদা: ১, ৩, ৭, ১৫, ৩০ আর ৬০ দিন।'),
+  englishDue: (n) => t(`${n} ${n === 1 ? 'topic' : 'topics'} to revise`, `${bn(n)}টি বিষয় রিভিশন বাকি`),
+  englishMistakes: (n) => t(`${n} open ${n === 1 ? 'mistake' : 'mistakes'}`, `${bn(n)}টি ভুল ঠিক করা বাকি`),
   dueWords: (n) => t(`${n} words`, `${bn(n)}টি শব্দ`),
   mistakes: t('Mistakes', 'ভুল'),
   mistakesLine: (open, repeating) => t(
