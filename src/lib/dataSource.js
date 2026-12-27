@@ -382,6 +382,7 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     getEnglishProgress: learnOffline,
     saveEnglishProgress: learnOffline,
     startEnglishQuiz: learnOffline,
+    startEnglishChapterQuiz: learnOffline,
     startEnglishRevision: learnOffline,
     checkEnglishItem: learnOffline,
     aiCheckEnglishItem: learnOffline,

@@ -14,10 +14,13 @@ export const englishApi = {
   saveEnglishProgress: (body) => request('/english/progress', { method: 'PUT', body }),
   // Quizzes: items come without answers plus a signed token; answers are checked and marked on the server.
   startEnglishQuiz: (body) => request('/english/quiz/part', { method: 'POST', body }),
+  startEnglishChapterQuiz: (body) => request('/english/quiz/chapter', { method: 'POST', body }),
   startEnglishRevision: (body) => request('/english/mock/revision', { method: 'POST', body }),
   checkEnglishItem: (body) => request('/english/quiz/check-item', { method: 'POST', body }),
   aiCheckEnglishItem: (body) => request('/english/quiz/ai-check', { method: 'POST', body }),
   // Learning games: a round is a practice quiz, checked and submitted with the two calls around this one.
+  getEnglishReadingList: () => request('/english/reading'),
+  startEnglishReading: (id) => request(`/english/reading/${encodeURIComponent(id)}/start`, { method: 'POST', body: {} }),
   getEnglishGames: () => request('/english/games'),
   startEnglishGame: (id, body = {}) => request(`/english/games/${encodeURIComponent(id)}/start`, { method: 'POST', body }),
   submitEnglishQuiz: (body) => request('/english/quiz/submit', { method: 'POST', body }),

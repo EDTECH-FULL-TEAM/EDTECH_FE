@@ -14,7 +14,7 @@ const R = EN.ready;
 const h2 = 'text-xl font-extrabold tracking-tight text-slate-900 dark:text-white';
 const soft = 'text-sm text-slate-600 dark:text-slate-300';
 const percent = (n) => ({ en: `${n}%`, bn: `${bnNum(n)}%` });
-const WORKS = new Set(['report', 'precis']);
+const WORKS = new Set(['report', 'precis', 'reading']);
 
 /** Where to practise a skill. */
 const TODO = {
@@ -26,7 +26,7 @@ const TODO = {
   grammar: englishPaths.game('detective'),
   vocabulary: englishPaths.chapter('L5-02'),
   memory: englishPaths.revision(),
-  reading: englishPaths.chapter('L6-01'),
+  reading: englishPaths.reading(),
 };
 const todoOf = (skill) => (skill.note === 'passage' ? 'passage' : skill.id);
 
@@ -130,7 +130,7 @@ export default function EnglishReadinessPage() {
 function Skill({ skill }) {
   const todo = todoOf(skill);
   const left = Math.max(0, skill.need - skill.have);
-  const missing = skill.note === 'no_test' ? null : left > 0 ? (WORKS.has(skill.id) ? R.worksLeft(left) : R.answersLeft(left)) : skill.note === 'passage' ? R.passageLeft : null;
+  const missing = left > 0 ? (WORKS.has(skill.id) ? R.worksLeft(left) : R.answersLeft(left)) : skill.note === 'passage' ? R.passageLeft : null;
   const { evidence } = skill;
   const some = evidence && (evidence.answers?.length > 0 || evidence.works?.length > 0);
   return (
@@ -151,7 +151,7 @@ function Skill({ skill }) {
       {some && (
         <details className="mt-3">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-indigo-700 dark:text-indigo-300"><Localized value={R.evidence} /></summary>
-          <Evidence evidence={evidence} />
+          <Evidence evidence={evidence} reading={skill.id === 'reading'} />
         </details>
       )}
       <div className="mt-auto pt-3"><Link to={TODO[todo]} className={btnSecondary}><Localized value={R.todo[todo]} /> →</Link></div>
@@ -159,18 +159,18 @@ function Skill({ skill }) {
   );
 }
 
-function Evidence({ evidence }) {
+function Evidence({ evidence, reading }) {
   return (
     <div className="space-y-3 text-sm text-slate-700 dark:text-slate-200">
       {evidence.total > 0 && <Localized value={R.rightOf(evidence.right, evidence.total)} as="p" className="font-semibold" />}
       {evidence.long?.total > 0 && <Localized value={R.longGap(evidence.long.right, evidence.long.total)} as="p" />}
       {evidence.works?.length > 0 && (
         <div>
-          <Localized value={R.works} as="p" className="font-semibold" />
+          <Localized value={reading ? R.reads : R.works} as="p" className="font-semibold" />
           <ul className="mt-1 space-y-1">
             {evidence.works.map((w, i) => (
               <li key={i}>
-                <Link to={englishPaths.writingTask(w.task)} className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300"><Localized value={w.title} /></Link>
+                <Link to={reading ? englishPaths.readingPassage(w.task) : englishPaths.writingTask(w.task)} className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300"><Localized value={w.title} /></Link>
                 {': '}{w.not ? <Localized value={R.not[w.not]} /> : <Localized value={percent(w.score)} />}
               </li>
             ))}

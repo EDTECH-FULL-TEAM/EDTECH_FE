@@ -210,6 +210,7 @@ function stubSource({ signedIn = false, server = { parts: {}, last: null } } = {
       if (body.last) server.last = { part: body.last, at: '2026-12-16T00:00:00Z' };
       return server;
     }),
+    startEnglishChapterQuiz: vi.fn(async ({ chapterId, mode }) => ({ kind: 'chapter', chapterId, title: t('Chapter', 'অধ্যায়'), mode, quizToken: 'tok', items: QUIZ_ITEMS })),
     startEnglishQuiz: vi.fn(async ({ partId, mode }) => ({ partId, chapterId: 'L0-05', title: t('Word order 1', 'শব্দের ক্রম ১'), mode, quizToken: 'tok', items: QUIZ_ITEMS })),
     checkEnglishItem: vi.fn(async ({ itemId }) => RESULTS.find((r) => r.itemId === itemId)),
     submitEnglishQuiz: vi.fn(async () => ({ kind: 'part', mode: 'practice', recorded: false, attemptId: null, score: { total: 4, correct: 3, wrong: 1, skipped: 0, percent: 75 }, summary: SUMMARY, results: RESULTS })),
@@ -477,6 +478,32 @@ describe('English module', () => {
       delete window.speechSynthesis;
       delete window.SpeechSynthesisUtterance;
     }
+  });
+
+  it('practice grows with finished lessons: the number is shown, and a guest sends the lessons finished before this one', async () => {
+    const at = '2026-12-01T00:00:00.000Z';
+    localStorage.setItem('edtech:english', JSON.stringify({ parts: { 'L0-04-p01': { completedAt: at }, 'L0-04-p02': { completedAt: at }, 'L0-04-p03': { completedAt: null }, 'L1-01-p01': { completedAt: at } }, last: null }));
+    renderAt('/english/book/L0-05/L0-05-p01');
+    expect(await screen.findByText(/13 from this lesson \+ 4 from the lessons you have finished = 17 questions/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Short: 10 questions/ })).toHaveAttribute('href', '/english/book/L0-05/L0-05-p01/practice?size=10');
+    cleanup();
+
+    const quiz = renderAt('/english/book/L0-05/L0-05-p01/practice?size=10');
+    await screen.findByText(/কোন বাক্যটি ঠিক\?/);
+    expect(quiz.source.startEnglishQuiz).toHaveBeenCalledWith({ partId: 'L0-05-p01', mode: 'practice', size: 10, studied: ['L0-04-p01', 'L0-04-p02'] });
+    cleanup();
+
+    renderAt('/english/book/L0-05');
+    expect(await screen.findByText(/33 questions: up to 30 from every lesson of this chapter \+ 3 from the chapters before it/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Take the chapter test/ })).toHaveAttribute('href', '/english/book/L0-05/test');
+    cleanup();
+
+    const test = renderAt('/english/book/L0-05/test');
+    expect(await screen.findByRole('heading', { level: 1, name: /Chapter test/ })).toBeInTheDocument();
+    await screen.findByText(/কোন বাক্যটি ঠিক\?/);
+    expect(test.source.startEnglishChapterQuiz).toHaveBeenCalledWith({ chapterId: 'L0-05', mode: 'test', studied: ['L0-04-p01', 'L0-04-p02'] });
+    expect(screen.queryByRole('button', { name: /^Check/ })).toBeNull();
+    localStorage.clear();
   });
 
   it('lesson: practice and test links', async () => {

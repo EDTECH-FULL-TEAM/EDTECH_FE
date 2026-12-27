@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { isOpenedNotDone } from '../../lib/englishProgress';
+import { chapterTestSize, isOpenedNotDone } from '../../lib/englishProgress';
 import { useDataSource } from '../../app/DataSourceContext';
 import PageShell from '../../components/navigation/PageShell';
 import { Localized } from '../../components/topic-hub/Localized';
@@ -113,6 +113,18 @@ function ChapterBody({ ch, progress }) {
               );
             })}
           </ol>
+        </section>
+      )}
+
+      {ch.available && (
+        <section className={`${card} mt-6`} aria-labelledby="en-chapter-test">
+          <h2 id="en-chapter-test" className="text-lg font-bold text-slate-900 dark:text-white"><Localized value={EN.chapterTest.title} /></h2>
+          <Localized value={EN.chapterTest.sub(chapterTestSize(progress, ch.id))} as="p" className="mt-1 text-slate-800 dark:text-slate-100" />
+          <Localized value={EN.chapterTest.grows} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link to={englishPaths.chapterTest(ch.id)} className={btnPrimary}><Localized value={EN.chapterTest.start} /></Link>
+            <Link to={englishPaths.chapterTest(ch.id, 'practice')} className={btnSecondary}><Localized value={EN.chapterTest.practice} /></Link>
+          </div>
         </section>
       )}
 

@@ -23,7 +23,7 @@ const DATA = {
     none('report', 10, 2, { have: 1, evidence: { works: [{ task: 'W6-01', title: t('Bus accident', 'বাস দুর্ঘটনা'), not: null, score: 72 }, { task: 'W6-02', title: t('Tree planting', 'গাছ লাগানো'), not: 'seen_model', score: 90 }] } }),
     none('sentence', 10, 15),
     { ...none('grammar', 10, 20), ready: true, have: 20, percent: 65, evidence: { right: 13, total: 20, answers: [{ ok: false, given: 'go → going', right: 'go → goes', prompt: { bn: 'ভুল অংশটি বেছে নাও।' } }] } },
-    none('reading', 0, 0, { note: 'no_test', evidence: null }),
+    none('reading', 0, 3, { have: 1, evidence: { works: [{ task: 'R-01', title: t('The New Tea Stall', 'নতুন চায়ের দোকান'), not: null, score: 83 }, { task: 'R-02', title: t('The Pond', 'পুকুর'), not: 'late', score: 50 }] } }),
   ],
   diagnosis: { waiting: 2, topics: [{ cause: 'apply', concept: { id: 'sva.basic', title: t('Subject and verb', 'কর্তা ও ক্রিয়া') }, lesson: { partId: 'L1-10-p01' }, wrong: 4, evidence: { chosen: { right: 4, total: 4 }, written: { right: 0, total: 4 }, inText: 0, examples: [{ given: 'He go', right: 'He goes' }] } }] },
 };
@@ -53,7 +53,10 @@ describe('English readiness', () => {
     expect(screen.getAllByRole('link', { name: /Translate one whole passage/ })[0]).toHaveAttribute('href', '/english/write/path');
     const report = screen.getByTestId('skill-report');
     expect(within(report).getByText('1 more needed')).toBeInTheDocument();
-    expect(within(screen.getByTestId('skill-reading')).getByText(/no timed reading test/)).toBeInTheDocument();
+    const reading = screen.getByTestId('skill-reading');
+    expect(within(reading).getByText('2 more needed')).toBeInTheDocument();
+    expect(within(reading).getByText('The New Tea Stall').closest('a')).toHaveAttribute('href', '/english/reading/R-01');
+    expect(within(reading).getByRole('link', { name: /Read a timed passage/ })).toHaveAttribute('href', '/english/reading');
   });
 
   it('opens the evidence behind a number, and says why a report was not counted', async () => {

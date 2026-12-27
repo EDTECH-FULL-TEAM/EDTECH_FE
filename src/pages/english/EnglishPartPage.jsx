@@ -6,6 +6,7 @@ import { Localized, MathMarkdown } from '../../components/topic-hub/Localized';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 import { ProgressBar } from '../learn/BookHomePage';
 import { useResource } from '../../hooks/useResource';
+import { lessonQuizSize } from '../../lib/englishProgress';
 import useEnglishProgress from '../../hooks/useEnglishProgress';
 import { EN, englishPaths } from '../../lib/englishCopy';
 import { canSpeak, speak } from '../../lib/pronounce';
@@ -201,11 +202,14 @@ export default function EnglishPartPage() {
               </Block>
               <Block id="practice" step={12} title={EN.sections.practice}>
                 <Localized value={EN.practiceCount(p.itemCount)} as="p" className="font-semibold text-slate-800 dark:text-slate-100" />
+                {p.itemCount > 0 && <Localized value={EN.practiceSize(lessonQuizSize(p.itemCount, progress, p.id))} as="p" className="mt-1 text-slate-800 dark:text-slate-100" />}
+                {p.itemCount > 0 && <Localized value={EN.practiceGrows} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />}
                 <Localized value={EN.practiceHint} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
                 {p.itemCount > 0 && (
                   <div className="mt-4 flex flex-wrap gap-3">
                     <Link to={englishPaths.practice(p.id)} className={btnPrimary}><Localized value={EN.startPractice} /></Link>
                     <Link to={englishPaths.practice(p.id, 'test')} className={btnSecondary}><Localized value={EN.startTest} /></Link>
+                    <Link to={englishPaths.shortPractice(p.id)} className={btnSecondary}><Localized value={EN.shortPractice} /></Link>
                   </div>
                 )}
               </Block>
@@ -259,6 +263,7 @@ function DonePanel({ part, chapter, progress, done }) {
         {part.itemCount > 0 && (
           <Link to={englishPaths.practice(part.id, 'recall')} className={btnPrimary}><Localized value={EN.recallStart} /></Link>
         )}
+        {complete && <Link to={englishPaths.chapterTest(chapter.id)} className={btnSecondary}><Localized value={EN.chapterTest.start} /></Link>}
         {part.next && (
           <Link to={englishPaths.part(part.next.id)} className={part.itemCount > 0 ? btnSecondary : btnPrimary}>
             <Localized value={EN.goNext} /> →

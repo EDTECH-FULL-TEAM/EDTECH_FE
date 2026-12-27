@@ -89,10 +89,13 @@ const EnglishParagraphPage = lazyPage(() => import('./pages/english/EnglishParag
 const EnglishWritingPathPage = lazyPage(() => import('./pages/english/EnglishWritingPathPage'));
 const EnglishWritingPaperPage = lazyPage(() => import('./pages/english/EnglishWritingPaperPage'));
 const EnglishWritingTaskPage = lazyPage(() => import('./pages/english/EnglishWritingTaskPage'));
+const EnglishReadingPage = lazyPage(() => import('./pages/english/EnglishReadingPage'));
+const EnglishReadingTestPage = lazyPage(() => import('./pages/english/EnglishReadingPage').then((m) => ({ default: m.EnglishReadingTestPage })));
 const EnglishGamesPage = lazyPage(() => import('./pages/english/EnglishGamesPage'));
 const EnglishGamePage = lazyPage(() => import('./pages/english/EnglishGamesPage').then((m) => ({ default: m.EnglishGamePage })));
 const EnglishReadinessPage = lazyPage(() => import('./pages/english/EnglishReadinessPage'));
 const SpokenEnglishPage = lazyPage(() => import('./pages/english/SpokenEnglishPage'));
+const EnglishChapterTestPage = () => <EnglishQuizPage kind="chapter" />;
 const EnglishRevisionPage = () => <EnglishQuizPage kind="revision" />;
 // India Knowledge Hub (/learn/gk/india).
 const IndiaHubPage = lazyPage(() => import('./pages/india/IndiaHubPage'));
@@ -165,6 +168,7 @@ export function AppRoutes() {
         <Route path="/english" element={<EnglishHomePage />} />
         <Route path="/english/book" element={<EnglishBookPage />} />
         <Route path="/english/book/:chapterId" element={<EnglishChapterPage />} />
+        <Route path="/english/book/:chapterId/test" element={<EnglishChapterTestPage />} />
         <Route path="/english/book/:chapterId/:partId" element={<EnglishPartPage />} />
         <Route path="/english/book/:chapterId/:partId/practice" element={<EnglishQuizPage />} />
         <Route path="/english/revision" element={<EnglishRevisionPage />} />
@@ -174,6 +178,8 @@ export function AppRoutes() {
         <Route path="/english/write/path" element={<EnglishWritingPathPage />} />
         <Route path="/english/write/paper/:id" element={<EnglishWritingPaperPage />} />
         <Route path="/english/write/t/:id" element={<EnglishWritingTaskPage />} />
+        <Route path="/english/reading" element={<EnglishReadingPage />} />
+        <Route path="/english/reading/:id" element={<EnglishReadingTestPage />} />
         <Route path="/english/games" element={<EnglishGamesPage />} />
         <Route path="/english/games/:id" element={<EnglishGamePage />} />
         <Route path="/english/readiness" element={<EnglishReadinessPage />} />

@@ -86,6 +86,21 @@ export function englishSummary(course, progress) {
   return { completed, total, percent: total ? Math.round((completed / total) * 100) : 0, suggested, last, first: order[0] || null, bookmarks };
 }
 
+/** Finished lessons, in reading order (lesson ids sort that way); `before`: only those before this lesson or chapter. */
+export const finishedLessons = (progress, before = null) => Object.keys(progress.parts).filter((id) => progress.parts[id]?.completedAt && (!before || id < before)).sort();
+
+/** How long quizzes are: the same numbers as the server's quiz.service.js. They grow with every finished lesson or chapter. */
+export const lessonQuizSize = (itemCount, progress, partId) => {
+  const own = Math.min(itemCount, 20);
+  const earlier = Math.min(finishedLessons(progress, partId).length * 2, 20);
+  return { own, earlier, total: own + earlier };
+};
+export const chapterTestSize = (progress, chapterId) => {
+  const chapters = new Set(finishedLessons(progress, chapterId).map((id) => id.slice(0, 5))).size;
+  const earlier = Math.min(chapters * 3, 30);
+  return { own: 30, earlier, total: 30 + earlier };
+};
+
 /** What a guest's browser copy sends at sign-in (PUT /english/progress body). */
 export function mergeBody(local) {
   const parts = Object.entries(local.parts)

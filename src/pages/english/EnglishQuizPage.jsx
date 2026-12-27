@@ -6,6 +6,7 @@ import { Localized } from '../../components/topic-hub/Localized';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 import { ProgressBar } from '../learn/BookHomePage';
 import useEnglishProgress from '../../hooks/useEnglishProgress';
+import { finishedLessons, readLocal } from '../../lib/englishProgress';
 import { EN, englishPaths } from '../../lib/englishCopy';
 import { btnPrimary, btnSecondary, card, chip } from './shared';
 import { ItemFeedback, ItemInput, isAnswered } from './QuizItems';
@@ -15,6 +16,7 @@ import { WriteResult } from './EnglishWritePage';
 /** Written answers that can be right in more ways than the accepted list: the AI can be asked (practice, signed in). */
 const AI_CHECK_TYPES = new Set(['translate', 'build', 'correct']);
 
+const CHAPTER_ID = /^L[0-6]-\d{2}$/;
 const PART_ID = /^L[0-6]-\d{2}-p\d{2}$/;
 const CONCEPT_ID = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 
@@ -26,7 +28,8 @@ const toResponse = (value) => {
 };
 
 /**
- * Practice / test / recall for one lesson (/english/book/:chapterId/:partId/practice[?mode=test|recall]) and the revision test across
+ * Practice / test / recall for one lesson (/english/book/:chapterId/:partId/practice[?mode=test|recall]) (&size=10: a short practice), the
+ * chapter test (/english/book/:chapterId/test[?mode=practice]), and the revision test across
  * lessons (/english/revision[?concepts=a,b&mode=practice], signed in; the notebook's "practise these" sends concepts). One question at a time. Practice: "Check" shows the answer straight away.
  * Test: answers are shown after submitting. Marking happens on the server.
  */
@@ -38,8 +41,9 @@ export default function EnglishQuizPage({ kind = 'part' }) {
   const conceptKey = kind === 'revision' ? (params.get('concepts') || '').split(',').filter((c) => CONCEPT_ID.test(c) && c.length <= 80).slice(0, 20).join(',') : '';
   const focused = conceptKey !== '';
   const recall = kind === 'part' && params.get('mode') === 'recall'; // 3 questions from memory, marked at the end
-  const mode = recall ? 'test' : kind === 'revision' ? (params.get('mode') === 'practice' ? 'practice' : 'test') : params.get('mode') === 'test' ? 'test' : 'practice';
-  const valid = kind === 'revision' || (PART_ID.test(partId || '') && partId.startsWith(`${chapterId}-`));
+  const size = Number(params.get('size')) === 10 ? 10 : null;
+  const mode = recall ? 'test' : kind !== 'part' ? (params.get('mode') === 'practice' ? 'practice' : 'test') : params.get('mode') === 'test' ? 'test' : 'practice';
+  const valid = kind === 'revision' || (kind === 'chapter' && CHAPTER_ID.test(chapterId || '')) || (PART_ID.test(partId || '') && partId.startsWith(`${chapterId}-`));
 
   const [quiz, setQuiz] = useState(null);
   const [error, setError] = useState(null);
@@ -63,12 +67,18 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     setChecked({});
     setAiChecks({});
     setIndex(0);
-    const start = kind === 'revision' ? source.startEnglishRevision(focused ? { mode, concepts: conceptKey.split(',') } : { mode }) : source.startEnglishQuiz({ partId, mode, ...(recall && { recall: true }) });
+    const done = recall || kind === 'revision' ? [] : finishedLessons(readLocal(), partId || chapterId); // a guest's; the server knows a student's
+    const studied = done.length > 0 && { studied: done };
+    const start = kind === 'revision'
+      ? source.startEnglishRevision(focused ? { mode, concepts: conceptKey.split(',') } : { mode })
+      : kind === 'chapter'
+        ? source.startEnglishChapterQuiz({ chapterId, mode, ...studied })
+        : source.startEnglishQuiz({ partId, mode, ...(recall && { recall: true }), ...(size && { size }), ...studied });
     start.then((q) => live && setQuiz(q)).catch((e) => live && setError(e));
     return () => {
       live = false;
     };
-  }, [source, kind, partId, mode, recall, conceptKey, focused, valid, needsSignIn, authReady, attempt]);
+  }, [source, kind, chapterId, partId, mode, size, recall, conceptKey, focused, valid, needsSignIn, authReady, attempt]);
 
   const items = quiz?.items || [];
   const item = items[index];
@@ -113,8 +123,8 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     }
   }
 
-  const title = focused ? EN.mistakes.practiseTitle : kind === 'revision' ? EN.quiz.revisionTitle : recall ? EN.quiz.recallTitle : mode === 'test' ? EN.quiz.testTitle : EN.quiz.practiceTitle;
-  const back = focused ? englishPaths.mistakes() : kind === 'revision' ? englishPaths.book() : englishPaths.part(partId || '');
+  const title = focused ? EN.mistakes.practiseTitle : kind === 'chapter' ? EN.chapterTest.title : kind === 'revision' ? EN.quiz.revisionTitle : recall ? EN.quiz.recallTitle : mode === 'test' ? EN.quiz.testTitle : EN.quiz.practiceTitle;
+  const back = focused ? englishPaths.mistakes() : kind === 'revision' ? englishPaths.book() : kind === 'chapter' ? englishPaths.chapter(chapterId) : englishPaths.part(partId || '');
   const nothing = error?.code === 'NOTHING_TO_REVISE';
   const notFound = !valid || error?.status === 404;
 
@@ -122,7 +132,7 @@ export default function EnglishQuizPage({ kind = 'part' }) {
     <PageShell className="max-w-3xl pb-24 pt-4 sm:pt-8">
       <nav aria-label="Breadcrumb" className="text-sm">
         <Link to={back} className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
-          ← <Localized value={focused ? EN.mistakes.title : kind === 'revision' ? EN.backToBook : EN.quiz.backToLesson} />
+          ← <Localized value={focused ? EN.mistakes.title : kind === 'revision' ? EN.backToBook : kind === 'chapter' ? EN.chapterTest.back : EN.quiz.backToLesson} />
         </Link>
       </nav>
       <header className="mt-3">
@@ -138,7 +148,7 @@ export default function EnglishQuizPage({ kind = 'part' }) {
           <Link to={`/login?next=${encodeURIComponent(englishPaths.revision())}`} className={`${btnPrimary} mt-4`}><Localized value={EN.quiz.logIn} /></Link>
         </div>
       )}
-      {notFound && <p role="alert" className={`${card} mt-6`}><Localized value={EN.partNotFound} /></p>}
+      {notFound && <p role="alert" className={`${card} mt-6`}><Localized value={kind === 'chapter' ? EN.notFound : EN.partNotFound} /></p>}
       {nothing && (
         <div role="alert" className={`${card} mt-6`}>
           <Localized value={EN.quiz.nothingToRevise} as="p" />
@@ -162,6 +172,7 @@ export default function EnglishQuizPage({ kind = 'part' }) {
           signedIn={signedIn}
           onRetry={() => setAttempt((n) => n + 1)}
           backTo={back}
+          {...(kind === 'chapter' && { backLabel: EN.chapterTest.back })}
         />
       )}
 

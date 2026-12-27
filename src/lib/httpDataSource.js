@@ -83,7 +83,7 @@ import { indiaApi } from './indiaSource';
  *   bookPracticeSource(book, code, { mode, sections, preview, onChecked }) -> study books (lib/bookSource.js)
  *   getEnglishCourse() / getEnglishToday() / getEnglishChapter(id) / getEnglishPart(id) / getEnglishProgress() / saveEnglishProgress(body)
  *   getIndiaHub() / getIndiaMap() / searchIndia(q) / getIndiaSection(section) / getIndiaEntity(section, id) / getIndiaProgress() / saveIndiaProgress(section, id, body)
- *   startEnglishQuiz / startEnglishRevision / checkEnglishItem / submitEnglishQuiz / getEnglishResults / getEnglishResult /
+ *   startEnglishQuiz / startEnglishChapterQuiz / startEnglishRevision / checkEnglishItem / submitEnglishQuiz / getEnglishResults / getEnglishResult /
  *   getEnglishMistakes / updateEnglishMistake / analyzeEnglishWriting / getEnglishWriteHistory / getEnglishWriting /
  *   getEnglishWriteStats / getEnglishParagraphs / getEnglishParagraph / getEnglishParagraphModel / checkEnglishParagraph /
  *   aiCheckEnglishItem / getSpokenCourse / getSpokenModule /
