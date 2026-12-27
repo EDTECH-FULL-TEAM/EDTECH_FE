@@ -73,7 +73,7 @@ export default function EnglishHomePage() {
       {summary && (
         <section aria-labelledby="en-tools" className="mt-8">
           <Localized value={EN.today.toolsTitle} as="h2" id="en-tools" className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white" />
-          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
             <Destination
               to={englishPaths.book()}
               icon="📖"
@@ -90,6 +90,7 @@ export default function EnglishHomePage() {
             />
             <Destination to={englishPaths.write()} icon="✍️" tone="from-amber-400 to-orange-500" title={EN.writeCard} sub={EN.writeCardSub} />
             <Destination to={englishPaths.writingPath()} icon="📝" tone="from-sky-400 to-indigo-500" title={EN.path.title} sub={EN.path.cardSub} />
+            <Destination to={englishPaths.games()} icon="🎯" tone="from-rose-400 to-pink-500" title={EN.gamesCard} sub={EN.gamesCardSub} />
             <Destination to={englishPaths.speak()} icon="🗣️" tone="from-emerald-400 to-teal-500" title={EN.speakCard} sub={EN.speakCardSub} />
           </div>
           {ready && !signedIn && summary.completed > 0 && <Localized value={EN.signInToSave} as="p" className="mt-4 text-sm text-slate-500 dark:text-slate-400" />}

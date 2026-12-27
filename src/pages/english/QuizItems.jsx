@@ -6,6 +6,7 @@ import { EN } from '../../lib/englishCopy';
  * English Book practice items: one input per item type, and the feedback shown after checking. Items arrive from
  * the server without answers (grading happens there); `value` is the response sent back:
  *   mcq { choice } · fill { text } or { choice } · error { segment } · correct / translate / build { text } · order { words }
+ * Games: repair { segment, text } · forms { texts: [V2, V3] } · gap / change / free { text }
  */
 
 const optionBtn = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-2 text-left ring-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-default';
@@ -16,6 +17,8 @@ const chosen = 'bg-indigo-50 ring-2 ring-indigo-600 dark:bg-indigo-500/15';
 export function isAnswered(item, value) {
   if (!value) return false;
   if (item.type === 'mcq' || item.type === 'error') return Number.isInteger(value.choice ?? value.segment);
+  if (item.type === 'repair') return Number.isInteger(value.segment) && Boolean(value.text?.trim()) && value.text.trim() !== item.segments[value.segment].trim();
+  if (item.type === 'forms') return (value.texts || []).some((x) => x?.trim());
   if (item.type === 'order') return Array.isArray(value.words) && value.words.length > 0;
   if (item.type === 'fill' && Number.isInteger(value.choice)) return true;
   return typeof value.text === 'string' && value.text.trim() !== '';
@@ -82,13 +85,13 @@ function TextAnswer({ value, onChange, disabled, multiline, label }) {
 }
 
 /** Word tiles: tap to place, tap a placed word to take it back. Tiles are tracked by position (words can repeat). */
-function OrderTiles({ tiles, value, onChange, disabled }) {
+function OrderTiles({ tiles, extra = 0, value, onChange, disabled }) {
   const placed = value?.picked || [];
   const words = placed.map((i) => tiles[i]);
   const set = (picked) => onChange({ words: picked.map((i) => tiles[i]), picked });
   return (
     <div className="space-y-3">
-      <Localized value={EN.quiz.tapTiles} as="p" className="text-sm text-slate-600 dark:text-slate-300" />
+      <p className="text-sm text-slate-600 dark:text-slate-300"><Localized value={EN.quiz.tapTiles} />{extra > 0 && <> <Localized value={EN.games.extraNote(extra)} /></>}</p>
       <div aria-label="Your sentence" className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-indigo-300 p-3 dark:border-indigo-500/40">
         {words.map((w, k) => (
           <button key={`${placed[k]}`} type="button" disabled={disabled} onClick={() => set(placed.filter((_, j) => j !== k))} lang="en" className="min-h-10 rounded-lg bg-indigo-600 px-3 font-semibold text-white disabled:opacity-90">
@@ -132,6 +135,7 @@ export function ItemInput({ item, value, onChange, disabled = false }) {
         : <TextAnswer value={value} onChange={onChange} disabled={disabled} />;
       break;
     case 'error':
+    case 'repair':
       input = (
         <div className="space-y-2">
           <Localized value={EN.quiz.tapWrong} as="p" className="text-sm text-slate-600 dark:text-slate-300" />
@@ -144,18 +148,31 @@ export function ItemInput({ item, value, onChange, disabled = false }) {
                 aria-checked={value?.segment === i}
                 disabled={disabled}
                 lang="en"
-                onClick={() => onChange({ segment: i })}
+                onClick={() => onChange(item.type === 'repair' ? { segment: i, text: s.trim() } : { segment: i })}
                 className={`min-h-12 rounded-xl px-4 text-lg font-semibold ring-1 ${value?.segment === i ? 'bg-rose-50 text-rose-800 ring-2 ring-rose-500 dark:bg-rose-500/15 dark:text-rose-200' : `${idle} text-slate-900 dark:text-white`}`}
               >
                 {s}
               </button>
             ))}
           </div>
+          {item.type === 'repair' && Number.isInteger(value?.segment) && <TextAnswer value={value} onChange={({ text }) => onChange({ ...value, text })} disabled={disabled} label={EN.games.fixPart} />}
         </div>
       );
       break;
+    case 'forms':
+      input = (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[EN.games.v2, EN.games.v3].map((label, i) => (
+            <TextAnswer key={label.en} label={label} disabled={disabled} value={{ text: value?.texts?.[i] || '' }} onChange={({ text }) => onChange({ texts: [0, 1].map((k) => (k === i ? text : value?.texts?.[k] || '')) })} />
+          ))}
+        </div>
+      );
+      break;
+    case 'gap':
+      input = <TextAnswer value={value} onChange={onChange} disabled={disabled} />;
+      break;
     case 'order':
-      input = <OrderTiles tiles={item.tiles} value={value} onChange={onChange} disabled={disabled} />;
+      input = <OrderTiles tiles={item.tiles} extra={item.extra} value={value} onChange={onChange} disabled={disabled} />;
       break;
     case 'correct':
       input = (
@@ -168,7 +185,7 @@ export function ItemInput({ item, value, onChange, disabled = false }) {
         </div>
       );
       break;
-    default: // translate, build
+    default: // translate, build, change, free
       input = (
         <div className="space-y-3">
           {item.words && (
@@ -192,8 +209,9 @@ export function ItemInput({ item, value, onChange, disabled = false }) {
 export function rightAnswerText(item, reveal) {
   if (!reveal) return '';
   if (item.type === 'mcq') return reveal.option;
-  if (item.type === 'error') return `${item.segments?.[reveal.segment] ?? ''} → ${reveal.fix}`;
-  if (item.type === 'order') return reveal.words.join(' ');
+  if (item.type === 'error' || item.type === 'repair') return `${item.segments?.[reveal.segment] ?? ''} → ${reveal.fix}`;
+  if (item.type === 'forms') return reveal.forms.map((f) => f.join(' / ')).join(', ');
+  if (item.type === 'order') return reveal.answer || reveal.words.join(' ');
   return reveal.answer;
 }
 
@@ -215,8 +233,26 @@ function Diff({ diff }) {
 }
 
 /** Right / wrong / unsure (may be right) / skipped, the reason, the right answer and the explanation. */
+/** The student's own ending of a story: known mistakes and a sample, never "right" or "wrong". */
+function OwnEnding({ result }) {
+  const errors = result.feedback?.errors || [];
+  return (
+    <div role="status" className="space-y-2 rounded-xl bg-indigo-50 p-4 text-slate-800 ring-1 ring-indigo-200 dark:bg-indigo-500/10 dark:text-slate-100 dark:ring-indigo-500/30">
+      {!result.skipped && <p><Localized value={EN.games.endingRead} /> {!errors.length && <Localized value={EN.games.endingClean} />}</p>}
+      {errors.length > 0 && (
+        <div>
+          <Localized value={EN.games.endingMistakes} as="p" className="font-semibold" />
+          <ul className="mt-1 list-disc space-y-1 pl-5">{errors.map((e, i) => <li key={i}><span lang="en"><s>{e.wrong}</s> → <strong>{e.right}</strong></span>{e.explain_bn && <span lang="bn"> · {e.explain_bn}</span>}</li>)}</ul>
+        </div>
+      )}
+      <p><Localized value={EN.games.sample} className="font-semibold" />: <span lang="en">{result.reveal.answer}</span></p>
+    </div>
+  );
+}
+
 export function ItemFeedback({ item, result }) {
   if (!result) return null;
+  if (item.type === 'free') return <OwnEnding result={result} />;
   const tone = result.correct
     ? 'bg-emerald-50 ring-emerald-200 dark:bg-emerald-500/10 dark:ring-emerald-500/30'
     : result.unsure
@@ -227,6 +263,7 @@ export function ItemFeedback({ item, result }) {
     <div role="status" className={`rounded-xl p-4 ring-1 ${tone}`}>
       <p className="font-bold text-slate-900 dark:text-white">{result.correct ? '✓' : result.unsure ? '?' : '✗'} <Localized value={head} /></p>
       {result.unsure && <Localized value={EN.quiz.unsureNote} as="p" className="mt-1 text-sm text-slate-700 dark:text-slate-200" />}
+      {item.type === 'repair' && typeof result.feedback?.found === 'boolean' && !result.unsure && <Localized value={result.feedback.found ? EN.games.rightPlace : EN.games.wrongPlace} as="p" className="mt-1 text-slate-800 dark:text-slate-100" />}
       {result.feedback?.whyWrong && <div lang="bn" className="mt-1 text-slate-800 dark:text-slate-100"><MathMarkdown source={result.feedback.whyWrong} inline /></div>}
       {result.feedback?.diff && !result.correct && (
         <div className="mt-2 text-sm text-slate-700 dark:text-slate-200">

@@ -9,6 +9,7 @@ import useWritingDraft from '../../hooks/useWritingDraft';
 import { EN, englishPaths } from '../../lib/englishCopy';
 import { countWords, hasText } from '../../lib/englishWriting';
 import { btnPrimary, btnSecondary, card, chip } from './shared';
+import ReportPuzzle from './ReportPuzzle';
 import WritingResult from './WritingResult';
 
 const P = EN.path;
@@ -116,6 +117,7 @@ function Task({ task: t, userId, source, onAgain }) {
         </div>
       ) : (
         <>
+          {t.kind === 'structure' && <ReportPuzzle />}
           <Prompt task={t} help={d.help} />
           {t.stage === 5 && <HelpChoice task={t} help={d.help} onChange={(help) => d.change({ help })} />}
           <form onSubmit={submit} className={`${card} mt-6 space-y-4`}>

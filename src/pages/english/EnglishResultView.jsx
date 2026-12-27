@@ -13,7 +13,7 @@ const tone = (accuracy) =>
  * Result of a submitted English quiz (POST /english/quiz/submit): score, topic table, forgotten and weak topics with
  * the lessons to re-read, and every question with the right answer and explanation.
  */
-export default function EnglishResultView({ items, result, signedIn, onRetry, backTo }) {
+export default function EnglishResultView({ items, result, signedIn, onRetry, backTo, retryLabel = EN.quiz.tryAgain, backLabel = EN.quiz.backToLesson }) {
   const { score, summary } = result;
   const byConcept = new Map((summary?.concepts || []).map((c) => [c.id, c]));
   const titleOf = (id) => byConcept.get(id)?.title || { en: id, bn: id };
@@ -34,8 +34,8 @@ export default function EnglishResultView({ items, result, signedIn, onRetry, ba
           <Link to={englishPaths.mistakes()} className="mt-2 inline-block text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-300"><Localized value={EN.mistakes.openNotebook} /> →</Link>
         )}
         <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" className={btnPrimary} onClick={onRetry}><Localized value={EN.quiz.tryAgain} /></button>
-          <Link to={backTo} className={btnSecondary}><Localized value={EN.quiz.backToLesson} /></Link>
+          <button type="button" className={btnPrimary} onClick={onRetry}><Localized value={retryLabel} /></button>
+          <Link to={backTo} className={btnSecondary}><Localized value={backLabel} /></Link>
         </div>
       </section>
 
@@ -86,7 +86,7 @@ export default function EnglishResultView({ items, result, signedIn, onRetry, ba
                 <p className="text-sm font-semibold text-slate-500 dark:text-slate-400"><Localized value={EN.quiz.questionOf(i + 1, items.length)} /></p>
                 {it.prompt?.bn && <p lang="bn" className="mt-1 font-semibold text-slate-900 dark:text-white">{it.prompt.bn}</p>}
                 {it.prompt?.en && <p lang="en" className="mt-1 text-slate-900 dark:text-white">{it.prompt.en}</p>}
-                {it.type === 'error' && <p lang="en" className="mt-1 text-slate-900 dark:text-white">{it.segments.join(' ')}</p>}
+                {(it.type === 'error' || it.type === 'repair') && <p lang="en" className="mt-1 text-slate-900 dark:text-white">{it.segments.join(' ')}</p>}
                 <div className="mt-3"><ItemFeedback item={it} result={r} /></div>
               </li>
             );
