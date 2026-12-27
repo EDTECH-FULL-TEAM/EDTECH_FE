@@ -28,6 +28,39 @@ function SpeechButton({ text, className = btnSecondary }) {
   );
 }
 
+/** Hidden until opened, so the student tries first. */
+function Reveal({ label, children }) {
+  return (
+    <details className="mt-2">
+      <summary className="min-h-9 cursor-pointer text-sm font-semibold text-indigo-700 dark:text-indigo-300"><Localized value={label} /></summary>
+      <div className="mt-1 space-y-2">{children}</div>
+    </details>
+  );
+}
+
+function DialogueLines({ lines, speakers }) {
+  return (
+    <ol className="mt-4 space-y-3">
+      {lines.map((line, index) => (
+        <li key={`${line.speaker}-${index}`} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/70">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{speakers[line.speaker].name}</span>
+            <SpeechButton text={line.en} />
+          </div>
+          <p className="mt-2 font-semibold text-slate-900 dark:text-white">{line.en}</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{line.bn}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Replies in an order that is the same on every visit; in the content the right one usually comes first. */
+function mixed(options, seed) {
+  const start = [...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % options.length;
+  return [...options.slice(start), ...options.slice(0, start)];
+}
+
 function SpokenCourse({ source }) {
   const course = useResource('english:spoken-course', () => source.getSpokenCourse());
   return (
@@ -62,7 +95,7 @@ function SpokenCourse({ source }) {
                       {mod.available ? (
                         <Link to={englishPaths.spokenLesson(mod.id)} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg text-indigo-700 hover:underline dark:text-indigo-300">
                           <span><span className="mr-2 text-xs font-bold">{mod.id}</span><Localized value={mod.title} className="font-semibold" /></span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400">{mod.minutes} min →</span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400"><Localized value={EN.speakMinutes(mod.minutes)} /> →</span>
                         </Link>
                       ) : (
                         <div className="flex flex-wrap items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
@@ -237,7 +270,7 @@ function SpokenLesson({ id, source }) {
       <header className={`${card} mt-4 border-l-4 border-indigo-500`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">{mod.id} · {mod.minutes} min</span>
+            <span className="text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">{mod.id} · <Localized value={EN.speakMinutes(mod.minutes)} /></span>
             <Localized value={mod.title} as="h1" className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white" />
           </div>
           <button type="button" className={btnSecondary} disabled={!signedIn || saving || progressLoading} onClick={() => save({ done: !isDone })}>
@@ -257,7 +290,9 @@ function SpokenLesson({ id, source }) {
           {[
             ['spoken-dialogue', EN.speakStepListen],
             ['spoken-expressions', EN.speakStepRepeat],
+            ...(mod.patterns ? [['spoken-patterns', EN.speakStepPatterns]] : []),
             ['spoken-roleplay', EN.speakStepRoleplay],
+            ...(mod.talk ? [['spoken-questions', EN.speakStepTalk]] : []),
             ['spoken-practice', EN.speakStepPractice],
           ].map(([target, label], index) => (
             <li key={target}>
@@ -273,18 +308,7 @@ function SpokenLesson({ id, source }) {
       <section className={`${card} mt-5`} aria-labelledby="spoken-dialogue">
         <Localized value={EN.speakDialogue} as="h2" id="spoken-dialogue" className={sectionTitle} />
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300"><Localized value={{ en: mod.situation_bn, bn: mod.situation_bn }} /></p>
-        <ol className="mt-4 space-y-3">
-          {mod.dialogue.map((line, index) => (
-            <li key={`${line.speaker}-${index}`} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/70">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{mod.speakers[line.speaker].name}</span>
-                <SpeechButton text={line.en} />
-              </div>
-              <p className="mt-2 font-semibold text-slate-900 dark:text-white">{line.en}</p>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{line.bn}</p>
-            </li>
-          ))}
-        </ol>
+        <DialogueLines lines={mod.dialogue} speakers={mod.speakers} />
       </section>
 
       <section id="spoken-expressions" className={`${card} mt-5`}>
@@ -302,7 +326,7 @@ function SpokenLesson({ id, source }) {
         <ul className="mt-3 grid gap-3 sm:grid-cols-2">
           {mod.vocabulary.map((item) => <li key={item.en} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/70">
             <p className="font-semibold text-slate-900 dark:text-white">{item.en} <span className="font-normal text-slate-600 dark:text-slate-300">— {item.bn}</span></p>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{item.example}</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{item.example}{item.example_bn && <span lang="bn" className="block">{item.example_bn}</span>}</p>
           </li>)}
         </ul>
       </section>
@@ -349,6 +373,29 @@ function SpokenLesson({ id, source }) {
         </div>}
       </section>
 
+      {mod.dialogue2 && <section className={`${card} mt-5`} aria-labelledby="spoken-dialogue2">
+        <Localized value={EN.speakDialogue2} as="h2" id="spoken-dialogue2" className={sectionTitle} />
+        <p lang="bn" className="mt-1 text-sm text-slate-600 dark:text-slate-300"><strong>{mod.dialogue2.title_bn}</strong> · {mod.dialogue2.situation_bn}</p>
+        <DialogueLines lines={mod.dialogue2.lines} speakers={mod.dialogue2.speakers} />
+      </section>}
+
+      {mod.patterns && <section id="spoken-patterns" className={`${card} mt-5`}>
+        <Localized value={EN.speakPatterns} as="h2" className={sectionTitle} />
+        <Localized value={EN.speakPatternsHint} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+        <ol className="mt-4 space-y-6">
+          {mod.patterns.map((p) => <li key={p.pattern}>
+            <p className="font-semibold text-slate-900 dark:text-white"><span lang="en">{p.pattern}</span> <span lang="bn" className="font-normal text-slate-600 dark:text-slate-300">— {p.bn}</span></p>
+            <p lang="bn" className="mt-1 text-sm text-slate-600 dark:text-slate-300">{p.use_bn}</p>
+            <ul className="mt-2 space-y-2">
+              {p.items.map((x) => <li key={x.en} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
+                <p lang="bn" className="text-slate-900 dark:text-white">{x.bn}</p>
+                <Reveal label={EN.speakShow}><p lang="en" className="font-semibold text-slate-900 dark:text-white">{x.en}</p><SpeechButton text={x.en} /></Reveal>
+              </li>)}
+            </ul>
+          </li>)}
+        </ol>
+      </section>}
+
       {roleplay && <section id="spoken-roleplay" className={`${card} mt-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Localized value={EN.speakRoleplay} as="h2" className={sectionTitle} />
@@ -360,10 +407,34 @@ function SpokenLesson({ id, source }) {
         ) : roleLine && <>
           <div className="mt-4 rounded-xl bg-indigo-50 p-4 dark:bg-indigo-950/40"><p className="font-semibold text-slate-900 dark:text-white">{roleLine.say.en}</p><p className="text-sm text-slate-600 dark:text-slate-300">{roleLine.say.bn}</p><SpeechButton text={roleLine.say.en} /></div>
           <div className="mt-3 grid gap-2">
-            {roleLine.options.map((option, index) => <button key={`${option.en}-${index}`} type="button" className={`${btnSecondary} justify-start text-left`} onClick={() => handleRoleOption(option)}>{option.en}</button>)}
+            {mixed(roleLine.options, `${id}${activeRoleNode}`).map((option, index) => <button key={`${option.en}-${index}`} type="button" className={`${btnSecondary} justify-start text-left`} onClick={() => handleRoleOption(option)}>{option.en}</button>)}
           </div>
         </>}
         {roleFeedback && <p className={`mt-3 text-sm ${roleFeedback.correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`} aria-live="polite">{roleFeedback.text}</p>}
+      </section>}
+
+      {mod.questions && <section id="spoken-questions" className={`${card} mt-5`}>
+        <Localized value={EN.speakQuestions} as="h2" className={sectionTitle} />
+        <Localized value={EN.speakQuestionsHint} as="p" className="mt-1 text-sm text-slate-600 dark:text-slate-300" />
+        <ol className="mt-4 space-y-3">
+          {mod.questions.map((q) => <li key={q.en} className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/70">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><p lang="en" className="font-semibold text-slate-900 dark:text-white">{q.en}</p><p lang="bn" className="text-sm text-slate-600 dark:text-slate-300">{q.bn}</p></div>
+              <SpeechButton text={q.en} />
+            </div>
+            <Reveal label={EN.speakSample}><p lang="en" className="font-semibold text-slate-900 dark:text-white">{q.sample}</p><p lang="bn" className="text-sm text-slate-600 dark:text-slate-300">{q.sample_bn}</p></Reveal>
+          </li>)}
+        </ol>
+      </section>}
+
+      {mod.talk && <section className={`${card} mt-5`}>
+        <Localized value={EN.speakTalk} as="h2" className={sectionTitle} />
+        <p lang="bn" className="mt-2 text-slate-900 dark:text-white">{mod.talk.prompt_bn}</p>
+        <Localized value={EN.speakTalkPoints} as="h3" className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200" />
+        <ul lang="bn" className="mt-1 list-disc space-y-1 pl-5 text-slate-800 dark:text-slate-100">{mod.talk.points_bn.map((x) => <li key={x}>{x}</li>)}</ul>
+        <Localized value={EN.speakTalkStart} as="h3" className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200" />
+        <ul lang="en" className="mt-1 list-disc space-y-1 pl-5 text-slate-800 dark:text-slate-100">{mod.talk.starters.map((x) => <li key={x}>{x}</li>)}</ul>
+        <Reveal label={EN.speakTalkSample}><p lang="en" className="leading-relaxed text-slate-900 dark:text-white">{mod.talk.sample}</p><p lang="bn" className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{mod.talk.sample_bn}</p><SpeechButton text={mod.talk.sample} /></Reveal>
       </section>}
 
       <section id="spoken-practice" className={`${card} mt-5`}>

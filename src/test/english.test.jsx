@@ -325,6 +325,27 @@ describe('English module', () => {
     await waitFor(() => expect(source.saveSpokenProgress).toHaveBeenCalledWith({ lessons: [{ id: 'S1-01', done: true }] }));
   });
 
+  it('longer spoken lesson: second conversation, patterns and questions keep the English hidden until asked', async () => {
+    const source = stubSource();
+    source.getSpokenModule.mockResolvedValue({
+      ...SPOKEN_MODULE,
+      dialogue2: { title_bn: 'বাসস্টপে', situation_bn: 'সকালে দেখা।', speakers: SPOKEN_MODULE.speakers, lines: [{ speaker: 'A', en: 'Is this seat free?', bn: 'এই সিটটা কি খালি?' }] },
+      patterns: [{ pattern: 'I am from ___.', bn: 'আমি ___ থেকে এসেছি।', use_bn: 'বাড়ি কোথায় বলতে।', items: [{ bn: 'আমি হুগলি থেকে এসেছি।', en: 'I am from Hooghly.' }] }],
+      questions: [{ en: 'How are you today?', bn: 'আজ কেমন আছ?', sample: 'I am fine, thank you.', sample_bn: 'ভালো আছি, ধন্যবাদ।' }],
+      talk: { prompt_bn: 'নিজের কথা বলো।', points_bn: ['নাম'], starters: ['My name is …'], sample: 'My name is Rina.', sample_bn: 'আমার নাম রিনা।' },
+    });
+    const { user } = renderAt('/english/speak/S1-01', source);
+    expect(await screen.findByText('Is this seat free?')).toBeInTheDocument();
+    for (const hidden of ['I am from Hooghly.', 'I am fine, thank you.', 'My name is Rina.']) {
+      const box = screen.getByText(hidden).closest('details');
+      expect(box).not.toHaveAttribute('open');
+      await user.click(box.querySelector('summary'));
+      expect(box).toHaveAttribute('open');
+    }
+    expect(screen.getByText('How are you today?')).toBeInTheDocument();
+    expect(screen.getByText('My name is …')).toBeInTheDocument();
+  });
+
   it('spoken practice explains missing words and clears old feedback when the student edits', async () => {
     const { user, source } = renderAt('/english/speak/S1-01');
     await screen.findByRole('heading', { level: 1, name: 'Greetings and goodbyes' });

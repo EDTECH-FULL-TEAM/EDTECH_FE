@@ -5,6 +5,7 @@ import { useLanguagePreference } from '../../hooks/useLanguagePreference';
 import { canSpeak, speak } from '../../lib/pronounce';
 import { bnNum } from '../../lib/bookCopy';
 import { EN, englishPaths } from '../../lib/englishCopy';
+import PlanCard from './PlanCard';
 
 const T = EN.today;
 const MEMORY_SHOWN = ['mastered', 'strong', 'learning', 'weak'];
@@ -57,78 +58,11 @@ function SentenceCard({ sentence }) {
   );
 }
 
-function RevisionCard({ student }) {
-  const { lang } = useLanguagePreference();
-  if (!student) {
-    return (
-      <section aria-labelledby="en-today-plan" className={`${cardBase} bg-white ring-slate-200 dark:bg-slate-900 dark:ring-slate-800`}>
-        <h2 id="en-today-plan" className="text-sm font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
-          <span aria-hidden="true">🔁 </span><Localized value={T.guestTitle} />
-        </h2>
-        <Localized value={T.guestSub} as="p" className="mt-2 text-sm text-slate-600 dark:text-slate-300" />
-        <Link to="/login" className="mt-auto self-start rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-500">
-          <Localized value={T.signIn} />
-        </Link>
-      </section>
-    );
-  }
-  const { due, weak, memory } = student;
-  const remembered = memory ? MEMORY_SHOWN.filter((k) => memory[k] > 0) : [];
-  return (
-    <section aria-labelledby="en-today-due" className={`${cardBase} bg-white ring-slate-200 dark:bg-slate-900 dark:ring-slate-800`}>
-      <h2 id="en-today-due" className="text-sm font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
-        <span aria-hidden="true">🔁 </span><Localized value={T.dueTitle} />
-      </h2>
-      {due.count > 0 ? (
-        <>
-          <Localized value={T.dueCount(due.count)} as="p" className="mt-2 text-lg font-bold text-slate-900 dark:text-white" />
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {due.concepts.map((c) => c.title && (
-              <li key={c.id} className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200"><Localized value={c.title} /></li>
-            ))}
-          </ul>
-          <Link to={englishPaths.revision({ concepts: due.concepts.map((c) => c.id), mode: 'practice' })} className="mt-auto self-start rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-500">
-            <Localized value={T.dueStart} /> →
-          </Link>
-        </>
-      ) : (
-        <Localized value={T.dueNone} as="p" className="mt-2 text-sm text-slate-600 dark:text-slate-300" />
-      )}
-      {weak.length > 0 && (
-        <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <Localized value={T.weakTitle} as="h3" className="text-xs font-bold uppercase tracking-wide text-rose-700 dark:text-rose-300" />
-          <ul className="mt-1.5 space-y-1.5">
-            {weak.map((c) => (
-              <li key={c.id} className="flex items-center gap-2 text-sm">
-                <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-rose-500" style={{ width: `${Math.max(6, c.mastery)}%` }} />
-                </span>
-                {c.lesson ? (
-                  <Link to={englishPaths.part(c.lesson.partId)} className="font-semibold text-slate-800 hover:underline dark:text-slate-100"><Localized value={c.title || { en: c.id, bn: c.id }} /></Link>
-                ) : <Localized value={c.title || { en: c.id, bn: c.id }} />}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {remembered.length > 0 && (
-        <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <Localized value={T.memoryTitle} as="h3" className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400" />
-          <ul className="mt-1.5 flex flex-wrap gap-1.5 text-xs text-slate-700 dark:text-slate-200">
-            {remembered.map((k) => (
-              <li key={k} className="rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800"><Localized value={EN.memory[k]} /> <b>{lang === 'bn' ? bnNum(memory[k]) : memory[k]}</b></li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function WeekCard({ student }) {
   const { lang } = useLanguagePreference();
   if (!student) return null;
-  const { week, mistakes } = student;
+  const { week, mistakes, memory } = student;
+  const remembered = memory ? MEMORY_SHOWN.filter((k) => memory[k] > 0) : [];
   const now = Date.now();
   const label = (i) => new Date(now - (6 - i) * DAY).toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'narrow' });
   return (
@@ -147,6 +81,16 @@ function WeekCard({ student }) {
         ))}
       </ol>
       <Localized value={week.streak ? T.streak(week.streak) : T.noStreak} as="p" className="mt-3 font-bold text-slate-900 dark:text-white" />
+      {remembered.length > 0 && (
+        <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <Localized value={T.memoryTitle} as="h3" className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400" />
+          <ul className="mt-1.5 flex flex-wrap gap-1.5 text-xs text-slate-700 dark:text-slate-200">
+            {remembered.map((k) => (
+              <li key={k} className="rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800"><Localized value={EN.memory[k]} /> <b>{lang === 'bn' ? bnNum(memory[k]) : memory[k]}</b></li>
+            ))}
+          </ul>
+        </div>
+      )}
       {mistakes.open > 0 && (
         <Link to={englishPaths.mistakes()} className="mt-auto pt-3 text-sm font-semibold text-rose-700 hover:underline dark:text-rose-300">
           📒 <Localized value={T.mistakesOpen(mistakes.open)} /> →
@@ -156,14 +100,14 @@ function WeekCard({ student }) {
   );
 }
 
-/** The "today" row on the English home: sentence of the day, revision due / weak topics, the week. */
-export default function TodayPanel({ today }) {
+/** The "today" part of the English home: the plan first, then the sentence of the day and the week. */
+export default function TodayPanel({ today, userId = null }) {
   if (!today) return null;
-  const { sentence, student } = today;
+  const { sentence, student, plan } = today;
   return (
-    <div className={`mt-6 grid gap-4 ${student ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
+    <div className={`mt-6 grid gap-4 ${student ? 'lg:grid-cols-2' : ''}`}>
+      {plan && <div className={student ? 'lg:col-span-2' : ''}><PlanCard plan={plan} userId={userId} signedIn={Boolean(student)} /></div>}
       <SentenceCard sentence={sentence} />
-      <RevisionCard student={student} />
       <WeekCard student={student} />
     </div>
   );

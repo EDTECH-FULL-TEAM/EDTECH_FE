@@ -8,6 +8,7 @@ import useEnglishProgress from '../../hooks/useEnglishProgress';
 import { englishSummary } from '../../lib/englishProgress';
 import { EN, englishPaths } from '../../lib/englishCopy';
 import { bnNum } from '../../lib/bookCopy';
+import { useOptionalAuth } from '../../app/AuthContext';
 import { useDataSource } from '../../app/DataSourceContext';
 import { useResource } from '../../hooks/useResource';
 import TodayPanel from '../../components/english/TodayPanel';
@@ -38,9 +39,10 @@ function Destination({ to, icon, tone = 'from-indigo-500 to-violet-500', title, 
 export default function EnglishHomePage() {
   const course = useEnglishCourse();
   const source = useDataSource();
+  const userId = useOptionalAuth()?.user?.id || null;
   const { progress, signedIn, ready } = useEnglishProgress();
   const summary = useMemo(() => (course.data ? englishSummary(course.data, progress) : null), [course.data, progress]);
-  // Sentence of the day for everyone; revision due, weak topics and the week for a signed-in student.
+  // Plan and sentence of the day for everyone; the week for a signed-in student.
   const today = useResource(ready ? `english:today:${signedIn ? 'me' : 'guest'}` : null, () => source.getEnglishToday());
   const current = summary && (summary.last || summary.suggested)?.chapter?.level;
 
@@ -58,7 +60,7 @@ export default function EnglishHomePage() {
       {course.status === 'loading' && <div className="mt-6"><CardGridSkeleton count={3} /></div>}
       {summary && !summary.total && <ContinueCard summary={summary} />}
 
-      {today.status === 'ready' && <TodayPanel today={today.data} />}
+      {today.status === 'ready' && <TodayPanel key={userId || 'guest'} today={today.data} userId={userId} />}
 
       {course.data && summary?.total > 0 && (
         <section aria-labelledby="en-journey" className="mt-8">
