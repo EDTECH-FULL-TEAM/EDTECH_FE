@@ -80,6 +80,7 @@ function useRenderer() {
 /** Readable text while the renderer loads: Markdown marks dropped, $math$ kept as written. */
 export const plainMarkdown = (src) =>
   String(src ?? '')
+    .replace(/```chart[\s\S]*?```/g, '📊')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/(^|\s)[*_](\S(?:.*?\S)?)[*_](?=\s|$)/g, '$1$2')
     .replace(/`([^`]+)`/g, '$1')

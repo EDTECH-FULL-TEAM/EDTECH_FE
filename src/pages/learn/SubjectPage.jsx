@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { useOptionalAuth } from '../../app/AuthContext';
 import { useDataSource } from '../../app/DataSourceContext';
 import { useResource } from '../../hooks/useResource';
 import { useLanguagePreference } from '../../hooks/useLanguagePreference';
@@ -235,16 +236,22 @@ export default function SubjectPage() {
   const source = useDataSource();
   const [query, setQuery] = useState('');
   const { status, data, error, retry } = useResource(subject && `learn:subject:${subject}`, () => source.getLearnSubject(subject));
+  const targetCode = useOptionalAuth()?.user?.targetExam?.code;
+  // A chapter only one exam asks shows to students of that exam, or once they have started it.
+  const visible = useMemo(
+    () => (data?.chapters ?? []).filter((c) => !c.onlyForExams || c.onlyForExams.includes(targetCode) || chapterProgress(subject, c).started),
+    [data, targetCode, subject],
+  );
   if (!subject) return <Navigate to="/learn" replace />;
 
   const q = query.trim().toLowerCase();
-  const chapters = status === 'ready' ? data.chapters.map((c, i) => ({ c, n: i + 1 })) : [];
+  const chapters = status === 'ready' ? visible.map((c, i) => ({ c, n: i + 1 })) : [];
   const shown = q ? chapters.filter(({ c }) => `${c.title.en} ${c.title.bn ?? ''} ${c.topic}`.toLowerCase().includes(q)) : chapters;
   const nothingStarted = chapters.every(({ c }) => !chapterProgress(subject, c).started);
 
   return (
     <PageShell className="max-w-6xl pb-16 pt-6 sm:pt-8">
-      <Hero subject={subject} chapters={status === 'ready' ? data.chapters : null} />
+      <Hero subject={subject} chapters={status === 'ready' ? visible : null} />
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <SubjectTabs subject={subject} />
@@ -252,7 +259,7 @@ export default function SubjectPage() {
       </div>
 
       <CustomTestLauncher subject={subject} className="mt-6" />
-      {status === 'ready' && <SubjectJourney subject={subject} chapters={data.chapters} />}
+      {status === 'ready' && <SubjectJourney subject={subject} chapters={visible} />}
       <PriorityLegend className="mt-4 max-w-4xl" />
 
       <div className="mt-6">

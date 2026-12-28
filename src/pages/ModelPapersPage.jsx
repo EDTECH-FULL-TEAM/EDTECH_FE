@@ -14,7 +14,7 @@ import PageShell from '../components/navigation/PageShell';
 import { Localized } from '../components/topic-hub/Localized';
 import { CardGridSkeleton, LoadError } from './funnel/FunnelLayout';
 
-const SECTION_TONE = { english: 'bg-sky-500', gs: 'bg-emerald-500', quant: 'bg-amber-500', bengali: 'bg-rose-500', reasoning: 'bg-violet-500', computer: 'bg-cyan-500' };
+const SECTION_TONE = { english: 'bg-sky-500', gs: 'bg-emerald-500', quant: 'bg-amber-500', bengali: 'bg-rose-500', reasoning: 'bg-violet-500', computer: 'bg-cyan-500', agriculture: 'bg-lime-600' };
 const FIRST_EXAM = 'WBPSC_CLERKSHIP';
 const pick = (v, l) => v?.[l] || v?.en || '';
 const LEVEL_TONE = {
@@ -151,7 +151,7 @@ export default function ModelPapersPage() {
       <header className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-5 text-white shadow-lg shadow-indigo-500/20 sm:p-8">
         <Localized value={MP.title[code] ?? MP.menu} as="h1" className="text-2xl font-extrabold tracking-tight sm:text-4xl" />
         {MP.intro[code] && <Localized value={MP.intro[code]} as="p" className="mt-2 max-w-3xl text-sm leading-relaxed text-indigo-50 sm:text-base" />}
-        {code !== FIRST_EXAM && <Link to="/mocks" className="mt-2 inline-block text-sm font-bold text-white underline underline-offset-2"><Localized value={MP.realPapers} /> →</Link>}
+        {MP.hasRealPapers.includes(code) && <Link to="/mocks" className="mt-2 inline-block text-sm font-bold text-white underline underline-offset-2"><Localized value={MP.realPapers} /> →</Link>}
         {p && (
           <div className="mt-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
             <Localized value={MP.pattern} as="p" className="text-xs font-bold uppercase tracking-wide text-indigo-100" />
@@ -169,7 +169,7 @@ export default function ModelPapersPage() {
       </header>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <Localized value={MP.realExam} as="p" className="flex-1 text-sm text-slate-600 dark:text-slate-300" />
+        <Localized value={MP.realExam(p?.minutes ?? 90)} as="p" className="flex-1 text-sm text-slate-600 dark:text-slate-300" />
         <div role="radiogroup" aria-label={MP.language[lang] ?? MP.language.en} className="inline-flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800/80">
           {[['en', 'English'], ['bn', 'বাংলা']].map(([code, label]) => (
             <button

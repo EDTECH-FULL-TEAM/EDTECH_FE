@@ -141,4 +141,19 @@ describe('model papers page', () => {
     expect(put).toHaveBeenCalledWith(expect.objectContaining({ meta: expect.objectContaining({ category: 'WBSETCL', topicPath: '/model-papers?exam=WBSETCL_OE' }) }));
     put.mockRestore();
   });
+
+  it('ASRB: 60 minutes in the reminder, and no link to real papers, because there are none', async () => {
+    const own = [{ subject: 'gs', name: t('General Knowledge', 'সাধারণ জ্ঞান'), count: 75 }, { subject: 'agriculture', name: t('General Agriculture', 'সাধারণ কৃষিবিদ্যা'), count: 25 }];
+    const asrb = {
+      exam: 'ASRB_T3_T4_IT', exams: [{ code: 'WBPSC_CLERKSHIP', name: t('Clerkship', 'ক্লার্কশিপ'), count: 15 }, { code: 'ASRB_T3_T4_IT', name: t('ASRB', 'ASRB'), count: 5 }],
+      pattern: { minutes: 60, marking: { positive: 1, negative: 0.25 }, sections: own },
+      papers: [paper(1, { code: 'ASRB-MP-1', minutes: 60, category: 'ASRB', sections: own })],
+    };
+    const { user } = renderPage({ listModelPapers: vi.fn(async ({ exam }) => (exam === 'ASRB_T3_T4_IT' ? asrb : { ...LIST, exams: asrb.exams })) });
+    expect(await screen.findByText(/Keep 90 minutes free/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /ASRB/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'ASRB T-3 / T-4 Prelims model papers' })).toBeInTheDocument();
+    expect(screen.getByText(/Keep 60 minutes free/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /See the real papers/ })).toBeNull();
+  });
 });

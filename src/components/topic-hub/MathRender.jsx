@@ -6,6 +6,7 @@ import rehypeKatex from 'rehype-katex';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { HIGHLIGHT_CLASS, highlightParts } from './Localized';
+import ExamChart from './ExamChart';
 
 /*
  * The Markdown + KaTeX renderer behind <Localized markdown>, <MathMarkdown> and <Tex>. It is large (KaTeX alone is
@@ -73,8 +74,14 @@ const Table = ({ children }) => (
     <table>{children}</table>
   </div>
 );
-const BLOCK_COMPONENTS = { a: Anchor, table: Table };
-const INLINE_COMPONENTS = { p: ({ children }) => children, a: Anchor };
+// A ```chart block is drawn as a chart; any other code block stays as it is.
+const Pre = ({ children, node, ...rest }) => {
+  const code = node?.children?.[0];
+  if (code?.properties?.className?.includes('language-chart')) return <ExamChart source={code.children?.[0]?.value ?? ''} />;
+  return <pre {...rest}>{children}</pre>;
+};
+const BLOCK_COMPONENTS = { a: Anchor, table: Table, pre: Pre };
+const INLINE_COMPONENTS = { p: ({ children }) => children, a: Anchor, pre: Pre };
 
 function rehypeHighlight({ terms }) {
   const walk = (node) => {

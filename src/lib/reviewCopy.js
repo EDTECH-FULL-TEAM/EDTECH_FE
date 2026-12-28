@@ -60,6 +60,7 @@ export const REVIEW = Object.freeze({
     reasoning: t('Reasoning', 'যুক্তি'),
     bengali: t('Bengali', 'বাংলা'),
     computer: t('MS Office', 'MS Office'),
+    agriculture: t('Agriculture', 'কৃষিবিদ্যা'),
   },
   fixedShare: (pct) => t(`${pct}% fixed`, `${pct}% ঠিক হয়েছে`),
   progressLabel: t('Mistakes fixed so far', 'এখন পর্যন্ত ঠিক হওয়া ভুল'),

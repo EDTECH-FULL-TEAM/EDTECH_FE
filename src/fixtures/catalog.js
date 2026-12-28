@@ -12997,6 +12997,36 @@ export const catalogFixture = [
             },
             "syllabusStatus": "SYLLABUS",
             "subtopics": []
+          },
+          {
+            "code": "geometry",
+            "name": {
+              "en": "Geometry",
+              "bn": "জ্যামিতি",
+              "hi": "ज्यामिति"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "trigonometry",
+            "name": {
+              "en": "Trigonometry",
+              "bn": "ত্রিকোণমিতি",
+              "hi": "त्रिकोणमिति"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "data_charts",
+            "name": {
+              "en": "Charts & Graphs",
+              "bn": "চার্ট ও লেখচিত্র",
+              "hi": "चार्ट और ग्राफ"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
           }
         ]
       },
@@ -14414,6 +14444,78 @@ export const catalogFixture = [
             ]
           }
         ]
+      },
+      {
+        "code": "agriculture",
+        "name": {
+          "en": "General Agriculture",
+          "bn": "সাধারণ কৃষিবিদ্যা"
+        },
+        "topics": [
+          {
+            "code": "ag_crops",
+            "name": {
+              "en": "Crops & Soil",
+              "bn": "ফসল ও মাটি"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "ag_livestock",
+            "name": {
+              "en": "Animal Breeding & Livestock",
+              "bn": "প্রাণী প্রজনন ও গবাদি পশু"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "ag_poultry_fish",
+            "name": {
+              "en": "Poultry, Goats, Bees & Fish",
+              "bn": "মুরগি, ছাগল, মৌমাছি ও মাছ"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "ag_machinery_market",
+            "name": {
+              "en": "Farm Machinery & Market",
+              "bn": "কৃষিযন্ত্র ও কৃষির বাজার"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "ag_icar_extension",
+            "name": {
+              "en": "ICAR, KVK & Extension",
+              "bn": "ICAR, KVK ও কৃষি সম্প্রসারণ"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "ag_laws",
+            "name": {
+              "en": "Agricultural Laws",
+              "bn": "কৃষি আইন"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "ag_world_centres",
+            "name": {
+              "en": "World Agricultural Centres",
+              "bn": "বিশ্বের কৃষি কেন্দ্র"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          }
+        ]
       }
     ]
   }
@@ -14631,6 +14733,13 @@ export const markingFixture = {
       "sourceUrl": "https://asrb.gov.in/UserDocs/__/__3b2453ea-e7b2-4e40-85ed-406a5459a35b_NotificationofCentralizedExamination2026forthepostsofT3T4inICAR.pdf"
     },
     "gs": {
+      "positive": 1,
+      "negative": 0.25,
+      "basis": "OFFICIAL",
+      "examCode": "ASRB_T3_T4_IT",
+      "sourceUrl": "https://asrb.gov.in/UserDocs/__/__3b2453ea-e7b2-4e40-85ed-406a5459a35b_NotificationofCentralizedExamination2026forthepostsofT3T4inICAR.pdf"
+    },
+    "agriculture": {
       "positive": 1,
       "negative": 0.25,
       "basis": "OFFICIAL",
