@@ -78,6 +78,11 @@ export default function MockPaperDetailPage() {
           <section className={card}>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">{paper.title}</h1>
             <div className="mt-2"><PaperFacts paper={paper} /></div>
+            {paper.notice && (
+              <p className="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-500/30">
+                <Localized value={paper.notice} />
+              </p>
+            )}
             {paper.reviewCount > 0 && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
                 <Localized value={MP.reviewPending(paper.reviewCount)} />

@@ -20,6 +20,15 @@ function pickStem(q, lang) {
   return lang === 'bn' ? q.stemBn || q.stemEn || '' : q.stemEn || q.stemBn || '';
 }
 
+/** Bengali option text when the paper has it, for the Bengali page. */
+const pickOptions = (q, lang) => (lang === 'bn' && q.optionsBn?.length === q.options.length ? q.optionsBn : q.options);
+
+/** The picture of a figure question, on white so its black lines show in dark mode. */
+function Figure({ q }) {
+  if (!q.figure) return null;
+  return <img src={q.figure} alt={MP.figureAlt.bn} className="mt-3 h-auto max-w-full rounded-lg bg-white p-2 ring-1 ring-slate-200 sm:max-w-xl dark:ring-slate-700" />;
+}
+
 function pickExplanation(item, lang) {
   return lang === 'bn' ? item.explanationBn || item.explanationEn || null : item.explanationEn || item.explanationBn || null;
 }
@@ -186,9 +195,10 @@ export default function MockPaperAttemptPage() {
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     <Localized value={MP.questionOf(item.n, result.attempt.questionCount ?? result.review.length)} />
                   </p>
-                  <p className="mt-1 font-medium leading-relaxed text-slate-900 dark:text-white">{pickStem(item, lang)}</p>
+                  <p className="mt-1 whitespace-pre-line font-medium leading-relaxed text-slate-900 dark:text-white">{pickStem(item, lang)}</p>
+                  <Figure q={item} />
                   <ol className="mt-3 grid gap-1.5 text-sm">
-                    {item.options.map((opt, i) => {
+                    {pickOptions(item, lang).map((opt, i) => {
                       const isCorrect = i === item.correctIndex;
                       const isSelected = i === item.selected;
                       return (
@@ -214,7 +224,7 @@ export default function MockPaperAttemptPage() {
                   )}
                   {item.selected == null && item.correctIndex != null && (
                     <p className="text-sm text-slate-500 dark:text-slate-400">
-                      <Localized value={MP.correctAnswer} />: <span className="font-bold">{LETTERS[item.correctIndex]}.</span> {item.options[item.correctIndex]}
+                      <Localized value={MP.correctAnswer} />: <span className="font-bold">{LETTERS[item.correctIndex]}.</span> {pickOptions(item, lang)[item.correctIndex]}
                     </p>
                   )}
                   {explanation && (
@@ -276,9 +286,10 @@ export default function MockPaperAttemptPage() {
             <h1 id="mock-question-heading" className="sr-only">
               <Localized value={MP.questionOf(currentQ.n, questions.length)} />
             </h1>
-            <p className="font-medium leading-relaxed text-slate-900 dark:text-white">{pickStem(currentQ, lang)}</p>
+            <p className="whitespace-pre-line font-medium leading-relaxed text-slate-900 dark:text-white">{pickStem(currentQ, lang)}</p>
+            <Figure q={currentQ} />
             <div className="mt-4 grid gap-2">
-              {currentQ.options.map((opt, i) => {
+              {pickOptions(currentQ, lang).map((opt, i) => {
                 const selected = answers[currentQ.questionIndex] === i;
                 return (
                   <button

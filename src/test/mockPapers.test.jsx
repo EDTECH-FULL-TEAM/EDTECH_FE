@@ -244,6 +244,32 @@ describe('Mock Paper attempt page', () => {
   });
 });
 
+describe('Official paper: picture, Bengali options, notice', () => {
+  const FIG = {
+    attempt: { ...ACTIVE_ATTEMPT.attempt, order: [0] },
+    questions: [{ questionIndex: 0, n: 1, stemEn: 'Which one?\nLine two', stemBn: 'কোনটি?\nদ্বিতীয় লাইন', options: ['Figure A', 'Figure B'], optionsBn: ['চিত্র A', 'চিত্র B'], figure: '/papers/x/s1-q1.png' }],
+  };
+
+  it('shows the picture and Bengali options on the Bengali page', async () => {
+    languageStore.set('bn');
+    renderAt('/mocks/paper1/attempt/att1', stubSource({ getMockPaperAttempt: vi.fn(async () => FIG) }));
+    expect(await screen.findByRole('button', { name: /চিত্র A/ })).toBeInTheDocument();
+    expect(screen.queryByText('Figure A')).toBeNull();
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/papers/x/s1-q1.png');
+  });
+
+  it('keeps the printed English options on the English page', async () => {
+    languageStore.set('en');
+    renderAt('/mocks/paper1/attempt/att1', stubSource({ getMockPaperAttempt: vi.fn(async () => FIG) }));
+    expect(await screen.findByRole('button', { name: /Figure A/ })).toBeInTheDocument();
+  });
+
+  it('shows the notice before the start button', async () => {
+    renderAt('/mocks/paper1', stubSource({ getMockPaper: vi.fn(async () => ({ paper: { ...PAPERS[0], notice: { en: 'This is the 2023 pattern.', bn: 'এটি ২০২৩-এর ধাঁচ।' } }, questions: [], myAttempts: [] })) }));
+    expect((await screen.findAllByText(/2023 pattern|২০২৩-এর ধাঁচ/)).length).toBeGreaterThan(0);
+  });
+});
+
 describe('Mock Papers admin tab', () => {
   function renderAdmin(source = stubSource()) {
     const user = userEvent.setup();

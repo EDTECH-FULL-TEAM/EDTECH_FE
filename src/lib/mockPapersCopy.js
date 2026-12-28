@@ -26,6 +26,7 @@ export const MP = Object.freeze({
     SSC_CHSL: t('SSC CHSL', 'SSC CHSL'),
     SSC_MTS: t('SSC MTS', 'SSC MTS'),
     SSC_GD: t('SSC GD', 'SSC GD'),
+    WBSETCL_OE: t('WBSETCL Office Executive', 'WBSETCL অফিস এক্সিকিউটিভ'),
   },
   difficulty: { easy: t('Easy', 'সহজ'), moderate: t('Moderate', 'মাঝারি'), hard: t('Hard', 'কঠিন') },
   marksLine: (total, pos, neg) => t(
@@ -38,10 +39,11 @@ export const MP = Object.freeze({
   officialPaper: t('Official exam paper', 'আসল পরীক্ষার প্রশ্নপত্র'),
   personalUse: t('Copied for personal study', 'নিজের পড়ার জন্য নেওয়া'),
   reviewPending: (n) => t(
-    n === 1 ? '1 question has no checked answer yet and carries no marks.' : `${n} questions have no checked answer yet and carry no marks.`,
-    `${n}টি প্রশ্নের উত্তর এখনও যাচাই হয়নি, সেগুলোতে নম্বর নেই।`,
+    n === 1 ? '1 question has no certain answer, so it carries no marks here.' : `${n} questions have no certain answer, so they carry no marks here.`,
+    `${n}টি প্রশ্নের নিশ্চিত উত্তর নেই, তাই এখানে সেগুলোতে নম্বর নেই।`,
   ),
-  notScored: t('Not scored: answer not yet checked', 'নম্বর নেই: উত্তর এখনও যাচাই হয়নি'),
+  notScored: t('Not scored', 'এই প্রশ্নে নম্বর নেই'),
+  figureAlt: t('Picture for this question', 'এই প্রশ্নের ছবি'),
   emptyTitle: t('No mock papers yet', 'এখনও কোনো মক পেপার নেই'),
   emptyBody: t(
     'Published mock papers will appear here. Check back soon.',
