@@ -215,17 +215,20 @@ export function rightAnswerText(item, reveal) {
   return reveal.answer;
 }
 
-function Diff({ diff }) {
+/** `soft`: the answer may be right, so the student's own words are not struck out or called extra. */
+function Diff({ diff, soft = false }) {
+  const label = (op) => (op === 'missing' ? (soft ? EN.quiz.ourAnswer : EN.quiz.missingWord) : soft ? EN.quiz.yourAnswer : EN.quiz.extraWord).en;
+  const extra = soft ? 'rounded bg-sky-100 px-1 font-semibold text-sky-900 dark:bg-sky-500/20 dark:text-sky-100' : 'rounded bg-rose-100 px-1 text-rose-900 line-through dark:bg-rose-500/20 dark:text-rose-100';
   return (
     <p lang="en" className="mt-1 flex flex-wrap gap-1 text-base">
       {diff.map((d, i) => (
         <span
           key={`${d.word}-${i}`}
-          className={d.op === 'same' ? '' : d.op === 'missing' ? 'rounded bg-emerald-100 px-1 font-semibold text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-100' : 'rounded bg-rose-100 px-1 text-rose-900 line-through dark:bg-rose-500/20 dark:text-rose-100'}
-          title={d.op === 'same' ? undefined : d.op === 'missing' ? EN.quiz.missingWord.en : EN.quiz.extraWord.en}
+          className={d.op === 'same' ? '' : d.op === 'missing' ? 'rounded bg-emerald-100 px-1 font-semibold text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-100' : extra}
+          title={d.op === 'same' ? undefined : label(d.op)}
         >
           {d.word}
-          {d.op !== 'same' && <span className="sr-only"> ({d.op === 'missing' ? EN.quiz.missingWord.en : EN.quiz.extraWord.en})</span>}
+          {d.op !== 'same' && <span className="sr-only"> ({label(d.op)})</span>}
         </span>
       ))}
     </p>
@@ -267,9 +270,14 @@ export function ItemFeedback({ item, result }) {
       {result.feedback?.whyWrong && <div lang="bn" className="mt-1 text-slate-800 dark:text-slate-100"><MathMarkdown source={result.feedback.whyWrong} inline /></div>}
       {result.feedback?.diff && !result.correct && (
         <div className="mt-2 text-sm text-slate-700 dark:text-slate-200">
-          <Localized value={EN.quiz.closest} />:
-          <Diff diff={result.feedback.diff} />
+          <Localized value={result.unsure ? EN.quiz.yoursAndOurs : EN.quiz.closest} />:
+          <Diff diff={result.feedback.diff} soft={Boolean(result.unsure)} />
         </div>
+      )}
+      {result.correct && result.otherWords && (
+        <p className="mt-2 text-slate-800 dark:text-slate-100">
+          <Localized value={EN.quiz.alsoSaid} />: <span lang="en" className="font-semibold text-emerald-800 dark:text-emerald-300">{result.otherWords}</span>
+        </p>
       )}
       {!result.correct && (
         <p className="mt-2 text-slate-800 dark:text-slate-100">

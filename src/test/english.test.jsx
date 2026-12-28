@@ -570,6 +570,18 @@ describe('English module', () => {
     expect(screen.getByText(/Sign in to save results/)).toBeInTheDocument();
   }, 20000); // many clicks and typing
 
+  it('practice: a right answer in other words is marked right, with our sentence as another way to say it', async () => {
+    const { user, source } = renderAt('/english/book/L0-05/L0-05-p01/practice');
+    await screen.findByText(/কোন বাক্যটি ঠিক\?/);
+    source.checkEnglishItem.mockResolvedValueOnce({ itemId: 'L0-05-p01-q04', concept: 'svo.order', type: 'translate', correct: true, skipped: false, otherWords: 'The answer is incorrect.', reveal: { explain: 'ব্যাখ্যা', answer: 'The answer is incorrect.', accept: ['The answer is incorrect.'] } });
+    for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: /^Next/ }));
+    await user.type(screen.getByRole('textbox'), 'The answer is wrong');
+    await user.click(screen.getByRole('button', { name: /^Check/ }));
+    expect(await screen.findByText(/It can also be said/)).toBeInTheDocument();
+    expect(screen.getByText('The answer is incorrect.')).toBeInTheDocument();
+    expect(screen.queryByText(/may also be right/)).toBeNull();
+  });
+
   it('practice: a typed answer that may also be right is shown as such, not as wrong', async () => {
     const { user, source } = renderAt('/english/book/L0-05/L0-05-p01/practice');
     await screen.findByText(/কোন বাক্যটি ঠিক\?/);
