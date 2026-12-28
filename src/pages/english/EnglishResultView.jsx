@@ -3,6 +3,8 @@ import { Localized } from '../../components/topic-hub/Localized';
 import { EN, englishPaths } from '../../lib/englishCopy';
 import { btnPrimary, btnSecondary, card, chip } from './shared';
 import { ItemFeedback } from './QuizItems';
+import { isPos } from './PosItems';
+import PosReport from './PosReport';
 
 const tone = (accuracy) =>
   accuracy >= 85 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
@@ -39,7 +41,9 @@ export default function EnglishResultView({ items, result, signedIn, onRetry, ba
         </div>
       </section>
 
-      {summary?.recommendations?.length > 0 && (
+      {result.pos && <PosReport report={result.pos} />}
+
+      {!result.pos && summary?.recommendations?.length > 0 && (
         <section className={card} aria-labelledby="rec-h">
           <h2 id="rec-h" className="text-lg font-bold text-slate-900 dark:text-white"><Localized value={summary.forgotten.length ? EN.quiz.forgottenTitle : EN.quiz.weakTitle} /></h2>
           <ul className="mt-3 space-y-2">
@@ -58,7 +62,7 @@ export default function EnglishResultView({ items, result, signedIn, onRetry, ba
         </section>
       )}
 
-      {summary?.concepts?.length > 0 && (
+      {!result.pos && summary?.concepts?.length > 0 && (
         <section className={card} aria-labelledby="topics-h">
           <h2 id="topics-h" className="text-lg font-bold text-slate-900 dark:text-white"><Localized value={EN.quiz.byTopic} /></h2>
           <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-800">
@@ -84,8 +88,8 @@ export default function EnglishResultView({ items, result, signedIn, onRetry, ba
             return (
               <li key={it.id} className={card}>
                 <p className="text-sm font-semibold text-slate-500 dark:text-slate-400"><Localized value={EN.quiz.questionOf(i + 1, items.length)} /></p>
-                {it.prompt?.bn && <p lang="bn" className="mt-1 font-semibold text-slate-900 dark:text-white">{it.prompt.bn}</p>}
-                {it.prompt?.en && <p lang="en" className="mt-1 text-slate-900 dark:text-white">{it.prompt.en}</p>}
+                {it.prompt?.bn && <p lang="bn" className="mt-1 font-semibold text-slate-900 dark:text-white">{it.prompt.bn.replaceAll('**', '')}</p>}
+                {it.prompt?.en && !isPos(it) && <p lang="en" className="mt-1 text-slate-900 dark:text-white">{it.prompt.en}</p>}
                 {(it.type === 'error' || it.type === 'repair') && <p lang="en" className="mt-1 text-slate-900 dark:text-white">{it.segments.join(' ')}</p>}
                 <div className="mt-3"><ItemFeedback item={it} result={r} /></div>
               </li>

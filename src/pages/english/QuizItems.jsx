@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Localized, MathMarkdown } from '../../components/topic-hub/Localized';
 import { EN } from '../../lib/englishCopy';
+import { PosFeedback, PosInput, isPos, posAnswered } from './PosItems';
 
 /**
  * English Book practice items: one input per item type, and the feedback shown after checking. Items arrive from
@@ -16,6 +17,7 @@ const chosen = 'bg-indigo-50 ring-2 ring-indigo-600 dark:bg-indigo-500/15';
 /** True when the response has something to send. */
 export function isAnswered(item, value) {
   if (!value) return false;
+  if (isPos(item)) return posAnswered(item, value);
   if (item.type === 'mcq' || item.type === 'error') return Number.isInteger(value.choice ?? value.segment);
   if (item.type === 'repair') return Number.isInteger(value.segment) && Boolean(value.text?.trim()) && value.text.trim() !== item.segments[value.segment].trim();
   if (item.type === 'forms') return (value.texts || []).some((x) => x?.trim());
@@ -124,6 +126,7 @@ function OrderTiles({ tiles, extra = 0, value, onChange, disabled }) {
 
 /** The question and its input. `value` / `onChange` hold the response; `disabled` after checking or submitting. */
 export function ItemInput({ item, value, onChange, disabled = false }) {
+  if (isPos(item)) return <PosInput item={item} value={value} onChange={onChange} disabled={disabled} />;
   let input = null;
   switch (item.type) {
     case 'mcq':
@@ -256,6 +259,7 @@ function OwnEnding({ result }) {
 export function ItemFeedback({ item, result }) {
   if (!result) return null;
   if (item.type === 'free') return <OwnEnding result={result} />;
+  if (isPos(item)) return <PosFeedback item={item} result={result} />;
   const tone = result.correct
     ? 'bg-emerald-50 ring-emerald-200 dark:bg-emerald-500/10 dark:ring-emerald-500/30'
     : result.unsure

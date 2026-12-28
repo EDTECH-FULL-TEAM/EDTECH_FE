@@ -128,3 +128,83 @@ describe('English learning games', () => {
     expect(src.startEnglishGame).not.toHaveBeenCalled();
   });
 });
+
+describe('Parts of Speech Detective', () => {
+  const words = ['He', 'runs', 'fast.'];
+  const reveal = { explain: 'fast বলছে runs কীভাবে।', words: [{ label: 'pr', also: [], why: 'He নামের বদলে।' }, { label: 'v', also: [], why: 'runs কাজ।' }, { label: 'adv', also: [], why: 'fast কীভাবে।' }] };
+  const prompt = { en: 'He runs fast.', bn: '**fast** এই বাক্যে কোন পদ?' };
+  const common = { difficulty: 1, concept: 'pos.identify', level: 1, words, bn: 'সে জোরে দৌড়ায়।', prompt };
+  const items = [
+    { ...common, id: 'G-P-020-n3', type: 'pos_name', mode: 'name', at: 2, choices: ['v', 'adj', 'adv', 'prep'] },
+    { ...common, id: 'G-P-020-a-v', type: 'pos_tap', mode: 'find' },
+    { ...common, id: 'G-P-020-b', type: 'pos_label', mode: 'break', given: [], choices: ['pr', 'v', 'adj', 'adv'] },
+  ];
+  const checks = {
+    'G-P-020-n3': { correct: false, skipped: false, tags: ['adv>adj'], feedback: { ok: [false], right: 0, of: 1, differences: [{ pair: 'adj|adv', bn: 'কার বর্ণনা, সেটা দেখো।', examples: ['a **slow** car'] }] }, reveal: { ...reveal, label: 'adv', also: [] } },
+    'G-P-020-a-v': { correct: true, skipped: false, reveal: { ...reveal, picks: [1], optional: [] } },
+    'G-P-020-b': { correct: true, skipped: false, reveal },
+  };
+  const report = {
+    answers: { correct: 4, total: 5 }, parts: [{ part: 'adv', correct: 1, total: 2, accuracy: 50, before: 30 }, { part: 'v', correct: 2, total: 2, accuracy: 100 }], strong: ['v'], weak: ['adv'],
+    pairs: [{ want: 'adv', got: 'adj', times: 1, bn: 'কার বর্ণনা, সেটা দেখো।', examples: ['a **slow** car'] }], cleared: [], fixed: 1, kept: [{ part: 'v', days: 3, accuracy: 100 }], lessons: [{ partId: 'L1-04-p05', title: t('Adjective or adverb', 'বিশেষণ না ক্রিয়া-বিশেষণ') }],
+  };
+  const posSource = (over = {}, opts) => ({
+    ...source(opts),
+    startEnglishGame: vi.fn(async () => ({ ...base, game: 'pos', title: t('Parts of Speech Detective', 'পদ চেনার খেলা'), setup: { level: 1, why: { again: 1, pair: 2 }, seconds: null }, items })),
+    checkEnglishItem: vi.fn(async ({ itemId }) => ({ itemId, ...checks[itemId] })),
+    submitEnglishQuiz: vi.fn(async () => ({ kind: 'game', game: 'pos', recorded: true, score: { total: 3, correct: 2, wrong: 1, skipped: 0, unsure: 0, percent: 67 }, summary: null, pos: report, results: items.map((it) => ({ itemId: it.id, ...checks[it.id] })) })),
+    getPosProfile: vi.fn(async () => ({ rounds: 2, level: 1, parts: [{ part: 'adv', correct: 3, total: 10, accuracy: 30, recent: 30 }], weak: ['adv'], due: [], pairs: [], wrong: 0 })),
+    ...over,
+  });
+
+  it('name, tap and label a word; colours and reasons come only after checking; the report shows the mix-up', async () => {
+    const { user, src } = renderAt('/english/games/pos', posSource());
+    await user.click(await screen.findByRole('button', { name: /Quick start/ }));
+    expect(await screen.findByText(/1 earlier mistake/)).toBeInTheDocument();
+    expect(screen.queryByText(/The whole sentence/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Adjective/ }));
+    await user.click(screen.getByRole('button', { name: /^Check(?!ing)/ }));
+    expect(src.checkEnglishItem).toHaveBeenLastCalledWith({ quizToken: 'token-token', itemId: 'G-P-020-n3', response: { label: 'adj' } });
+    expect(await screen.findByText('How to tell them apart')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /runs Verb/ }));
+    expect(screen.getByText('runs কাজ।')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Next/ }));
+
+    await user.click(screen.getByRole('button', { name: 'He' }));
+    await user.click(screen.getByRole('button', { name: 'runs' })); // one word is asked for: replaces the first tap
+    await user.click(screen.getByRole('button', { name: /^Check(?!ing)/ }));
+    expect(src.checkEnglishItem).toHaveBeenLastCalledWith(expect.objectContaining({ response: { picks: [1] } }));
+    await user.click(await screen.findByRole('button', { name: /Next/ }));
+
+    for (const name of ['Pronoun', 'Verb', 'Adverb']) await user.click(within(screen.getByRole('group', { name: /Part of speech of/ })).getByRole('button', { name })); // moves on by itself
+    expect(screen.getByText('3 of 3 words done')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Check(?!ing)/ }));
+    expect(src.checkEnglishItem).toHaveBeenLastCalledWith(expect.objectContaining({ response: { labels: ['pr', 'v', 'adv'] } }));
+    await user.click(await screen.findByRole('button', { name: /See the result/ }));
+    expect(await screen.findByText('Adverb called Adjective, 1 time')).toBeInTheDocument();
+    expect(screen.getByText('after 3 days: 100%')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Adjective or adverb/ })).toHaveAttribute('href', '/english/book/L1-04/L1-04-p05');
+    await user.click(screen.getByRole('button', { name: /Choose another round/ }));
+    expect(await screen.findByRole('button', { name: /Quick start/ })).toBeInTheDocument();
+  }, 20000); // a whole round
+
+  it('choices are sent; a guest cannot choose earlier mistakes', async () => {
+    const guest = renderAt('/english/games/pos', posSource());
+    expect(await screen.findByRole('button', { name: /Earlier mistakes/ })).toBeDisabled();
+    await guest.user.click(screen.getByRole('button', { name: 'Adverb' }));
+    await guest.user.click(screen.getByRole('button', { name: /3 · Exam/ }));
+    await guest.user.click(screen.getByRole('button', { name: /Grammar traps/ }));
+    await guest.user.click(screen.getByRole('checkbox', { name: /clock/ }));
+    await guest.user.click(screen.getByRole('button', { name: /^Start/ }));
+    await waitFor(() => expect(guest.src.startEnglishGame).toHaveBeenCalledWith('pos', { parts: ['adv'], level: 3, mode: 'trap', timed: true, exclude: [] }));
+  });
+
+  it('a student sees what is weak and can play only that', async () => {
+    const { user, src } = renderAt('/english/games/pos', posSource({}, { signedIn: true }));
+    expect(await screen.findByText('What you know so far')).toBeInTheDocument();
+    expect(screen.getByText('30%')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Weak parts only/ }));
+    await user.click(screen.getByRole('button', { name: /^Start/ }));
+    await waitFor(() => expect(src.startEnglishGame).toHaveBeenCalledWith('pos', { focus: 'weak' }));
+  });
+});

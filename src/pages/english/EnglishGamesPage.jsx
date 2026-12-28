@@ -10,9 +10,10 @@ import { EN, englishPaths } from '../../lib/englishCopy';
 import { btnPrimary, btnSecondary, card, chip } from './shared';
 import { ItemFeedback, ItemInput, isAnswered } from './QuizItems';
 import EnglishResultView from './EnglishResultView';
+import PosSetup from './PosSetup';
 
 const G = EN.games;
-const ICONS = { detective: '🔍', builder: '🧱', translate: '🔤', forms: '⚡', change: '🔄', story: '📜' };
+const ICONS = { detective: '🔍', builder: '🧱', translate: '🔤', forms: '⚡', change: '🔄', story: '📜', pos: '🕵️' };
 const h2 = 'text-lg font-bold text-slate-900 dark:text-white';
 
 // A guest's questions are remembered in this browser, so the next round is a new one (the server does it for students).
@@ -90,17 +91,20 @@ export function EnglishGamePage() {
   const { userId, ready } = useAccount();
   const [res, setRes] = useState({ round: null, error: null });
   const [n, setN] = useState(0);
+  const [options, setOptions] = useState(null); // Parts of Speech Detective: chosen on its start screen
+  const choosing = id === 'pos' && !options;
+  useEffect(() => { setOptions(null); }, [id]);
   const valid = Object.hasOwn(ICONS, id || '');
   useEffect(() => {
-    if (!valid || !ready) return undefined;
-    let live = true;
     setRes({ round: null, error: null });
+    if (!valid || !ready || choosing) return undefined;
+    let live = true;
     if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0 });
-    source.startEnglishGame(id, userId ? {} : { exclude: readSeen()[id] || [] })
+    source.startEnglishGame(id, { ...(id === 'pos' && options), ...(!userId && { exclude: readSeen()[id] || [] }) })
       .then((round) => live && setRes({ round, error: null }))
       .catch((error) => live && setRes({ round: null, error }));
     return () => { live = false; };
-  }, [source, id, valid, ready, userId, n]);
+  }, [source, id, valid, ready, userId, n, choosing, options]);
 
   return (
     <PageShell className="max-w-3xl pb-24 pt-4 sm:pt-8">
@@ -108,14 +112,15 @@ export function EnglishGamePage() {
         <Link to={englishPaths.games()} className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300">← <Localized value={G.title} /></Link>
       </nav>
       {!valid && <p role="alert" className={`${card} mt-6`}><Localized value={G.notFound} /></p>}
+      {valid && choosing && ready && <PosSetup source={source} userId={userId} onStart={setOptions} />}
       {valid && res.error && <div className="mt-6"><LoadError error={res.error} onRetry={() => setN((x) => x + 1)} /></div>}
-      {valid && !res.error && !res.round && <div className="mt-6"><CardGridSkeleton count={1} height="h-64" /></div>}
-      {valid && res.round?.game === id && <Round key={res.round.quizToken} round={res.round} source={source} userId={userId} onAgain={() => setN((x) => x + 1)} />}
+      {valid && !(choosing && ready) && !res.error && !res.round && <div className="mt-6"><CardGridSkeleton count={1} height="h-64" /></div>}
+      {valid && res.round?.game === id && <Round key={res.round.quizToken} round={res.round} source={source} userId={userId} onAgain={() => setN((x) => x + 1)} onChoose={id === 'pos' ? () => setOptions(null) : null} />}
     </PageShell>
   );
 }
 
-function Round({ round, source, userId, onAgain }) {
+function Round({ round, source, userId, onAgain, onChoose }) {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [checked, setChecked] = useState({});
@@ -178,6 +183,10 @@ function Round({ round, source, userId, onAgain }) {
     }
   }
 
+  const seconds = round.setup?.seconds || null;
+  const finishRef = useRef(finish);
+  useEffect(() => { finishRef.current = finish; });
+
   const header = (
     <header className="mt-3">
       <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white"><span aria-hidden="true">{ICONS[round.game]}</span> <Localized value={round.title} /></h1>
@@ -189,6 +198,7 @@ function Round({ round, source, userId, onAgain }) {
     return (
       <div ref={topRef} tabIndex={-1} className="scroll-mt-24 outline-none">
         {header}
+        {onChoose && <button type="button" className={`${btnSecondary} mt-4`} onClick={onChoose}><Localized value={G.pos.change} /></button>}
         <EnglishResultView items={items} result={result} signedIn={Boolean(userId)} onRetry={onAgain} retryLabel={G.again} backTo={englishPaths.games()} backLabel={G.others} />
       </div>
     );
@@ -201,6 +211,8 @@ function Round({ round, source, userId, onAgain }) {
         <div className="text-sm font-semibold text-slate-600 dark:text-slate-300"><Localized value={EN.quiz.questionOf(index + 1, items.length)} /></div>
         <div className="mt-2"><ProgressBar percent={Math.round(((index + (done ? 1 : 0)) / items.length) * 100)} label={EN.quiz.questionOf(index + 1, items.length).en} /></div>
       </div>
+      {seconds && <Clock seconds={seconds} onEnd={() => finishRef.current()} />}
+      {index === 0 && !done && round.setup && <RoundWhy why={round.setup.why} />}
       {storyAt >= 0 && <Story story={round.stories[storyAt]} at={storyAt + 1} of={round.stories.length} current={item.id} checked={checked} />}
       {chain && (
         <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">
@@ -222,6 +234,38 @@ function Round({ round, source, userId, onAgain }) {
         {error && <div className="mt-4"><LoadError error={error} onRetry={done ? finish : check} /></div>}
       </form>
     </>
+  );
+}
+
+/** Time left in a timed round; at zero the round is handed in as it is. */
+function Clock({ seconds, onEnd }) {
+  const [left, setLeft] = useState(seconds);
+  const end = useRef(onEnd);
+  useEffect(() => { end.current = onEnd; });
+  useEffect(() => {
+    const until = Date.now() + seconds * 1000;
+    const id = setInterval(() => {
+      const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setLeft(s);
+      if (!s) { clearInterval(id); end.current(); }
+    }, 500);
+    return () => clearInterval(id);
+  }, [seconds]);
+  return (
+    <p className={`mt-3 text-sm font-semibold ${left <= 30 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300'}`}>
+      ⏱ <Localized value={G.pos.timeLeft} />: <span className="tabular-nums">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+    </p>
+  );
+}
+
+/** Why these questions: earlier mistakes, mix-ups, weak and due parts. */
+function RoundWhy({ why }) {
+  const rows = Object.entries(G.pos.why).filter(([k]) => why[k] > 0);
+  if (!rows.length) return null;
+  return (
+    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+      <Localized value={G.pos.inThis} />: {rows.map(([k, text], i) => <span key={k}>{i > 0 && ', '}<Localized value={text(why[k])} /></span>)}
+    </p>
   );
 }
 

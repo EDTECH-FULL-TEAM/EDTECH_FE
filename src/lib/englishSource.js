@@ -23,6 +23,7 @@ export const englishApi = {
   startEnglishReading: (id) => request(`/english/reading/${encodeURIComponent(id)}/start`, { method: 'POST', body: {} }),
   getEnglishGames: () => request('/english/games'),
   startEnglishGame: (id, body = {}) => request(`/english/games/${encodeURIComponent(id)}/start`, { method: 'POST', body }),
+  getPosProfile: () => request('/english/games/pos/profile'),
   submitEnglishQuiz: (body) => request('/english/quiz/submit', { method: 'POST', body }),
   getEnglishResults: () => request('/english/results'),
   getEnglishResult: (id) => request(`/english/results/${id}`),

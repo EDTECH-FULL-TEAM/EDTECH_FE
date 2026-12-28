@@ -147,7 +147,7 @@ function MistakeCard({ mistake: m, source, onChanged }) {
         {m.count > 1 && <Localized value={EN.mistakes.times(m.count)} className={`${chip} bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200`} />}
         {fixed && <Localized value={EN.mistakes.fixedOn} className={`${chip} bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200`} />}
       </div>
-      {m.prompt?.bn && <p lang="bn" className="mt-3 font-semibold text-slate-900 dark:text-white">{m.prompt.bn}</p>}
+      {m.prompt?.bn && <p lang="bn" className="mt-3 font-semibold text-slate-900 dark:text-white">{m.prompt.bn.replaceAll('**', '')}</p>}
       {m.prompt?.en && <p lang="en" className="mt-1 text-slate-900 dark:text-white">{m.prompt.en}</p>}
       <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[auto,1fr] sm:gap-x-4">
         <dt className="font-semibold text-slate-500 dark:text-slate-400"><Localized value={EN.quiz.yourAnswer} /></dt>
