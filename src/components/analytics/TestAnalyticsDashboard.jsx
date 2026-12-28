@@ -49,6 +49,13 @@ function SectionScores({ rows }) {
                 <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pct}%` }} />
               </div>
               <Localized value={MP.sectionLine(r.correct, r.incorrect, r.unattempted)} as="p" className="mt-2 text-xs text-slate-500 dark:text-slate-400" />
+              {r.minimum && (
+                <Localized
+                  value={r.marks >= r.minimum ? MP.minimumMet(r.minimum) : MP.minimumMissed(r.minimum)}
+                  as="p"
+                  className={`mt-1 text-xs font-semibold ${r.marks >= r.minimum ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}
+                />
+              )}
             </li>
           );
         })}

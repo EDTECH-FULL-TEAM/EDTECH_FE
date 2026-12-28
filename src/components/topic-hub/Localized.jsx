@@ -85,7 +85,9 @@ export const plainMarkdown = (src) =>
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^\s{0,3}(?:#{1,6}|[-*+]|>)\s+/gm, '')
-    .replace(/\$\$?([^$]+)\$\$?/g, '$1');
+    .replace(/(?<!\\)\$\$?([^$]+)(?<!\\)\$\$?/g, '$1')
+    .replace(/\\([\\`*_#$<~[\]|.)+>-])/g, '$1')
+    .replace(/&#36;/g, () => '$');
 
 export const MathMarkdown = memo(function MathMarkdown(props) {
   const r = useRenderer();

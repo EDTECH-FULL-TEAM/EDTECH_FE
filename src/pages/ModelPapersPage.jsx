@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDataSource } from '../app/DataSourceContext';
 import { useOptionalAuth } from '../app/AuthContext';
 import { useResource, clearResourceCache } from '../hooks/useResource';
@@ -14,7 +14,8 @@ import PageShell from '../components/navigation/PageShell';
 import { Localized } from '../components/topic-hub/Localized';
 import { CardGridSkeleton, LoadError } from './funnel/FunnelLayout';
 
-const SECTION_TONE = { english: 'bg-sky-500', gs: 'bg-emerald-500', quant: 'bg-amber-500' };
+const SECTION_TONE = { english: 'bg-sky-500', gs: 'bg-emerald-500', quant: 'bg-amber-500', bengali: 'bg-rose-500', reasoning: 'bg-violet-500', computer: 'bg-cyan-500' };
+const FIRST_EXAM = 'WBPSC_CLERKSHIP';
 const pick = (v, l) => v?.[l] || v?.en || '';
 const LEVEL_TONE = {
   easy: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:ring-emerald-500/30',
@@ -22,7 +23,7 @@ const LEVEL_TONE = {
   hard: 'bg-rose-50 text-rose-800 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-200 dark:ring-rose-500/30',
 };
 
-/** The paper's 100 questions as one bar: English · GS · Arithmetic in proportion. */
+/** The paper's sections as one bar, in proportion. */
 function SectionBar({ sections }) {
   const total = sections.reduce((a, s) => a + s.count, 0) || 1;
   return (
@@ -84,9 +85,8 @@ function PaperCard({ paper, onStart, busy, needsLogin, location }) {
 }
 
 /**
- * /model-papers: fifteen fixed WBPSC Clerkship Part-I papers in the official pattern, at three
- * levels (easy, exam level, hard) with a level filter. Starting
- * one opens the usual timed test page (/mock/:sessionId) in printed order.
+ * /model-papers: fixed full papers of one exam in its official pattern, at three levels (easy,
+ * exam level, hard) with a level filter; ?exam= chooses the exam. Starting one opens the usual timed test page (/mock/:sessionId) in printed order.
  */
 export default function ModelPapersPage() {
   const source = useDataSource();
@@ -94,7 +94,9 @@ export default function ModelPapersPage() {
   const location = useLocation();
   const auth = useOptionalAuth();
   const { lang, setLang } = useLanguagePreference();
-  const list = useResource(`model-papers:${auth?.user?.id ?? 'guest'}`, () => source.listModelPapers());
+  const [params, setParams] = useSearchParams();
+  const exam = params.get('exam') || FIRST_EXAM;
+  const list = useResource(`model-papers:${exam}:${auth?.user?.id ?? 'guest'}`, () => source.listModelPapers({ exam }));
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(false);
   const [paperLang, setPaperLang] = useState(lang === 'bn' ? 'bn' : 'en');
@@ -106,15 +108,15 @@ export default function ModelPapersPage() {
     setError(false);
     try {
       const session = await source.startModelPaper(paper.code, { language: paperLang });
-      const exam = createExamState(session, {
+      const state = createExamState(session, {
         examName: Object.fromEntries(['en', 'bn', 'hi'].map((l) => [l, `${pick(paper.title, l)} · ${MOCK.mockTest[l] ?? MOCK.mockTest.en}`])),
-        category: 'WBPSC',
+        category: paper.category ?? 'WBPSC',
         subject: session.config.subject,
         topic: null,
-        topicPath: '/model-papers',
+        topicPath: exam === FIRST_EXAM ? '/model-papers' : `/model-papers?exam=${exam}`,
         topicNames: session.topicNames,
       });
-      await examStore.put(exam);
+      await examStore.put(state);
       setLang(paperLang);
       clearResourceCache();
       navigate(`/mock/${session.sessionId}`, { state: { fresh: true } });
@@ -126,12 +128,30 @@ export default function ModelPapersPage() {
 
   const data = list.data;
   const p = data?.pattern;
+  const code = data?.exam ?? exam;
   const shown = (data?.papers ?? []).filter((x) => level === 'all' || x.level === level);
   return (
     <PageShell className="max-w-5xl pb-16 pt-6 sm:pt-8">
+      {data?.exams?.length > 1 && (
+        <div role="radiogroup" aria-label={MP.examPicker[lang] ?? MP.examPicker.en} className="mb-4 flex flex-wrap gap-2">
+          {data.exams.map((e) => (
+            <button
+              key={e.code}
+              type="button"
+              role="radio"
+              aria-checked={code === e.code}
+              onClick={() => { setLevel('all'); setError(false); setParams(e.code === FIRST_EXAM ? {} : { exam: e.code }, { replace: true }); }}
+              className={`min-h-11 rounded-xl px-4 text-sm font-bold ring-1 transition ${code === e.code ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700'}`}
+            >
+              <Localized value={e.name} /> <span className="ml-1 tabular-nums opacity-70">{e.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <header className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-5 text-white shadow-lg shadow-indigo-500/20 sm:p-8">
-        <Localized value={MP.title} as="h1" className="text-2xl font-extrabold tracking-tight sm:text-4xl" />
-        <Localized value={MP.intro} as="p" className="mt-2 max-w-3xl text-sm leading-relaxed text-indigo-50 sm:text-base" />
+        <Localized value={MP.title[code] ?? MP.menu} as="h1" className="text-2xl font-extrabold tracking-tight sm:text-4xl" />
+        {MP.intro[code] && <Localized value={MP.intro[code]} as="p" className="mt-2 max-w-3xl text-sm leading-relaxed text-indigo-50 sm:text-base" />}
+        {code !== FIRST_EXAM && <Link to="/mocks" className="mt-2 inline-block text-sm font-bold text-white underline underline-offset-2"><Localized value={MP.realPapers} /> →</Link>}
         {p && (
           <div className="mt-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
             <Localized value={MP.pattern} as="p" className="text-xs font-bold uppercase tracking-wide text-indigo-100" />
@@ -140,6 +160,7 @@ export default function ModelPapersPage() {
               {p.sections.map((s) => (
                 <li key={s.subject} className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25">
                   <Localized value={s.name} /> · <Localized value={MP.sectionCount(s.count)} />
+                  {s.minimum && <> · <Localized value={MP.minimum(s.minimum)} /></>}
                 </li>
               ))}
             </ul>

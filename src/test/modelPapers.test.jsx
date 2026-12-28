@@ -39,7 +39,8 @@ const SESSION = {
 };
 
 function Location() {
-  return <output data-testid="path">{useLocation().pathname}</output>;
+  const { pathname, search } = useLocation();
+  return <><output data-testid="path">{pathname}</output><output data-testid="search">{search}</output></>;
 }
 
 function renderPage(overrides = {}) {
@@ -114,5 +115,30 @@ describe('model papers page', () => {
     await user.click(within(card).getByRole('button', { name: /Start paper/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the paper');
     expect(screen.getByTestId('path').textContent).toBe('/model-papers');
+  });
+
+  it('switches to another exam: its papers, sections, minimum marks and the link to the real papers', async () => {
+    const put = vi.spyOn(examStore, 'put').mockResolvedValue(undefined);
+    const exams = [{ code: 'WBPSC_CLERKSHIP', name: t('WBPSC Clerkship', 'WBPSC ক্লার্কশিপ'), count: 15 }, { code: 'WBSETCL_OE', name: t('WBSETCL Office Executive', 'WBSETCL অফিস এক্সিকিউটিভ'), count: 5 }];
+    const own = [{ subject: 'bengali', name: t('Bengali', 'বাংলা'), count: 10, minimum: 4 }, { subject: 'computer', name: t('MS Office', 'MS Office'), count: 75 }];
+    const oe = {
+      exam: 'WBSETCL_OE', exams,
+      pattern: { minutes: 90, marking: { positive: 1, negative: 0.33 }, sections: own },
+      papers: [paper(1, { code: 'WBS-MP-1', title: t('WBSETCL Office Executive · Model Paper 1', 'মডেল ১'), category: 'WBSETCL', sections: own })],
+    };
+    const listModelPapers = vi.fn(async ({ exam }) => (exam === 'WBSETCL_OE' ? oe : { ...LIST, exams }));
+    const { user } = renderPage({ listModelPapers });
+    const picker = await screen.findByRole('radiogroup', { name: 'Choose your exam' });
+    expect(within(picker).getByRole('radio', { name: /Clerkship/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByRole('link', { name: /See the real papers/ })).toBeNull();
+    await user.click(within(picker).getByRole('radio', { name: /Office Executive/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'WBSETCL Office Executive model papers' })).toBeInTheDocument();
+    expect(screen.getByTestId('search').textContent).toBe('?exam=WBSETCL_OE');
+    expect(screen.getByText(/85 questions · 90 minutes .* −0.33/)).toBeInTheDocument();
+    expect(screen.getByText('minimum 4 marks')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /See the real papers/ })).toHaveAttribute('href', '/mocks');
+    await user.click(screen.getByRole('button', { name: /Start paper/ }));
+    expect(put).toHaveBeenCalledWith(expect.objectContaining({ meta: expect.objectContaining({ category: 'WBSETCL', topicPath: '/model-papers?exam=WBSETCL_OE' }) }));
+    put.mockRestore();
   });
 });

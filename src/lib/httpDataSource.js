@@ -189,8 +189,8 @@ export function createHttpDataSource() {
     getStuckSummary: () => request('/me/stuck/summary'),
     // Mock Papers (pasted papers, separate from the main question bank): the
     // server returns { success: true, data } and request() unwraps to data.
-    // Fixed full-length model papers in the official exam pattern (WBPSC Clerkship Part-I).
-    listModelPapers: () => request('/model-papers'),
+    // Fixed full-length model papers in the official exam pattern; without an exam, the first one.
+    listModelPapers: ({ exam } = {}) => request(`/model-papers${exam ? `?exam=${encodeURIComponent(exam)}` : ''}`),
     startModelPaper: (code, body) => request(`/model-papers/${encodeURIComponent(code)}/start`, { method: 'POST', body }),
     listMockPapers: () => request('/mock-papers'),
     getMockPaper: (paperId) => request(`/mock-papers/${encodeURIComponent(paperId)}`),

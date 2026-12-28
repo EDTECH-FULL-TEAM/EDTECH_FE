@@ -12517,6 +12517,150 @@ export const catalogFixture = [
             ]
           }
         ]
+      },
+      {
+        "code": "bengali",
+        "name": {
+          "en": "Bengali Language",
+          "bn": "বাংলা ভাষা"
+        },
+        "topics": [
+          {
+            "code": "bn_idioms",
+            "name": {
+              "en": "Idioms & Proverbs",
+              "bn": "বাগধারা ও প্রবাদ"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_passage",
+            "name": {
+              "en": "Reading Passage",
+              "bn": "পাঠ থেকে প্রশ্ন"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_spelling",
+            "name": {
+              "en": "Correct Spelling",
+              "bn": "শুদ্ধ বানান"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_synonyms",
+            "name": {
+              "en": "Synonyms (Bengali)",
+              "bn": "সমার্থক শব্দ"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_antonyms",
+            "name": {
+              "en": "Antonyms (Bengali)",
+              "bn": "বিপরীত শব্দ"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_sentence",
+            "name": {
+              "en": "Sentences",
+              "bn": "বাক্য গঠন ও শুদ্ধ বাক্য"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_word_sound",
+            "name": {
+              "en": "Words & Sounds",
+              "bn": "পদ, শব্দ ও ধ্বনি"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_sandhi_samas",
+            "name": {
+              "en": "Sandhi & Samas",
+              "bn": "সন্ধি ও সমাস"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_karak",
+            "name": {
+              "en": "Karak & Bibhakti",
+              "bn": "কারক ও বিভক্তি"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_literature",
+            "name": {
+              "en": "Bengali Literature",
+              "bn": "বাংলা সাহিত্য"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          }
+        ]
+      },
+      {
+        "code": "computer",
+        "name": {
+          "en": "MS Office & Computer",
+          "bn": "MS Office ও কম্পিউটার"
+        },
+        "topics": [
+          {
+            "code": "ms_word",
+            "name": {
+              "en": "Microsoft Word",
+              "bn": "মাইক্রোসফট ওয়ার্ড"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "ms_excel",
+            "name": {
+              "en": "Microsoft Excel",
+              "bn": "মাইক্রোসফট এক্সেল"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "ms_powerpoint",
+            "name": {
+              "en": "Microsoft PowerPoint",
+              "bn": "মাইক্রোসফট পাওয়ারপয়েন্ট"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "computer_basics",
+            "name": {
+              "en": "Computer Basics",
+              "bn": "কম্পিউটারের প্রাথমিক ধারণা"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          }
+        ]
       }
     ]
   },
@@ -14450,6 +14594,20 @@ export const markingFixture = {
       "sourceUrl": "https://www.wbsetcl.in/career/REC_2026_04_Empl._Notification_2026_11_23.pdf"
     },
     "gs": {
+      "positive": 1,
+      "negative": 0.33,
+      "basis": "OFFICIAL",
+      "examCode": "WBSETCL_OE",
+      "sourceUrl": "https://www.wbsetcl.in/career/REC_2026_04_Empl._Notification_2026_11_23.pdf"
+    },
+    "bengali": {
+      "positive": 1,
+      "negative": 0.33,
+      "basis": "OFFICIAL",
+      "examCode": "WBSETCL_OE",
+      "sourceUrl": "https://www.wbsetcl.in/career/REC_2026_04_Empl._Notification_2026_11_23.pdf"
+    },
+    "computer": {
       "positive": 1,
       "negative": 0.33,
       "basis": "OFFICIAL",

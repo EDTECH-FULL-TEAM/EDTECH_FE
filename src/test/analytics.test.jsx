@@ -109,6 +109,22 @@ describe('TestAnalyticsDashboard', () => {
     act(() => languageStore.set('en'));
   });
 
+  it('section scores say whether the exam\'s minimum marks were reached', async () => {
+    const source = createFixtureDataSource({ latencyMs: 0 });
+    const id = await takeFixtureMock(source);
+    const data = await source.getMockAnalytics(id);
+    const row = (subject, en, marks, minimum) => ({ subject, name: { en }, total: 10, correct: 0, incorrect: 0, unattempted: 10, marks, maxMarks: 10, ...(minimum && { minimum }) });
+    const oe = { ...source, getMockAnalytics: async () => ({ ...data, sectionBreakdown: [row('bengali', 'Bengali', 4, 4), row('english', 'English', 2), row('computer', 'MS Office', 7.67, 8)] }) };
+    render(
+      <DataSourceProvider source={oe}>
+        <MemoryRouter><TestAnalyticsDashboard sessionId={id} source={oe} meta={{ examName: { en: 'WBSETCL' } }} /></MemoryRouter>
+      </DataSourceProvider>,
+    );
+    expect(await screen.findByText('✓ Minimum 4 reached')).toBeInTheDocument();
+    expect(screen.getByText('✗ Below the minimum of 8')).toBeInTheDocument();
+    expect(screen.getAllByText(/Minimum \d reached|Below the minimum/)).toHaveLength(2);
+  });
+
   it('summary, honest percentile/cut-off states, charts, filters, bilingual review, and both retention links', async () => {
     const source = createFixtureDataSource({ latencyMs: 0 });
     const id = await takeFixtureMock(source);

@@ -58,6 +58,8 @@ export const REVIEW = Object.freeze({
     quant: t('Maths', 'গণিত'),
     english: t('English', 'ইংরেজি'),
     reasoning: t('Reasoning', 'যুক্তি'),
+    bengali: t('Bengali', 'বাংলা'),
+    computer: t('MS Office', 'MS Office'),
   },
   fixedShare: (pct) => t(`${pct}% fixed`, `${pct}% ঠিক হয়েছে`),
   progressLabel: t('Mistakes fixed so far', 'এখন পর্যন্ত ঠিক হওয়া ভুল'),

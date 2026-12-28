@@ -23,4 +23,12 @@ describe('MathMarkdown breaks', () => {
     expect(container.querySelector('.katex')).not.toBeNull();
     expect(container.querySelectorAll('br')).toHaveLength(1);
   });
+
+  it('shows text the server escaped (Excel references, #####, a web address) exactly as typed', () => {
+    const typed = 'In =$B$5*2 the cell shows ##### at https://www.example.com';
+    const sent = 'In =\\$B\\$5\\*2 the cell shows \\#\\#\\#\\#\\# at https:\u2060//www\u2060.example.com';
+    const { container } = render(<MathMarkdown source={sent} />);
+    expect(container.textContent.replaceAll('\u2060', '').trim()).toBe(typed);
+    expect(container.querySelector('.katex, em, a, h1')).toBeNull();
+  });
 });

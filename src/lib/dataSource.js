@@ -303,7 +303,7 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     WBPSC_MISC: { support: 'partial', pyqCount: 97 },
     WBP_CONSTABLE: { support: 'partial', pyqCount: 100 },
     KP_CONSTABLE: { support: 'partial', pyqCount: 99 },
-    WBSETCL_OE: { support: 'partial', pyqCount: 126 },
+    WBSETCL_OE: { support: 'partial', pyqCount: 178 },
   };
   const fixtureTargetOptions = () =>
     catalogFixture.flatMap((c) =>
