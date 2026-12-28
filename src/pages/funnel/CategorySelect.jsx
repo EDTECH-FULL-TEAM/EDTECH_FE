@@ -17,6 +17,8 @@ export const CATEGORY_ACCENTS = {
   WBPSC: { bar: 'bg-amber-500', chip: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300', ring: 'hover:ring-amber-300 dark:hover:ring-amber-500/50' },
   WB_POST: { bar: 'bg-rose-500', chip: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300', ring: 'hover:ring-rose-300 dark:hover:ring-rose-500/50' },
   WB_POLICE: { bar: 'bg-sky-600', chip: 'bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300', ring: 'hover:ring-sky-300 dark:hover:ring-sky-500/50' },
+  WBSETCL: { bar: 'bg-yellow-500', chip: 'bg-yellow-50 text-yellow-900 dark:bg-yellow-500/10 dark:text-yellow-200', ring: 'hover:ring-yellow-300 dark:hover:ring-yellow-500/50' },
+  ASRB: { bar: 'bg-lime-600', chip: 'bg-lime-50 text-lime-900 dark:bg-lime-500/10 dark:text-lime-200', ring: 'hover:ring-lime-300 dark:hover:ring-lime-500/50' },
 };
 const accentFor = (code) => CATEGORY_ACCENTS[code] ?? CATEGORY_ACCENTS.SSC;
 
@@ -39,7 +41,7 @@ function ContinueCard() {
   );
 }
 
-/** Step 1: SSC · Banking · WBPSC · WB Post Office. Selecting one opens /exams/:category. */
+/** Step 1: one card per exam category. Selecting one opens /exams/:category. */
 export default function CategorySelect() {
   const source = useDataSource();
   const { lang } = useLanguagePreference();

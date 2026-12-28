@@ -118,6 +118,8 @@ function PatternTable({ stage, category, bankCounts }) {
 
 function ExamDetail({ exam, category, website, bankCounts }) {
   const stage = exam.stages[0];
+  // ASRB: Prelims only qualifies and Mains decides the merit list, so both patterns are shown.
+  const laterStages = category === 'ASRB' ? exam.stages.slice(1) : [];
   return (
     <div className="space-y-5">
       {exam.fullName && <Localized value={exam.fullName} as="p" className="text-sm font-medium text-slate-700 dark:text-slate-200" />}
@@ -144,6 +146,22 @@ function ExamDetail({ exam, category, website, bankCounts }) {
             {stage.note && <Localized value={stage.note} as="p" className="mt-2 text-xs text-slate-600 dark:text-slate-300" />}
             {stage.languagesNote && <Localized value={stage.languagesNote} as="p" className="mt-1 text-xs text-slate-600 dark:text-slate-300" />}
           </section>
+
+          {laterStages.map((st) => (
+            <section key={st.tier}>
+              <h3 className="mb-1 text-sm font-semibold text-slate-900 dark:text-white">
+                <Localized value={EXAM_INFO.pattern} /> · <Localized value={st.name} />
+                {st.durationMin && (
+                  <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+                    (<Localized value={minutesShort(st.durationMin)} />)
+                  </span>
+                )}
+              </h3>
+              <PatternTable stage={st} category={category} bankCounts={bankCounts} />
+              {st.note && <Localized value={st.note} as="p" className="mt-2 text-xs text-slate-600 dark:text-slate-300" />}
+              {st.languagesNote && <Localized value={st.languagesNote} as="p" className="mt-1 text-xs text-slate-600 dark:text-slate-300" />}
+            </section>
+          ))}
         </>
       ) : exam.selectionNote ? (
         <Localized value={exam.selectionNote} as="p" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100" />

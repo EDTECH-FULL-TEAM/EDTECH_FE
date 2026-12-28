@@ -41,13 +41,13 @@ beforeEach(() => {
 });
 
 describe('selection funnel', () => {
-  it('/exams lists the five categories with their exams; / is the home page', async () => {
+  it('/exams lists every category with their exams; / is the home page', async () => {
     renderAt('/exams');
     await screen.findByRole('link', { name: /^SSC/ });
     expect(path()).toBe('/exams');
 
     const cards = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.match(/^\/exams\/[a-z-]+$/));
-    expect(cards.map((a) => a.getAttribute('href'))).toEqual(['/exams/ssc', '/exams/bank', '/exams/wbpsc', '/exams/wb-post', '/exams/wb-police']);
+    expect(cards.map((a) => a.getAttribute('href'))).toEqual(['/exams/ssc', '/exams/bank', '/exams/wbpsc', '/exams/wb-post', '/exams/wb-police', '/exams/wbsetcl', '/exams/asrb']);
     const ssc = cards[0];
     for (const exam of ['CGL', 'CHSL', 'MTS']) expect(within(ssc).getByText(exam)).toBeInTheDocument();
     expect(within(cards[1]).getByText('IBPS PO')).toBeInTheDocument();
@@ -55,6 +55,8 @@ describe('selection funnel', () => {
     expect(within(cards[3]).getByText('GDS')).toBeInTheDocument();
     expect(within(cards[4]).getByText('WBP Constable')).toBeInTheDocument();
     expect(within(cards[4]).getByText('Kolkata Police Constable')).toBeInTheDocument();
+    expect(within(cards[5]).getByText('Office Executive')).toBeInTheDocument();
+    expect(within(cards[6]).getByText('T-3 / T-4 (Information Technology)')).toBeInTheDocument();
   });
 
   it('walks category -> subject -> topic -> study page, with dynamic breadcrumbs that navigate back', async () => {

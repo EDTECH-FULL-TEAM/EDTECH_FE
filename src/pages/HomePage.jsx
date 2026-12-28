@@ -21,6 +21,8 @@ const EXAMS = [
   { code: 'WBPSC', name: t('WBPSC', 'WBPSC'), sub: t('WBCS · Clerkship · Misc', 'WBCS · ক্লার্কশিপ · মিসেলেনিয়াস'), bar: 'from-amber-500 to-orange-500' },
   { code: 'WB_POST', name: t('WB Post Office', 'WB পোস্ট অফিস'), sub: t('India Post, West Bengal Circle', 'ইন্ডিয়া পোস্ট, পশ্চিমবঙ্গ সার্কেল'), bar: 'from-rose-500 to-pink-500' },
   { code: 'WB_POLICE', name: t('WB Police', 'পশ্চিমবঙ্গ পুলিশ'), sub: t('WBP Constable · Kolkata Police Constable', 'WBP কনস্টেবল · কলকাতা পুলিশ কনস্টেবল'), bar: 'from-sky-500 to-blue-600' },
+  { code: 'WBSETCL', name: t('WBSETCL', 'WBSETCL'), sub: t('Office Executive', 'অফিস এক্সিকিউটিভ'), bar: 'from-yellow-400 to-amber-500' },
+  { code: 'ASRB', name: t('ASRB', 'ASRB'), sub: t('T-3 / T-4, Information Technology', 'T-3 / T-4, তথ্যপ্রযুক্তি'), bar: 'from-lime-500 to-green-600' },
 ];
 
 const SUBJECTS = [
