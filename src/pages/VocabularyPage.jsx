@@ -102,7 +102,11 @@ export default function VocabularyPage() {
   const user = auth?.user;
   const location = useLocation();
   // ?tab=review opens the due & missed review directly (the Revision page links here, F13).
-  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('tab') === 'review' ? 'review' : 'browse'));
+  // ?tab=today opens today's words (the English home and the study plan link here).
+  const [tab, setTab] = useState(() => {
+    const asked = new URLSearchParams(location.search).get('tab');
+    return ['today', 'review'].includes(asked) ? asked : 'browse';
+  });
   const [words, setWords] = useState([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -293,7 +297,7 @@ export default function VocabularyPage() {
 
       {error && <p role="alert" className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
 
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
+      {tab !== 'today' && <div className="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
         <section className={`${panel} bg-gradient-to-br from-amber-50 to-white dark:from-amber-950/30 dark:to-slate-900`} aria-labelledby="word-of-day-title">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -328,13 +332,25 @@ export default function VocabularyPage() {
             </>
           ) : <p className="mt-3 text-sm text-slate-600 dark:text-slate-300"><Link className="font-bold text-indigo-700 underline dark:text-indigo-300" to={loginHref}>Sign in</Link> to save your daily goal and learning progress.</p>}
         </section>
-      </div>
+      </div>}
 
       <nav aria-label="Vocabulary activities" className="my-6 flex gap-2 overflow-x-auto pb-1">
-        {[['browse', 'Browse words'], ['flashcards', 'Flashcards'], ['practice', 'Practice'], ['review', 'Due & missed review']].map(([id, label]) => (
-          <button key={id} type="button" className={tab === id ? primary : secondary} onClick={() => setTab(id)}>{label}</button>
+        {[['today', '🌱 আজকের শব্দ'], ['browse', 'Browse words'], ['flashcards', 'Flashcards'], ['practice', 'Practice'], ['review', 'Due & missed review']].map(([id, label]) => (
+          <button key={id} type="button" className={`${tab === id ? primary : secondary} shrink-0 whitespace-nowrap`} onClick={() => setTab(id)}>{label}</button>
         ))}
       </nav>
+
+      {tab === 'today' && (
+        <section className={`${panel} mx-auto max-w-3xl`}>
+          <h2 className="text-xl font-extrabold" lang="bn">আজকের শব্দ</h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300" lang="bn">
+            রোজ কয়েকটা নতুন শব্দ, এক কথায় প্রকাশ আর idiom, সঙ্গে পুরনো শব্দের রিভিশন। যা মনে থাকবে তা অনেক দিন পরে আসবে, যা ভুল হবে তা কালই আসবে।
+          </p>
+          {signedIn && summary && <p className="mt-2 text-sm font-bold text-indigo-700 dark:text-indigo-300" lang="bn">আজ নতুন শিখেছ: {summary.learnedToday} / {summary.dailyTarget}</p>}
+          {!signedIn ? <p className="mt-4 text-sm" lang="bn">নিজের শব্দ জমিয়ে রাখতে <Link className="font-bold text-indigo-700 underline dark:text-indigo-300" to={loginHref}>লগ ইন করো</Link>।</p>
+            : <ReviewQuiz source={source} type="today" onAnswered={() => refreshProgress().catch(() => {})} />}
+        </section>
+      )}
 
       {tab === 'browse' && (
         <>

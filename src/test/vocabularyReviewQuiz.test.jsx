@@ -107,3 +107,48 @@ describe('learn the neighbours', () => {
     expect(within(opts).getByText('— নতি স্বীকার করা')).toBeInTheDocument();
   });
 });
+
+describe("today's words", () => {
+  const card = (id, word, bn) => ({ id, word, meaningBn: bn, definitionEn: `About ${word}.`, exampleEn: `Here is ${word}.`, exampleBn: 'উদাহরণ।', synonyms: [], antonyms: [] });
+  const typedQuestion = { questionId: 'q9', index: 0, mode: 'typed', prompt: 'Write the word that means: “A person who collects postage stamps.”', hint: 'p _ _ (11 letters)', options: [] };
+  const typedSource = (typed) => ({
+    createVocabularyReviewQuiz: async () => ({ sessionToken: 't'.repeat(43), type: 'today', newWords: [], questions: [typedQuestion] }),
+    answerVocabularyPractice: vi.fn(async () => ({ questionId: 'q9', isCorrect: typed.isCorrect, correctOptionId: null, typed, review: { intervalDays: 7 }, explanation: explanation('ডাকটিকিট সংগ্রাহক', 'A person who collects stamps.') })),
+  });
+
+  it('shows the new words as cards first, then asks', async () => {
+    const user = userEvent.setup();
+    const source = stub();
+    const quiz = await source.createVocabularyReviewQuiz();
+    source.createVocabularyReviewQuiz = vi.fn(async () => ({ ...quiz, type: 'today', newWords: [card('1', 'Hangar', 'বিমান রাখার ঘর'), card('2', 'Kennel', 'কুকুরের ঘর')] }));
+    render(<ReviewQuiz source={source} type="today" />);
+    expect(await screen.findByText('Hangar')).toBeInTheDocument();
+    expect(source.createVocabularyReviewQuiz).toHaveBeenCalledWith('today', 10);
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /পরের শব্দ/ }));
+    expect(screen.getByText('Kennel')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /এবার প্রশ্ন/ }));
+    expect(screen.getByRole('radiogroup')).toBeInTheDocument();
+  });
+
+  it('a written answer: a spelling slip is said kindly, another right word is right', async () => {
+    const user = userEvent.setup();
+    const source = typedSource({ given: 'philatalist', answer: 'Philatelist', isCorrect: false, spelling: true });
+    const { unmount } = render(<ReviewQuiz source={source} type="today" />);
+    expect(await screen.findByText('p _ _ (11 letters)')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox'), 'philatalist{Enter}');
+    expect(source.answerVocabularyPractice).toHaveBeenCalledWith(expect.any(String), { questionId: 'q9', text: 'philatalist' });
+    expect(await screen.findByText(/শুধু বানানে ভুল/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'See result' })).toBeInTheDocument();
+    unmount();
+
+    render(<ReviewQuiz source={typedSource({ given: 'stamp collector', answer: 'Philatelist', isCorrect: true, otherWord: true })} type="today" />);
+    await user.type(await screen.findByRole('textbox'), 'stamp collector{Enter}');
+    expect(await screen.findByText(/তোমার শব্দটাও ঠিক/)).toBeInTheDocument();
+  });
+
+  it('says the day is done when nothing is left', async () => {
+    render(<ReviewQuiz source={{ createVocabularyReviewQuiz: async () => ({ sessionToken: null, type: 'today', newWords: [], questions: [] }) }} type="today" />);
+    expect(await screen.findByText(/আজকের শব্দ শেষ/)).toBeInTheDocument();
+  });
+});

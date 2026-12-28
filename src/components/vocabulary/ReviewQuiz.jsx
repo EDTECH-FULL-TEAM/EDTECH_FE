@@ -5,6 +5,8 @@ import Pronunciation, { ListenButton, promptWord } from './Pronunciation';
 const MODE = {
   meaning: { label: 'Bengali meaning · বাংলা অর্থ', icon: 'অ', tone: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200' },
   synonym: { label: 'Synonym · সমার্থক', icon: '≈', tone: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' },
+  recall: { label: 'Which word? · কোন শব্দ?', icon: '?', tone: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200' },
+  typed: { label: 'Write it · নিজে লেখো', icon: '✎', tone: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200' },
   antonym: { label: 'Antonym · বিপরীত', icon: '⇄', tone: 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200' },
 };
 const KEYS = { 1: 0, 2: 1, 3: 2, 4: 3, a: 0, b: 1, c: 2, d: 3 };
@@ -100,11 +102,68 @@ export function WordExplanation({ e, correctOptionId = null, selectedOptionId = 
   );
 }
 
+/** Today's new words, one card at a time, before they are asked. */
+function NewWordCards({ words, onDone }) {
+  const [at, setAt] = useState(0);
+  const word = words[at];
+  return (
+    <div className="mt-5 rounded-2xl bg-amber-50 p-5 dark:bg-amber-500/10" data-testid="new-word-card">
+      <p className="text-sm font-bold text-amber-900 dark:text-amber-200" lang="bn">🌱 নতুন শব্দ {at + 1} / {words.length} · আগে পড়ে নাও, তারপর প্রশ্ন</p>
+      <WordExplanation key={word.id} e={word} />
+      <div className="mt-4 flex justify-between gap-2">
+        <button type="button" lang="bn" disabled={at === 0} className={`${btn} text-slate-700 ring-1 ring-slate-300 dark:text-slate-200 dark:ring-slate-600`} onClick={() => setAt(at - 1)}>← আগেরটা</button>
+        <button type="button" lang="bn" className={`${btn} bg-indigo-600 text-white hover:bg-indigo-500`} onClick={() => (at + 1 < words.length ? setAt(at + 1) : onDone())}>
+          {at + 1 < words.length ? 'পরের শব্দ →' : 'এবার প্রশ্ন →'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A word remembered before is written, not chosen. */
+function TypedAnswer({ hint, answer, busy, onSubmit }) {
+  const [text, setText] = useState('');
+  return (
+    <form className="mt-4" onSubmit={(e) => { e.preventDefault(); if (text.trim() && !answer) onSubmit(text.trim()); }}>
+      <p className="mb-2 font-mono text-lg tracking-wide text-slate-700 dark:text-slate-200">{hint}</p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          type="text"
+          aria-label="শব্দটা লেখো"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={Boolean(answer) || busy}
+          maxLength={100}
+          autoCapitalize="none"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+        />
+        {!answer && <button type="submit" lang="bn" disabled={busy || !text.trim()} className={`${btn} shrink-0 bg-indigo-600 text-white hover:bg-indigo-500`}>মিলিয়ে দেখো</button>}
+      </div>
+    </form>
+  );
+}
+
+/** One line on a typed answer: another right word, a spelling slip, or the word itself. */
+function TypedVerdict({ typed }) {
+  if (typed.isCorrect && !typed.otherWord) return null;
+  return (
+    <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-100" lang="bn">
+      {typed.otherWord ? <>তোমার শব্দটাও ঠিক। আমরা এটা ভেবেছিলাম: <strong lang="en">{typed.answer}</strong></>
+        : typed.spelling ? <>শব্দটা তোমার মনে আছে, শুধু বানানে ভুল। তুমি লিখেছ <strong lang="en">{typed.given}</strong>, ঠিক বানান <strong lang="en">{typed.answer}</strong></>
+          : <>ঠিক শব্দ: <strong lang="en">{typed.answer}</strong></>}
+    </p>
+  );
+}
+
 /**
  * Spaced revision as a real check: each due (or missed) word is a 4-option question — its Bengali
  * meaning, a synonym or an antonym. One tap answers; right or wrong, the meaning, example and
  * synonyms / antonyms are shown. The server checks the answer and moves the schedule: right =
  * remembered (longer interval), wrong = back in revision tomorrow.
+ * type 'today' starts with cards for the day's new words, then asks them together with the due ones.
  */
 export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed }) {
   const [quiz, setQuiz] = useState(null);
@@ -115,6 +174,7 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
   const [error, setError] = useState('');
   const [results, setResults] = useState([]);
   const [attempt, setAttempt] = useState(0);
+  const [reading, setReading] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -125,7 +185,11 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
     setResults([]);
     setError('');
     source.createVocabularyReviewQuiz(type, 10).then(
-      (q) => live && setQuiz(q),
+      (q) => {
+        if (!live) return;
+        setQuiz(q);
+        setReading(Boolean(q.newWords?.length));
+      },
       (e) => live && setError(e?.message || 'Could not load the review'),
     );
     return () => {
@@ -136,15 +200,15 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
   const question = quiz?.questions?.[index];
 
   const choose = useCallback(
-    async (optionId) => {
+    async (optionId, text) => {
       if (!question || answer || busy) return;
-      setPicked(optionId);
+      setPicked(optionId ?? '');
       setBusy(true);
       setError('');
       try {
-        const result = await source.answerVocabularyPractice(quiz.sessionToken, { questionId: question.questionId, selectedOptionId: optionId });
+        const result = await source.answerVocabularyPractice(quiz.sessionToken, { questionId: question.questionId, ...(text ? { text } : { selectedOptionId: optionId }) });
         setAnswer(result);
-        setResults((r) => [...r, { prompt: question.prompt, correct: result.isCorrect, answerText: question.options.find((o) => o.optionId === result.correctOptionId)?.text }]);
+        setResults((r) => [...r, { prompt: question.prompt, correct: result.isCorrect, answerText: result.typed?.answer ?? question.options.find((o) => o.optionId === result.correctOptionId)?.text }]);
         onAnswered?.();
       } catch (e) {
         setError(e?.message || 'Could not check the answer');
@@ -166,6 +230,7 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
   useEffect(() => {
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (reading) return;
       const t = e.target;
       if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       const k = e.key.toLowerCase();
@@ -174,17 +239,19 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [answer, question, choose]);
+  }, [answer, question, choose, reading]);
 
   if (error && !quiz) return <p role="alert" className="mt-5 text-sm font-medium text-rose-700">{error}</p>;
   if (!quiz) return <div aria-busy="true" className="mt-5 h-48 animate-pulse rounded-2xl bg-slate-100 motion-reduce:animate-none dark:bg-slate-800" />;
   if (!quiz.questions.length) {
     return (
       <p className="mt-5 rounded-2xl bg-emerald-50 p-5 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
-        {type === 'due' ? 'No words are due right now. 🎉' : 'No missed words to revise.'}
+        {type === 'today' ? <span lang="bn">আজকের শব্দ শেষ। 🎉 কাল আবার নতুন শব্দ আর পুরনো শব্দের রিভিশন আসবে।</span> : type === 'due' ? 'No words are due right now. 🎉' : 'No missed words to revise.'}
       </p>
     );
   }
+
+  if (reading) return <NewWordCards words={quiz.newWords} onDone={() => setReading(false)} />;
 
   if (!question) {
     const right = results.filter((r) => r.correct).length;
@@ -205,8 +272,8 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
           </ul>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className={`${btn} bg-indigo-600 text-white hover:bg-indigo-500`} onClick={() => setAttempt((n) => n + 1)}>Review again</button>
-          {missed.length > 0 && type !== 'missed' && onSwitchToMissed && (
+          <button type="button" className={`${btn} bg-indigo-600 text-white hover:bg-indigo-500`} onClick={() => setAttempt((n) => n + 1)}>{type === 'today' ? <span lang="bn">আরও শব্দ →</span> : 'Review again'}</button>
+          {missed.length > 0 && type === 'due' && onSwitchToMissed && (
             <button type="button" className={`${btn} text-slate-700 ring-1 ring-slate-300 hover:bg-white dark:text-slate-200 dark:ring-slate-600`} onClick={onSwitchToMissed}>Practise missed words</button>
           )}
         </div>
@@ -230,6 +297,9 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
         <p className="flex-1 text-xl font-extrabold leading-snug text-slate-900 dark:text-white">{question.prompt}</p>
         <ListenButton word={promptWord(question)} />
       </div>
+      {question.mode === 'typed' ? (
+        <TypedAnswer key={question.questionId} hint={question.hint} answer={answer} busy={busy} onSubmit={(text) => choose(null, text)} />
+      ) : (
       <div role="radiogroup" aria-label="Answer options" className="mt-4 grid gap-2 sm:grid-cols-2">
         {question.options.map((o, i) => {
           const isRight = answer?.correctOptionId === o.optionId;
@@ -259,6 +329,7 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
           );
         })}
       </div>
+      )}
       {error && <p role="alert" className="mt-3 text-sm font-medium text-rose-700">{error}</p>}
 
       {answer && (
@@ -268,6 +339,7 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
               ? `✅ Correct! You remembered it.${answer.review ? ` Next review ${days(answer.review.intervalDays)}.` : ''}`
               : `❌ Not quite. Added to revision — this word comes back ${answer.review ? days(answer.review.intervalDays) : 'tomorrow'}.`}
           </p>
+          {answer.typed && <TypedVerdict typed={answer.typed} />}
           {answer.explanation && <WordExplanation e={answer.explanation} correctOptionId={answer.correctOptionId} selectedOptionId={answer.selectedOptionId} />}
           <div className="mt-4 flex justify-end">
             <button type="button" autoFocus className={`${btn} bg-indigo-600 text-white hover:bg-indigo-500`} onClick={next}>

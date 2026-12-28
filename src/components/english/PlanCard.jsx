@@ -25,7 +25,7 @@ function open(block) {
   switch (block.id) {
     case 'recall': return englishPaths.revision({ concepts: block.concepts.map((c) => c.id), mode: 'practice' });
     case 'lesson': return englishPaths.part(block.lesson.partId);
-    case 'vocabulary': return '/vocabulary';
+    case 'vocabulary': return '/vocabulary?tab=today';
     case 'sentence': return block.paragraph ? englishPaths.paragraph(block.paragraph.id) : englishPaths.revision({ concepts: block.concepts.map((c) => c.id), mode: 'practice' });
     case 'writing': return englishPaths.writingTask(block.task.id);
     default: return englishPaths.spokenLesson(block.spoken.id);

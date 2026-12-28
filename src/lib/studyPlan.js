@@ -49,7 +49,7 @@ export function taskLink(task) {
     case 'gk_revise':
       return '/learn/gk/revision';
     case 'vocabulary':
-      return '/vocabulary';
+      return '/vocabulary?tab=today';
     case 'days_year':
       return '/learn/gk/important-days';
     default:

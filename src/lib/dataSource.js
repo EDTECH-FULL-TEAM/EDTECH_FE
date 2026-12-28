@@ -609,9 +609,11 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     },
     createVocabularyReviewQuiz: (type = 'due', count = 10) => {
       const progress = readVocabularyProgress();
+      const isNew = (word) => !progress[word.id]?.learned;
+      const fresh = type === 'today' ? vocabularyFixture.filter(isNew).slice(0, 5) : [];
       const due = vocabularyFixture
         .map((word, index) => ({ word, index }))
-        .filter(({ word }) => (type === 'due'
+        .filter(({ word }) => fresh.includes(word) || (type !== 'missed'
           ? progress[word.id]?.learned && progress[word.id]?.nextReviewAt && new Date(progress[word.id].nextReviewAt) <= new Date()
           : progress[word.id]?.missCount > 0))
         .slice(0, count);
@@ -630,11 +632,12 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
           options,
         };
       }).filter((question) => question.options.length === 4);
-      if (!questions.length) return wait({ sessionToken: null, type, questions: [] });
+      const extra = type === 'today' ? { newWords: fresh.map(withVocabularyProgress) } : {};
+      if (!questions.length) return wait({ sessionToken: null, type, ...extra, questions: [] });
       const sessionToken = `fixture_${Math.random().toString(36).slice(2).padEnd(40, '0')}`;
       vocabularySessions.set(sessionToken, questions);
       vocabularyReviewTokens.add(sessionToken);
-      return wait({ sessionToken, type, questions });
+      return wait({ sessionToken, type, ...extra, questions });
     },
     createVocabularyPracticeSession: ({ mode, count = 10 }) => {
       const questions = vocabularyFixture.slice(0, count).map((word, index) => {
