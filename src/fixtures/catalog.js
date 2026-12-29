@@ -14516,6 +14516,51 @@ export const catalogFixture = [
             "subtopics": []
           }
         ]
+      },
+      {
+        "code": "it",
+        "name": {
+          "en": "Information Technology",
+          "bn": "তথ্যপ্রযুক্তি (IT)"
+        },
+        "topics": [
+          {
+            "code": "it_programming",
+            "name": {
+              "en": "Data Structures & Programming",
+              "bn": "ডেটা স্ট্রাকচার ও প্রোগ্রামিং"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "it_dbms",
+            "name": {
+              "en": "Database Management Systems",
+              "bn": "ডেটাবেস ম্যানেজমেন্ট সিস্টেম (DBMS)"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "it_networks",
+            "name": {
+              "en": "Computer Networks",
+              "bn": "কম্পিউটার নেটওয়ার্ক"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "it_os",
+            "name": {
+              "en": "Operating Systems",
+              "bn": "অপারেটিং সিস্টেম"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          }
+        ]
       }
     ]
   }
@@ -14742,6 +14787,13 @@ export const markingFixture = {
     "agriculture": {
       "positive": 1,
       "negative": 0.25,
+      "basis": "OFFICIAL",
+      "examCode": "ASRB_T3_T4_IT",
+      "sourceUrl": "https://asrb.gov.in/UserDocs/__/__3b2453ea-e7b2-4e40-85ed-406a5459a35b_NotificationofCentralizedExamination2026forthepostsofT3T4inICAR.pdf"
+    },
+    "it": {
+      "positive": 3,
+      "negative": 1,
       "basis": "OFFICIAL",
       "examCode": "ASRB_T3_T4_IT",
       "sourceUrl": "https://asrb.gov.in/UserDocs/__/__3b2453ea-e7b2-4e40-85ed-406a5459a35b_NotificationofCentralizedExamination2026forthepostsofT3T4inICAR.pdf"

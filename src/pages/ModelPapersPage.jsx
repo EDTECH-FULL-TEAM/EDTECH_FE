@@ -14,7 +14,7 @@ import PageShell from '../components/navigation/PageShell';
 import { Localized } from '../components/topic-hub/Localized';
 import { CardGridSkeleton, LoadError } from './funnel/FunnelLayout';
 
-const SECTION_TONE = { english: 'bg-sky-500', gs: 'bg-emerald-500', quant: 'bg-amber-500', bengali: 'bg-rose-500', reasoning: 'bg-violet-500', computer: 'bg-cyan-500', agriculture: 'bg-lime-600' };
+const SECTION_TONE = { english: 'bg-sky-500', gs: 'bg-emerald-500', quant: 'bg-amber-500', bengali: 'bg-rose-500', reasoning: 'bg-violet-500', computer: 'bg-cyan-500', agriculture: 'bg-lime-600', it: 'bg-indigo-500' };
 const FIRST_EXAM = 'WBPSC_CLERKSHIP';
 const pick = (v, l) => v?.[l] || v?.en || '';
 const LEVEL_TONE = {

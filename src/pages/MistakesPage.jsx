@@ -15,8 +15,8 @@ import { dayLabel } from './RevisePage';
 
 const card = 'rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800';
 const keyOf = (g) => `${g.subject}.${g.topic}`;
-const SUBJECT_ORDER = ['gs', 'quant', 'english', 'reasoning', 'bengali', 'computer', 'agriculture'];
-const SUBJECT_ICON = { all: '📚', gs: '🌏', quant: '🔢', english: '🔤', reasoning: '🧩', bengali: '✍️', computer: '💻', agriculture: '🌾' };
+const SUBJECT_ORDER = ['gs', 'quant', 'english', 'reasoning', 'bengali', 'computer', 'agriculture', 'it'];
+const SUBJECT_ICON = { all: '📚', gs: '🌏', quant: '🔢', english: '🔤', reasoning: '🧩', bengali: '✍️', computer: '💻', agriculture: '🌾', it: '🖥️' };
 const CHIPS_COLLAPSED = 8;
 
 /** Your answer and the right one, side by side: what a student scans for first. */
