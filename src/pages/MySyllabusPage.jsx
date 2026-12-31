@@ -6,6 +6,7 @@ import { TARGET_EXAM, SYLLABUS_MAP } from '../lib/targetExamCopy';
 import { DIAG } from '../lib/diagnosticCopy';
 import { chapterLink } from '../lib/studyPlan';
 import { subjectSlugFromCode } from '../lib/routes';
+import { RM, hasRoadmap, roadmapPath } from '../lib/roadmapCopy';
 import { loginPath } from '../components/auth/AccountButton';
 import { Localized } from '../components/topic-hub/Localized';
 import PageShell from '../components/navigation/PageShell';
@@ -111,6 +112,13 @@ export default function MySyllabusPage() {
               <span className="block text-lg font-bold">
                 <Localized value={TARGET_EXAM.openPlan} /> →
               </span>
+            </Link>
+          )}
+
+          {hasRoadmap(d.exam.code) && (
+            <Link to={roadmapPath(d.exam.code)} className="block rounded-2xl bg-indigo-600 p-4 text-white shadow-sm hover:bg-indigo-500 sm:p-5">
+              <span className="block text-lg font-bold"><Localized value={RM.open} /> →</span>
+              <span className="mt-0.5 block text-sm text-indigo-50"><Localized value={RM.sub} /></span>
             </Link>
           )}
 

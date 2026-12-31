@@ -17,8 +17,8 @@ export const MP = Object.freeze({
     'সরকারি ধাঁচে প্রিলিমসের পঁচিশটি পূর্ণ অনুশীলন প্রশ্নপত্র, তিনটি স্তরে: সহজ দিয়ে শুরু করো, তারপর পরীক্ষার মান, শেষে কঠিন। এগুলো আমাদের নিজেদের অনুশীলনের প্রশ্ন, আগের বছরের প্রশ্ন নয়; এই পরীক্ষার কোনো সরকারি পুরোনো প্রশ্নপত্র পাওয়া যায়নি। কোন অধ্যায় থেকে কত নম্বর, সিলেবাসে তা বলা নেই, তাই প্রতি বিভাগের ভেতরের ভাগ আমাদের ঠিক করা।',
   ),
   ASRB_T3_T4_IT_MAINS: t(
-    'Ten full Mains practice papers for the Information Technology group, at three levels: 300 marks each, and only the Mains marks decide the merit list. These are our own practice questions, not past ones; no official earlier paper was found. The syllabus gives no marks per unit, so we take 10 questions from each of its 10 units.',
-    'তথ্যপ্রযুক্তি বিভাগের মেইনসের দশটি পূর্ণ অনুশীলন প্রশ্নপত্র, তিনটি স্তরে: প্রতিটি ৩০০ নম্বরের, আর মেধা তালিকা হয় শুধু মেইনসের নম্বরে। এগুলো আমাদের নিজেদের অনুশীলনের প্রশ্ন, আগের বছরের প্রশ্ন নয়; এই পরীক্ষার কোনো সরকারি পুরোনো প্রশ্নপত্র পাওয়া যায়নি। কোন ইউনিট থেকে কত নম্বর, সিলেবাসে তা বলা নেই, তাই ১০টি ইউনিটের প্রতিটি থেকে ১০টি করে প্রশ্ন নেওয়া হয়েছে।',
+    'Twenty-five full Mains practice papers for the Information Technology group, at three levels: 300 marks each, and only the Mains marks decide the merit list. These are our own practice questions, not past ones; no official earlier paper was found. The syllabus gives no marks per unit, so we take 10 questions from each of its 10 units.',
+    'তথ্যপ্রযুক্তি বিভাগের মেইনসের পঁচিশটি পূর্ণ অনুশীলন প্রশ্নপত্র, তিনটি স্তরে: প্রতিটি ৩০০ নম্বরের, আর মেধা তালিকা হয় শুধু মেইনসের নম্বরে। এগুলো আমাদের নিজেদের অনুশীলনের প্রশ্ন, আগের বছরের প্রশ্ন নয়; এই পরীক্ষার কোনো সরকারি পুরোনো প্রশ্নপত্র পাওয়া যায়নি। কোন ইউনিট থেকে কত নম্বর, সিলেবাসে তা বলা নেই, তাই ১০টি ইউনিটের প্রতিটি থেকে ১০টি করে প্রশ্ন নেওয়া হয়েছে।',
   ) },
   // Exams whose real papers are on the site.
   hasRealPapers: ['WBSETCL_OE'],
@@ -49,5 +49,5 @@ export const MP = Object.freeze({
   sections: t('Section scores', 'বিভাগভিত্তিক নম্বর'),
   sectionLine: (c, w, s) => t(`${c} right · ${w} wrong · ${s} skipped`, `${bnNum(c)} সঠিক · ${bnNum(w)} ভুল · ${bnNum(s)} ছাড়া`),
   menu: t('Model papers', 'মডেল প্রশ্নপত্র'),
-  menuSub: t('75 full papers: Clerkship, WBSETCL, ASRB · easy to hard', '৭৫টি পূর্ণ প্রশ্নপত্র: ক্লার্কশিপ, WBSETCL, ASRB · সহজ থেকে কঠিন'),
+  menuSub: t('90 full papers: Clerkship, WBSETCL, ASRB · easy to hard', '৯০টি পূর্ণ প্রশ্নপত্র: ক্লার্কশিপ, WBSETCL, ASRB · সহজ থেকে কঠিন'),
 });

@@ -17,6 +17,7 @@ import { lastVisitedStore } from '../lib/lastVisited';
 import { lastChapter } from '../lib/learnProgress';
 import { MASTERY } from '../lib/motivationCopy';
 import { learnPaths, paths } from '../lib/routes';
+import { RM, hasRoadmap, roadmapPath } from '../lib/roadmapCopy';
 
 const t = (en, bn) => ({ en, bn });
 const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
@@ -222,6 +223,11 @@ export default function StudentHome({ user }) {
             <Link to="/my-syllabus" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
               <Localized value={TARGET_EXAM.viewSyllabus} /> →
             </Link>
+            {hasRoadmap(targetExam.code) && (
+              <Link to={roadmapPath(targetExam.code)} className="mt-3 ml-4 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
+                <Localized value={RM.open} /> →
+              </Link>
+            )}
           </section>
 
           <section className={card} aria-labelledby="readiness-title">

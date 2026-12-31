@@ -67,6 +67,7 @@ const PlanPage = lazyPage(() => import('./pages/PlanPage'));
 const TargetExamPicker = lazyPage(() => import('./pages/TargetExamPicker'));
 const MySyllabusPage = lazyPage(() => import('./pages/MySyllabusPage'));
 const SyllabusMapPage = lazyPage(() => import('./pages/SyllabusMapPage'));
+const RoadmapPage = lazyPage(() => import('./pages/RoadmapPage'));
 const DiagnosticPage = lazyPage(() => import('./pages/DiagnosticPage'));
 const IdoDashboardPage = lazyPage(() => import('./pages/IdoDashboardPage'));
 const IdoPlanPage = lazyPage(() => import('./pages/IdoPlanPage'));
@@ -192,6 +193,7 @@ export function AppRoutes() {
         <Route path="/choose-exam" element={<TargetExamPicker />} />
         <Route path="/my-syllabus" element={<MySyllabusPage />} />
         <Route path="/syllabus-map/:examCode" element={<SyllabusMapPage />} />
+        <Route path="/roadmap/:examCode" element={<RoadmapPage />} />
         <Route path="/starting-level" element={<DiagnosticPage />} />
         <Route path="/ido" element={<IdoDashboardPage />} />
         <Route path="/plan/ido" element={<IdoPlanPage />} />

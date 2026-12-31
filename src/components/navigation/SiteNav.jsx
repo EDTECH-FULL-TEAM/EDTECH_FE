@@ -45,7 +45,7 @@ export const ITEMS = [
     key: 'progress',
     label: NAV.progressGroup,
     icon: '📈',
-    match: ['/me', '/plan', '/ido', '/analysis', '/mastery', '/my-syllabus', '/starting-level'],
+    match: ['/me', '/plan', '/ido', '/analysis', '/mastery', '/my-syllabus', '/roadmap', '/starting-level'],
     children: [
       { key: 'myProgress', to: '/me', label: NAV.progress, sub: NAV.progressSub, icon: '📈' },
       { key: 'plan', to: '/plan', label: PLAN.nav, sub: NAV.planSub, icon: '🗓️' },

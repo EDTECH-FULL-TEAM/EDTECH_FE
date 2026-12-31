@@ -449,6 +449,7 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     getPriorities: learnOffline,
     getTargetExamOptions: () => wait(fixtureTargetOptions()),
     getSyllabusMap: learnOffline,
+    getRoadmap: learnOffline,
     // The diagnostic is built and marked on the server only.
     getMastery: learnOffline,
     getDiagnostic: () => wait({ exam: null, state: 'no_target', offer: false, preview: null, result: null }),

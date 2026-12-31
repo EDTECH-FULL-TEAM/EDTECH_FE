@@ -15,6 +15,7 @@ import PastPapers from '../../components/exam-home/PastPapers';
 import SubjectIcon from '../../components/exam-home/SubjectIcon';
 import { EH, EXAM_HOME, questionsInExam, subjectLook } from '../../lib/examHomeCopy';
 import { IDO_UI } from '../../lib/idoCopy';
+import { RM, ROADMAP_OF_CATEGORY, roadmapPath } from '../../lib/roadmapCopy';
 import FunnelLayout, { CardGridSkeleton, LoadError } from './FunnelLayout';
 import { CATEGORY_ACCENTS } from './CategorySelect';
 
@@ -76,6 +77,17 @@ export default function SubjectSelect() {
       }
     >
       {home && <ExamHomeTiles home={home} pastPapers={past.data?.papers ?? []} />}
+
+      {ROADMAP_OF_CATEGORY[category] && (
+        <Link to={roadmapPath(ROADMAP_OF_CATEGORY[category])} className="group mb-6 flex items-center gap-4 rounded-3xl bg-gradient-to-br from-emerald-700 to-teal-700 p-5 text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 sm:p-6">
+          <span aria-hidden="true" className="text-3xl">🧭</span>
+          <span className="min-w-0 flex-1">
+            <Localized value={RM.tileTitle} className="block text-xl font-extrabold tracking-tight" />
+            <Localized value={RM.tileSub} className="mt-0.5 block text-sm text-emerald-50" />
+          </span>
+          <ArrowRightIcon className="shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+        </Link>
+      )}
 
       {isBank && (
         <section aria-labelledby="bank-track" className="mb-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">

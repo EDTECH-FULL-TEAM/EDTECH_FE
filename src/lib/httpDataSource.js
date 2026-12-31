@@ -154,6 +154,8 @@ export function createHttpDataSource() {
     getTargetExamOptions: () => request('/me/target-exam/options').then((d) => (Array.isArray(d) ? d : d?.exams ?? [])),
     getTargetExamSyllabus: () => request('/me/target-exam/syllabus'),
     getSyllabusMap: (examCode) => request(`/me/target-exam/syllabus-map/${encodeURIComponent(examCode)}`),
+    // The study order of an exam, with the student's progress when signed in.
+    getRoadmap: (examCode) => request(`/roadmap/${encodeURIComponent(examCode)}?tz=${-new Date().getTimezoneOffset()}`),
     // F3: the ONE "Today's Study" list (revision, plan day, weak/unfinished
     // priorities, PYQ, GK) — the home page renders exactly this.
     getToday: () => request(`/me/today?tz=${-new Date().getTimezoneOffset()}`),
