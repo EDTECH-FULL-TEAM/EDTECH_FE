@@ -13,7 +13,7 @@
 import { bookChapterPath } from './bookCopy';
 import { learnPaths, paths } from './routes';
 
-const LESSON_SUBJECTS = ['quant', 'english', 'reasoning', 'bengali'];
+const LESSON_SUBJECTS = ['quant', 'english', 'reasoning', 'bengali', 'computer'];
 
 export const LEARN_LINK = {
   cta: { en: 'Learn this topic', bn: 'এই বিষয়টি শেখো' },
@@ -29,7 +29,7 @@ export function learnLinkPath(learn) {
     case 'fact':
       return learn.code ? `/learn/gk/topic/${learn.code}` : null;
     case 'lesson':
-      // Lessons exist for Math, English, Reasoning and Bengali only (/learn/gk is the GK card dashboard, not a lesson).
+      // Lessons exist for Math, English, Reasoning, Bengali and MS Office only (/learn/gk is the GK card dashboard, not a lesson).
       return LESSON_SUBJECTS.includes(learn.subject) && learn.topic ? learnPaths.chapter(learn.subject, learn.topic) : null;
     case 'sheet':
       return learn.category && learn.subject && learn.topic ? paths.topic(learn.category, learn.subject, learn.topic) : null;

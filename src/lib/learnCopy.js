@@ -8,6 +8,7 @@ export const LEARN_SUBJECT_NAMES = Object.freeze({
   reasoning: t('Reasoning', 'যুক্তি'),
   gs: t('GK', 'সাধারণ জ্ঞান'),
   bengali: t('Bengali', 'বাংলা'),
+  computer: t('MS Office', 'MS Office'),
 });
 
 export const LEARN = Object.freeze({

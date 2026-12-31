@@ -48,6 +48,7 @@ export const LEARN_SUBJECTS = Object.freeze([
   // General Knowledge: /learn/gk is the card dashboard, /learn/gk/<card> a card's facts and quizzes.
   { slug: 'gk', code: 'gs' },
   { slug: 'bangla', code: 'bengali' },
+  { slug: 'ms-office', code: 'computer' },
 ]);
 export const QUIZ_LEVEL_CODES = Object.freeze(['beginner', 'intermediate', 'advanced']);
 

@@ -18,6 +18,9 @@ import ShapeFigures, { lessonShapes } from '../../components/topic-hub/ShapeFigu
 import { ArrowRightIcon } from '../../components/topic-hub/icons';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 
+/** Lesson answers may begin with their own "উত্তর:"; the page prints that label itself. */
+const withoutLabel = (answer) => answer && Object.fromEntries(Object.entries(answer).map(([l, text]) => [l, text?.replace(/^(?:উত্তর|Answer):\s*/, '')]));
+
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6 dark:bg-slate-900 dark:ring-slate-800';
 // Subjects whose chapters have question-type pattern guides (db/patterns/<subject>).
 const PATTERN_SUBJECTS = ['quant', 'reasoning'];
@@ -64,7 +67,7 @@ function WorkedExample({ example, n, bookmarked = false, onBookmark }) {
           </ol>
           <div className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-900 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/30">
             <Localized value={LEARN.answer} className="font-bold" />:{' '}
-            <Localized value={example.answer} markdown breaks inline />
+            <Localized value={withoutLabel(example.answer)} markdown breaks inline />
           </div>
           {example.why && (
             <div className="rounded-lg bg-sky-50 px-3 py-2 text-sky-950 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-500/30">
@@ -125,7 +128,7 @@ function QuickPractice({ practice }) {
           <ol className="space-y-2">
             {practice.steps.map((step, index) => <li key={index}><Localized value={step} markdown breaks /></li>)}
           </ol>
-          <div className="font-semibold"><Localized value={LEARN.answer} />: <Localized value={practice.answer} markdown breaks inline /></div>
+          <div className="font-semibold"><Localized value={LEARN.answer} />: <Localized value={withoutLabel(practice.answer)} markdown breaks inline /></div>
         </div>
       )}
     </section>
@@ -150,14 +153,16 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
   const saved = guided ? lessonProgress(subject, topic) : { section: 'basic', completed: false, bookmarks: [] };
   const [activeSection, setActiveSection] = useState(saved.section);
   const [bookmarks, setBookmarks] = useState(saved.bookmarks);
-  const sections = guidedNav;
+  // A chapter without question patterns (Bengali, MS Office) has no Question Patterns part.
+  const noPatterns = !PATTERN_SUBJECTS.includes(subject) || (patternResource?.status === 'ready' && !patternResource.data?.patterns?.length);
+  const sections = noPatterns ? guidedNav.filter(([key]) => key !== 'patterns') : guidedNav;
   const selectedIndex = Math.max(0, sections.findIndex(([key]) => key === activeSection));
   // Reading time and sections read, for the learning analysis (signed-in Math/English only).
   useStudyHeartbeat({
     subject,
     topic,
     section: guided ? activeSection : level?.level ?? `level${active}`,
-    sectionsTotal: guided ? guidedNav.length : lesson.levels.length,
+    sectionsTotal: guided ? sections.length : lesson.levels.length,
   });
   const selectSection = (key) => {
     setActiveSection(key);

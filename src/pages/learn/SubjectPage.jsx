@@ -21,8 +21,9 @@ const SUBJECT_TABS = [
   { code: 'english', emoji: '🔤' },
   { code: 'reasoning', emoji: '🧩' },
   { code: 'gs', emoji: '🌏' },
-  // Only these exams ask Bengali: the tab shows to their students, and to anyone already on the page.
+  // Only these exams ask Bengali and MS Office: the tabs show to their students, and to anyone already on the page.
   { code: 'bengali', emoji: '📜', exams: ['WBSETCL_OE'] },
+  { code: 'computer', emoji: '💻', exams: ['WBSETCL_OE'] },
 ];
 
 // One colour per card, cycling, so a long grid stays easy to scan.
@@ -115,7 +116,7 @@ function ChapterCard({ subject, chapter, n, colour, startHere }) {
 
 function Hero({ subject, chapters }) {
   const last = lastChapter();
-  const hasGuide = subject !== 'bengali'; // the study buddy has no Bengali character yet
+  const hasGuide = !['bengali', 'computer'].includes(subject); // the study buddy has no Bengali or MS Office model yet
   const stats = useMemo(() => {
     if (!chapters) return null;
     let total = 0;
@@ -189,13 +190,15 @@ function Hero({ subject, chapters }) {
   );
 }
 
-/** Math | English | Reasoning | GK (| Bengali) tabs: links, so each subject has its own URL and Back works. */
+/** Math | English | Reasoning | GK (| Bengali | MS Office) tabs: links, so each subject has its own URL and Back works. */
 export function SubjectTabs({ subject }) {
   const targetCode = useOptionalAuth()?.user?.targetExam?.code;
   const tabs = SUBJECT_TABS.filter((s) => !s.exams || s.code === subject || s.exams.includes(targetCode));
-  const five = tabs.length > 4;
+  const many = tabs.length > 4;
+  // An odd last tab fills its row on a phone.
+  const columns = { 5: 'sm:grid-cols-5 [&>a:last-child]:col-span-2 sm:[&>a:last-child]:col-span-1', 6: 'sm:grid-cols-3 lg:grid-cols-6' }[tabs.length] ?? 'sm:grid-cols-4';
   return (
-    <nav aria-label={LEARN.subjectTabs.en} className={`grid w-full grid-cols-2 gap-1 ${five ? 'sm:grid-cols-5 [&>a:last-child]:col-span-2 sm:[&>a:last-child]:col-span-1' : 'sm:grid-cols-4'} rounded-2xl bg-slate-200/70 p-1 sm:w-auto dark:bg-slate-800`}>
+    <nav aria-label={LEARN.subjectTabs.en} className={`grid w-full grid-cols-2 gap-1 ${columns} rounded-2xl bg-slate-200/70 p-1 sm:w-auto dark:bg-slate-800`}>
       {tabs.map((s) => {
         const active = s.code === subject;
         return (
@@ -203,7 +206,7 @@ export function SubjectTabs({ subject }) {
             key={s.code}
             to={learnPaths.subject(s.code)}
             aria-current={active ? 'page' : undefined}
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500 ${five ? 'sm:px-3 lg:px-5' : 'sm:min-w-36 sm:px-6'} sm:text-lg ${
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500 ${many ? 'sm:px-3 lg:px-5' : 'sm:min-w-36 sm:px-6'} sm:text-lg ${
               active ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-950 dark:text-indigo-300' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >

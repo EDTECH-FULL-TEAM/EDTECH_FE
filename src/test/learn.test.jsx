@@ -330,7 +330,8 @@ describe('learn', () => {
   it('an expanded non-Time & Work Math lesson uses the guided sections and bookmarks', async () => {
     const { user } = renderAt('/learn/math/algebra');
     expect(await screen.findByRole('heading', { name: /^Algebra/, level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Section 1 of 8')).toBeInTheDocument();
+    // No question patterns for this chapter: the empty part is left out.
+    expect(await screen.findByText('Section 1 of 7')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Solved Examples/ }));
     expect(screen.getAllByText(/Solve: x \+/)).toHaveLength(10);
@@ -340,6 +341,19 @@ describe('learn', () => {
     await user.click(screen.getByRole('button', { name: /Problem-Solving Strategy/ }));
     expect(screen.getByText('Undo operations in reverse order')).toBeInTheDocument();
     expect(lessonProgress('quant', 'algebra').section).toBe('strategy');
+  });
+
+  it('MS Office lesson: own address and name, no empty Question Patterns part, and the answer label once', async () => {
+    const source = stubSource();
+    const office = { ...algebraLesson, topic: 'ms_excel', title: t('MS Excel', 'এমএস এক্সেল'), practice: { ...algebraLesson.practice, answer: t('Answer: **45**', 'উত্তর: **45**') } };
+    source.getLearnChapter = async (subject, topic) => ({ subject: { code: subject }, topic, title: office.title, lesson: office, levels, previous: null, next: null });
+    const { user } = renderAt('/learn/ms-office/ms-excel', source);
+    expect(await screen.findByRole('heading', { name: /^MS Excel/, level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'MS Office' })).toHaveAttribute('href', '/learn/ms-office');
+    expect(screen.getByText('Section 1 of 7')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Question Patterns/ })).toBeNull();
+    await user.click(within(screen.getByText('Try this short exercise').closest('section')).getByRole('button'));
+    expect((await screen.findAllByText('45'))[0].closest('div.font-semibold')).toHaveTextContent(/^Answerউত্তর: 45$/); // both languages are in the page; CSS shows one
   });
 
   it('beginner quiz: no timer, review shows right and wrong with explanations, retry gets new questions', async () => {
