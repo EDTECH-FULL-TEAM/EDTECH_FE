@@ -114,9 +114,9 @@ function TopicSummaryHeader({ breadcrumb, summary: published, progress, onStartP
               open={openIds.includes('formulas')}
               onToggle={toggle}
             >
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3 md:grid-flow-dense md:grid-cols-2">
                 {summary.formulas.map((f) => (
-                  <FormulaCard key={f.key} formula={f} />
+                  <FormulaCard key={f.key} formula={f} slug={summary.slug} />
                 ))}
               </div>
               {summary.derivationRules.length > 0 && (

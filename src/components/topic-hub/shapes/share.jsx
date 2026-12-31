@@ -1,0 +1,107 @@
+import { AREA, Arrow, BLANK, Bar, Box, Cells, FLOOR, Ground, Hidden, Jar, Measure, Path, RED, SKY, Say, Span, area, eg, full, key, plain, r, rule, shape, t } from './kit';
+
+/* Sharing: ratio, partnership, ages, mixtures. */
+/** Two bars, one under the other, with a name in front of each. */
+const Pair = ({ names, u, top, bottom, size }) => <><Say x={14} y={42} size={15}>{names[0]}</Say><Say x={14} y={92} size={15}>{names[1]}</Say><Bar x={28} y={28} h={28} u={u} parts={top} size={size} /><Bar x={28} y={78} h={28} u={u} parts={bottom} size={size} /></>;
+/** Money upwards, months sideways: the area is what counts. */
+const Field = ({ x, w, h, fill, words, c, m }) => <><Box x={x} y={104 - h} w={w} h={h} fill={fill} /><Say x={x + w / 2} y={104 - h / 2}>{words}</Say><Say x={x - 11} y={104 - h / 2} size={14}>{c}</Say><Say x={x + w / 2} y={118} size={14}>{m}</Say></>;
+/** The same two people at two times: [first name, now, change] in years. */
+const Ages = ({ a, b, n, u, ago = false, words }) => <Pair names={['A', 'B']} u={u} size={13} {...Object.fromEntries([['top', a, words[0]], ['bottom', b, words[1]]].map(([k, v, w]) => [k, ago ? [[v - n, AREA], [n, RED, 'n']] : [[v, AREA, w], [n, FLOOR, 'n']]]))} />;
+const MILK = AREA; const WATER = SKY;
+const milk = key('area', 'Milk', 'দুধ'); const water = key('sky', 'Water', 'জল');
+
+export const SHAPES = {
+  shareBar: shape('50 shared in 3 : 2', '50-কে 3 : 2 অনুপাতে ভাগ',
+    <><Bar x={20} y={44} h={34} u={32} parts={[[1, AREA, '10'], [1, AREA, '10'], [1, AREA, '10'], [1, FLOOR, '10'], [1, FLOOR, '10']]} /><Span x={20} y={94} w={94} /><Span x={118} y={94} w={62} /><Say x={67} y={112}>30</Say><Say x={149} y={112}>20</Say><Say x={67} y={28}>a</Say><Say x={149} y={28}>b</Say></>,
+    [area(r`\dfrac{a}{a + b} \times N`, t('First share', 'প্রথম ভাগ')), { k: 'floor', label: t('Second share', 'দ্বিতীয় ভাগ'), tex: r`\dfrac{b}{a + b} \times N` }, eg(r`\dfrac{3}{3 + 2} \times 50 = 30`)], t('N = the whole. All the small parts are equal.', 'N = মোট। ছোট ভাগগুলো সব সমান।')),
+  crossMultiply: shape('Outer pair and inner pair', 'বাইরের জোড়া ও ভিতরের জোড়া',
+    <><Path d="M30 54C40 10 160 10 170 54" /><path d="M80 88C88 118 112 118 120 88" strokeWidth="3" strokeLinecap="round" className="fill-none stroke-emerald-600 dark:stroke-emerald-400" /><Say x={30} y={72} size={24}>2</Say><Say x={55} y={72} size={22}>:</Say><Say x={78} y={72} size={24}>3</Say><Say x={100} y={72} size={22}>=</Say><Say x={122} y={72} size={24}>4</Say><Say x={146} y={72} size={22}>:</Say><Say x={170} y={72} size={24}>6</Say></>,
+    [full(t('If a : b = c : d', 'a : b = c : d হলে'), r`a \times d = b \times c`), eg(r`2 \times 6 = 3 \times 4`), full(t('Fourth', 'চতুর্থ সমানুপাতী'), r`d = \dfrac{bc}{a}`)]),
+  combineRatios: shape('Make B the same in both', 'দুই অনুপাতে B সমান করো',
+    <>{[['A', 8, AREA], ['B', 12, FLOOR], ['C', 15, SKY]].map(([n, v, f], i) => <g key={n}><Say x={14} y={30 + i * 38} size={15}>{n}</Say><Bar x={28} y={18 + i * 38} u={10.4} parts={[[v, f, `${v}`]]} /></g>)}<Hidden d="M152.8 18V118" /></>,
+    [full(t('A : B = a : b and B : C = c : d', 'A : B = a : b, B : C = c : d হলে'), r`ac : bc : bd`), plain(r`2 : 3,\ \ 4 : 5 \Rightarrow 8 : 12 : 15`)[0]], t('Multiply the first ratio by c and the second by b: B is bc in both.', 'প্রথম অনুপাতকে c দিয়ে, দ্বিতীয়কে b দিয়ে গুণ করো: দুটোতেই B হয় bc।')),
+  meanSquare: shape('Mean proportional: 4 × 9 = 6 × 6', 'মধ্যসমানুপাতী: 4 × 9 = 6 × 6',
+    <><Cells x={22} y={50} nx={9} ny={4} s={10} fill={() => AREA} /><Say x={122} y={70}>=</Say><Cells x={132} y={40} nx={6} ny={6} s={10} fill={() => FLOOR} /><Say x={67} y={104}>b</Say><Say x={11} y={70}>a</Say><Say x={162} y={114}>x</Say></>,
+    [full(t('Mean of a and b', 'a ও b-এর মধ্যসমানুপাতী'), r`x = \sqrt{ab}`), eg(r`\sqrt{4 \times 9} = 6`), full(t('Third of a and b', 'a ও b-এর তৃতীয় সমানুপাতী'), r`\dfrac{b^2}{a}`), eg(r`\dfrac{6^2}{4} = 9`)]),
+  addBoth: shape('The same number added to both', 'দুটিতেই একই সংখ্যা যোগ',
+    <Pair names={['a', 'b']} u={18} top={[[3, AREA, '3'], [3, FLOOR, 'x']]} bottom={[[5, AREA, '5'], [3, FLOOR, 'x']]} />,
+    [rule(r`\dfrac{a + x}{b + x} = \dfrac{c}{d} \Rightarrow x = \dfrac{bc - ad}{d - c}`), eg(r`\dfrac{3 + 3}{5 + 3} = \dfrac{3}{4}`)], t('The ratio changes, but the gap between the two stays the same.', 'অনুপাত বদলায়, কিন্তু দুটির তফাত একই থাকে।')),
+  transfer: shape('Making two shares equal', 'দুই ভাগ সমান করা',
+    <><Pair names={['A', 'B']} u={1.8} top={[[60, AREA, '60'], [20, RED, '20']]} bottom={[[40, AREA, '40'], [20, FLOOR, '20']]} /><Measure d="M154 58C154 70 124 66 122 76" /></>,
+    [full(t('Give', 'দিতে হবে'), r`\dfrac{«larger|বড়» - «smaller|ছোট»}{2}`), eg(r`\dfrac{80 - 40}{2} = 20`)], t('The total never changes.', 'মোট কখনও বদলায় না।')),
+  sameSaving: shape('Income − spending = saving', 'আয় − খরচ = সঞ্চয়',
+    <Pair names={['A', 'B']} u={15} top={[[8, AREA, 'cy'], [2, FLOOR, 'S']]} bottom={[[4, AREA, 'dy'], [2, FLOOR, 'S']]} />,
+    [full(t('First person', 'প্রথম জন'), r`ax - cy = S`), full(t('Second person', 'দ্বিতীয় জন'), r`bx - dy = S`)], t('Incomes a : b, spendings c : d (yellow). The whole bar is the income, green = equal saving.', 'আয় a : b, খরচ c : d (হলুদ)। পুরো দণ্ড = আয়, সবুজ = সমান সঞ্চয়।')),
+  direct: shape('Direct: both grow together', 'সরল সম্পর্ক: একসঙ্গে বাড়ে',
+    <><Path d="M36 14V116H184" strokeWidth="2" /><path d="M36 116 160 23" strokeWidth="3.5" className="stroke-emerald-600 dark:stroke-emerald-400" /><Hidden d="M76 116V86H36M116 116V56H36" /><Say x={24} y={20}>y</Say><Say x={180} y={130}>x</Say></>,
+    [rule(r`\dfrac{x_1}{y_1} = \dfrac{x_2}{y_2}`), eg(r`\dfrac{2}{10} = \dfrac{4}{20}`)], t('2 pens cost ₹10, so 4 pens cost ₹20.', '2টি কলম ₹10 হলে 4টি ₹20।')),
+  inverse: shape('Inverse: one grows, the other falls', 'ব্যস্ত সম্পর্ক: একটা বাড়লে অন্যটা কমে',
+    <><Path d="M36 14V116H184" strokeWidth="2" /><Path d={`M${Array.from({ length: 28 }, (_, i) => { const x = 26 + i * 4.5; return `${36 + x} ${(116 - 2340 / x).toFixed(1)}`; }).join('L')}`} /><Hidden d="M66 116V38H36M96 116V77H36" /><Say x={24} y={20}>y</Say><Say x={180} y={130}>x</Say></>,
+    [rule(r`x_1 \times y_1 = x_2 \times y_2`), eg(r`2 \times 12 = 4 \times 6`)], t('2 people take 12 days, so 4 people take 6 days.', '2 জনে 12 দিন লাগলে 4 জনে 6 দিন।')),
+
+  /* ---- partnership ---- */
+  moneyTime: shape('Money × time', 'টাকা × সময়',
+    <><Field x={26} w={72} h={42} fill={AREA} words="24" c="2" m="12" /><Field x={132} w={36} h={84} fill={FLOOR} words="24" c="4" m="6" /></>,
+    [full(t('Ratio of profits', 'লাভের অনুপাত'), r`C_1 T_1 : C_2 T_2 : C_3 T_3`), eg(r`2 \times 12 = 4 \times 6`)], t('Height = capital, width = months. The two areas are equal here, so the profits are equal.', 'উচ্চতা = মূলধন, চওড়া = মাস। এখানে ক্ষেত্রফল সমান, তাই লাভও সমান।')),
+  sameTime: shape('Same time: only money counts', 'সময় সমান: শুধু টাকার অনুপাত',
+    <><Field x={34} w={54} h={84} fill={AREA} words="C₁" c="3" m="12" /><Field x={124} w={54} h={56} fill={FLOOR} words="C₂" c="2" m="12" /></>,
+    [full(t('Ratio of profits', 'লাভের অনুপাত'), r`C_1 : C_2`), eg(r`\dfrac{3 \times 12}{2 \times 12} = \dfrac{3}{2}`)]),
+  sameMoney: shape('Same money: only time counts', 'টাকা সমান: শুধু সময়ের অনুপাত',
+    <><Field x={26} w={72} h={66} fill={AREA} words="T₁" c="C" m="12" /><Field x={132} w={48} h={66} fill={FLOOR} words="T₂" c="C" m="8" /></>,
+    [full(t('Ratio of profits', 'লাভের অনুপাত'), r`T_1 : T_2`), eg(r`\dfrac{12}{8} = \dfrac{3}{2}`)]),
+  capitalChange: shape('Money added in the middle', 'মাঝপথে টাকা বাড়ালে',
+    <><Box x={34} y={64} w={44} h={40} /><Box x={78} y={24} w={88} h={80} fill={FLOOR} /><Say x={56} y={84} size={15}>C₁t₁</Say><Say x={122} y={64} size={15}>C₂t₂</Say><Say x={56} y={118} size={14}>t₁</Say><Say x={122} y={118} size={14}>t₂</Say><Say x={21} y={84} size={14}>C₁</Say><Say x={180} y={64} size={14}>C₂</Say></>,
+    [full(t('To count', 'হিসাবে ধরবে'), r`C_1 t_1 + C_2 t_2 + \cdots`), eg(r`2 \times 4 + 4 \times 8 = 40`)], t('Add the areas of all the periods.', 'সব সময়ের ক্ষেত্রফল যোগ করো।')),
+  lateJoin: shape('Joined 4 months late', '4 মাস পরে যোগ দিলে',
+    <><Say x={12} y={42} size={15}>A</Say><Say x={12} y={92} size={15}>B</Say><Cells x={24} y={28} nx={12} ny={1} s={13.5} fill={() => AREA} /><Cells x={24} y={78} nx={12} ny={1} s={13.5} fill={(c) => (c < 4 ? BLANK : FLOOR)} /><Span x={24} y={104} w={54} /><Say x={51} y={120}>m</Say><Span x={80} y={104} w={106} /><Say x={133} y={120}>T</Say></>,
+    [full(t('Months counted', 'যত মাস ধরা হবে'), r`T = 12 - m`, 'floor'), eg(r`12 - 4 = 8`)], t('In a business of 1 year.', '1 বছরের কারবারে।')),
+  workingPartner: shape('Working partner A', 'কর্মরত অংশীদার A',
+    <><Bar x={20} y={44} h={34} u={1.6} parts={[[20, SKY, 'S'], [48, AREA, 'A'], [32, FLOOR, 'B']]} /><Span x={20} y={96} w={160} /><Say x={100} y={112}>P</Say><Span x={20} y={30} w={108} /></>,
+    [full(t('A gets', 'A পায়'), r`S + (P - S) \times \dfrac{c_A}{c_A + c_B}`), eg(r`200 + (1000 - 200) \times \dfrac{3}{3 + 2} = 680`)], t('First take out S (sky blue), the pay for managing. Share the rest in the ratio of capital.', 'আগে কাজের পারিশ্রমিক S (আকাশি) সরিয়ে রাখো। বাকিটা মূলধনের অনুপাতে ভাগ করো।')),
+
+  /* ---- ages ---- */
+  ageGap: shape('The gap never changes', 'বয়সের তফাত বদলায় না',
+    <><Pair names={['A', 'B']} u={3} top={[[35, AREA, 'A'], [10, FLOOR, 'n']]} bottom={[[20, AREA, 'B'], [10, FLOOR, 'n']]} /><Span x={118} y={92} w={45} /><Say x={141} y={106} size={15}>A − B</Say><Hidden d="M163 56V92" /></>,
+    [rule(r`(A + n) - (B + n) = A - B`), eg(r`(35 + 10) - (20 + 10) = 35 - 20`)]),
+  agesAfter: shape('n years later', 'n বছর পরে',
+    <Ages a={20} b={30} n={10} u={3.8} words={['ak', 'bk']} />,
+    [rule(r`\dfrac{ak + n}{bk + n} = \dfrac{c}{d}`), eg(r`\dfrac{20 + 10}{30 + 10} = \dfrac{3}{4}`)], t('Now 2 : 3, after 10 years 3 : 4. So k = 10.', 'এখন 2 : 3, 10 বছর পরে 3 : 4। তাই k = 10।')),
+  agesAgo: shape('n years ago', 'n বছর আগে',
+    <Ages a={30} b={40} n={10} u={3.8} ago words={['ak', 'bk']} />,
+    [rule(r`\dfrac{ak - n}{bk - n} = \dfrac{c}{d}`), eg(r`\dfrac{30 - 10}{40 - 10} = \dfrac{2}{3}`)], t('The whole bar is the age now. Now 3 : 4, 10 years ago 2 : 3. So k = 10.', 'পুরো দণ্ড = এখনকার বয়স। এখন 3 : 4, 10 বছর আগে 2 : 3। তাই k = 10।')),
+  timesAfter: shape('Now m times, later p times', 'এখন m গুণ, পরে p গুণ',
+    <Ages a={30} b={10} n={10} u={3.8} words={['mB', 'B']} />,
+    [full(t('Age of B now', 'B-এর এখনকার বয়স'), r`B = \dfrac{n(p - 1)}{m - p}`), eg(r`\dfrac{10 \times (2 - 1)}{3 - 2} = 10`)], t('Now 30 and 10 (3 times). After 10 years 40 and 20 (2 times).', 'এখন 30 ও 10 (3 গুণ)। 10 বছর পরে 40 ও 20 (2 গুণ)।')),
+  timesAgo: shape('Now m times, earlier p times', 'এখন m গুণ, আগে p গুণ',
+    <Ages a={40} b={20} n={10} u={3.8} ago words={['mB', 'B']} />,
+    [full(t('Age of B now', 'B-এর এখনকার বয়স'), r`B = \dfrac{n(p - 1)}{p - m}`), eg(r`\dfrac{10 \times (3 - 1)}{3 - 2} = 20`)], t('Now 40 and 20 (2 times). 10 years ago 30 and 10 (3 times).', 'এখন 40 ও 20 (2 গুণ)। 10 বছর আগে 30 ও 10 (3 গুণ)।')),
+  groupLater: shape('Everyone gets n years older', 'সবার বয়স n বছর করে বাড়ে',
+    <><Ground />{[52, 34, 60, 42].map((v, i) => <g key={i}><Box x={24 + i * 42} y={116 - v} w={28} h={v} /><Box x={24 + i * 42} y={98 - v} w={28} h={18} fill={FLOOR} /><Say x={38 + i * 42} y={108 - v} size={14}>n</Say></g>)}</>,
+    [full(t('New total', 'নতুন মোট'), r`«Total|মোট» + N \times n`), full(t('New average', 'নতুন গড়'), r`«Average|গড়» + n`), eg(r`\dfrac{100 + 4 \times 5}{4} = \dfrac{100}{4} + 5`)], t('N = number of people.', 'N = যত জন।')),
+  birthGap: shape('Age when the child was born', 'সন্তানের জন্মের সময় বয়স',
+    <><Pair names={['A', 'B']} u={3.6} top={[[25, RED, 'g'], [15, AREA]]} bottom={[[25, BLANK], [15, AREA]]} /><Hidden d="M118 28V106" /></>,
+    [full(t('Parent now', 'বাবা/মায়ের এখনকার বয়স'), r`A = B + g`), eg(r`15 + 25 = 40`)], t('g = parent’s age at the birth of child B.', 'g = সন্তান B-এর জন্মের সময় বাবা/মায়ের বয়স।')),
+
+  /* ---- mixtures ---- */
+  alligation: shape('The alligation cross', 'অ্যালিগেশনের ক্রস',
+    <><Path d="M48 34 152 106M152 34 48 106" strokeWidth="2" /><Say x={36} y={24}>c</Say><Say x={164} y={24}>d</Say><Say x={100} y={70} size={20}>m</Say><Say x={40} y={118}>d − m</Say><Say x={160} y={118}>m − c</Say></>,
+    [full(t('Cheap : dear', 'সস্তা : দামি'), r`(d - m) : (m - c)`), eg(r`\dfrac{30 - 24}{24 - 20} = \dfrac{3}{2}`)], t('c = cheap price, d = dear price, m = price of the mixture. Subtract along the slanting lines.', 'c = সস্তার দাম, d = দামির দাম, m = মিশ্রণের দাম। কোনাকুনি বিয়োগ করো।')),
+  meanPrice: shape('Price of the mixture', 'মিশ্রণের দাম',
+    <><Ground /><Box x={26} y={56} w={87} h={60} /><Box x={113} y={26} w={58} h={90} fill={FLOOR} /><Measure d="M14 44H186" /><Say x={14} y={88}>c</Say><Say x={184} y={80}>d</Say><Say x={70} y={34}>m</Say><Say x={70} y={130}>Q₁</Say><Say x={142} y={130}>Q₂</Say></>,
+    [full(t('Mean price', 'গড় দাম'), r`m = \dfrac{c\,Q_1 + d\,Q_2}{Q_1 + Q_2}`), eg(r`\dfrac{20 \times 3 + 30 \times 2}{3 + 2} = 24`)], t('Height = price, width = quantity.', 'উচ্চতা = দাম, চওড়া = পরিমাণ।')),
+  replaceMilk: shape('Take out, fill with water, again', 'তুলে নাও, জল ভরো, আবার',
+    <><Jar x={14} parts={[[1, MILK]]} /><Arrow x={62} y={78} /><Jar x={82} parts={[[0.75, MILK], [0.25, WATER]]} /><Arrow x={130} y={78} /><Jar x={150} parts={[[0.5625, MILK], [0.4375, WATER]]} /><Say x={34} y={128} size={15}>40</Say><Say x={102} y={128} size={15}>30</Say><Say x={170} y={128} size={15}>22.5</Say></>,
+    [area(r`x\left(1 - \dfrac{y}{x}\right)^n`, t('Milk left', 'বাকি দুধ')), water, eg(r`40 \times \left(1 - \dfrac{10}{40}\right)^2 = 22.5`)], t('x = the whole vessel (40), y = taken out each time (10), n = how many times (2).', 'x = পুরো পাত্র (40), y = প্রতিবার যতটা তোলা হয় (10), n = যতবার (2)।')),
+  leftFraction: shape('What part is still milk?', 'কত অংশ এখনও দুধ?',
+    <><Cells x={52} y={16} nx={4} ny={4} s={25} fill={(c, q) => (c < 3 && q > 0 ? MILK : WATER)} w={1.5} /><Say x={89} y={132} size={15}>3/4</Say><Say x={30} y={80} size={15}>3/4</Say></>,
+    [area(r`\left(1 - \dfrac{y}{x}\right)^n`, t('Milk ÷ whole', 'দুধ ÷ মোট')), eg(r`\left(1 - \dfrac{1}{4}\right)^2 = \dfrac{9}{16}`)], t('One quarter replaced two times: 9 squares of 16 are milk.', 'দুবার এক-চতুর্থাংশ বদলালে 16 ঘরের 9টি দুধ।')),
+  twoVessels: shape('Two vessels poured together', 'দুই পাত্র এক জায়গায় ঢালা',
+    <><Jar x={12} parts={[[0.6, MILK], [0.4, WATER]]} /><Say x={62} y={80}>+</Say><Jar x={74} parts={[[0.5, MILK], [0.5, WATER]]} /><Arrow x={122} y={80} /><Jar x={144} w={42} h={90} parts={[[0.55, MILK], [0.45, WATER]]} /><Say x={32} y={128} size={15}>3 : 2</Say><Say x={94} y={128} size={15}>1 : 1</Say><Say x={165} y={128} size={15}>11 : 9</Say></>,
+    [area(r`Q_1 \times \dfrac{a}{a + b} + Q_2 \times \dfrac{c}{c + d}`, t('Total milk', 'মোট দুধ')), full(t('Part that is milk', 'দুধের অংশ'), r`\dfrac{«milk|দুধ»}{Q_1 + Q_2}`), eg(r`10 \times \dfrac{3}{3 + 2} + 10 \times \dfrac{1}{1 + 1} = 11`)], t('10 litres from each: 11 of 20 litres are milk. Never add the ratios themselves.', 'প্রতিটি থেকে 10 লিটার: 20 লিটারে 11 লিটার দুধ। অনুপাত দুটো সরাসরি যোগ করবে না।')),
+  addWater: shape('Only water is added: milk stays', 'শুধু জল মেশালে দুধ একই থাকে',
+    <><Jar x={36} w={44} h={90} parts={[[0.5, MILK, '30'], [1 / 6, WATER, '10']]} /><Arrow x={94} y={78} /><Jar x={122} w={44} h={90} parts={[[0.5, MILK, '30'], [1 / 3, WATER, '20']]} /><Hidden d="M80 67H122" /><Say x={58} y={128} size={15}>3 : 1</Say><Say x={144} y={128} size={15}>3 : 2</Say></>,
+    [milk, water, full(t('New whole', 'নতুন মোট'), r`\dfrac{«milk|দুধ»}{«its new part|দুধের নতুন অংশ»}`), eg(r`30 \div \dfrac{3}{5} = 50`)], t('Start from what does not change.', 'যেটা বদলায় না, সেখান থেকে শুরু করো।')),
+  waterProfit: shape('Water sold at the price of milk', 'দুধের দামে জল বিক্রি',
+    <><Bar x={20} y={26} h={28} u={1.28} parts={[[100, MILK, '100']]} /><Bar x={20} y={80} h={28} u={1.28} parts={[[100, MILK, '100'], [25, WATER, '25']]} /></>,
+    [full(t('Gain %', 'লাভ %'), r`\dfrac{«water|জল»}{«milk|দুধ»} \times 100`), eg(r`\dfrac{25}{100} \times 100 = 25`)], t('Water costs nothing, so all of it is gain.', 'জলের কোনো দাম লাগে না, তাই পুরোটাই লাভ।')),
+};

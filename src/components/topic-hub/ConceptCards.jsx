@@ -1,16 +1,25 @@
 import { memo } from 'react';
 import { savesSeconds } from '../../lib/i18n';
 import { Localized, Tex } from './Localized';
+import ShapeFigures, { formulaView } from './ShapeFigures';
 import { AlertIcon } from './icons';
 
-/** Formula label, display equation, variable legend and a short note. */
-export const FormulaCard = memo(function FormulaCard({ formula }) {
+const Equation = ({ latex }) => (
+  <div className="formula-display my-2 text-slate-900 dark:text-white">
+    <Tex latex={latex} display />
+  </div>
+);
+
+/**
+ * Formula label, display equation, variable legend and a short note. Where there are pictures for it, they
+ * stand in place of the equation, each with its own formulas (ShapeFigures).
+ */
+export const FormulaCard = memo(function FormulaCard({ formula, slug }) {
+  const { shapes, lines } = formulaView(slug, formula);
   return (
-    <article data-scroll-anchor className="rounded-xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70 dark:bg-slate-800/50 dark:ring-slate-700/60">
+    <article data-scroll-anchor className={`${shapes?.length > 1 ? 'md:col-span-2 ' : ''}rounded-xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70 dark:bg-slate-800/50 dark:ring-slate-700/60`}>
       <Localized value={formula.label} as="h3" className="text-sm font-semibold text-slate-700 dark:text-slate-200" />
-      <div className="formula-display my-2 text-slate-900 dark:text-white">
-        <Tex latex={formula.latex} display />
-      </div>
+      {shapes ? <ShapeFigures ids={shapes} className="my-3" fallback={<Equation latex={formula.latex} />} /> : lines.map((latex) => <Equation key={latex} latex={latex} />)}
       {formula.variables?.length > 0 && (
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
           {formula.variables.map((v) => (

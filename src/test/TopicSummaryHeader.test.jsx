@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TopicSummaryHeader from '../components/topic-hub/TopicSummaryHeader';
@@ -16,7 +16,7 @@ function setup(props = {}) {
 beforeEach(() => localStorage.clear());
 
 describe('TopicSummaryHeader', () => {
-  it('renders breadcrumb, sections and typeset formulas', () => {
+  it('renders breadcrumb, sections and typeset formulas', async () => {
     setup();
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(crumbs.getByText('Quantitative Aptitude')).toBeInTheDocument();
@@ -26,9 +26,11 @@ describe('TopicSummaryHeader', () => {
     expect(screen.getByRole('button', { name: /Speed Tricks/ })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('button', { name: /Common PYQ Pitfalls/ })).toBeInTheDocument();
 
-    // 5 display formulas, typeset by KaTeX (with MathML for screen readers).
-    expect(document.querySelectorAll('.formula-display .katex-display')).toHaveLength(5);
-    expect(document.querySelector('.formula-display math')).not.toBeNull();
+    // 5 formula cards, each shown as pictures with their formulas typeset by KaTeX (with MathML for screen readers).
+    const panel = document.getElementById('formulas-panel');
+    await waitFor(() => expect(panel.querySelectorAll('[data-shape]')).toHaveLength(6)); // profit and loss share a card
+    expect([...panel.querySelectorAll('article')].filter((x) => x.querySelector('[data-shape]'))).toHaveLength(5);
+    await waitFor(() => panel.querySelectorAll('[data-shape]').forEach((x) => expect(x.querySelector('.katex math')).not.toBeNull()));
   });
 
   it('marks untranslated content with an English fallback slot', () => {

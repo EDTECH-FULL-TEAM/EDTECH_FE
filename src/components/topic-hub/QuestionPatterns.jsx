@@ -6,6 +6,7 @@ import { PATTERNS } from '../../lib/patternsCopy';
 import { learnPaths } from '../../lib/routes';
 import OptionButton from '../practice/OptionButton';
 import { Localized } from './Localized';
+import ShapeFigures, { patternShapes } from './ShapeFigures';
 import { ArrowRightIcon, CheckIcon } from './icons';
 
 const box = 'rounded-2xl p-4 sm:p-5';
@@ -202,6 +203,8 @@ export default function QuestionPatterns({ subject, topic, patterns, initialPatt
           </p>
           <Localized value={p.spot} markdown as="div" className="mt-1.5 text-slate-700 dark:text-slate-200" />
         </div>
+
+        <ShapeFigures ids={patternShapes(`${subject}.${topic}`, p.key)} />
 
         {p.typicalWording && (
           <div className={`${box} bg-amber-50 ring-1 ring-amber-100 dark:bg-amber-500/5 dark:ring-amber-500/20`}>

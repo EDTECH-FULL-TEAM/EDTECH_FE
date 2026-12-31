@@ -14,6 +14,7 @@ import ModePanel, { MODE_KEYS, ModeTabs } from '../../components/learn/StudyMode
 import { useLearnStatus } from '../../components/learn/useLearnStatus';
 import { Localized, Tex } from '../../components/topic-hub/Localized';
 import QuestionPatterns from '../../components/topic-hub/QuestionPatterns';
+import ShapeFigures, { lessonShapes } from '../../components/topic-hub/ShapeFigures';
 import { ArrowRightIcon } from '../../components/topic-hub/icons';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 
@@ -77,18 +78,20 @@ function WorkedExample({ example, n, bookmarked = false, onBookmark }) {
   );
 }
 
-function LessonLevel({ level, includeExamples = true, bookmarks = [], onBookmark, collapsibleSections = false }) {
+function LessonLevel({ level, shapes, includeExamples = true, bookmarks = [], onBookmark, collapsibleSections = false }) {
   return (
     <div className="space-y-5">
       {level.sections.map((s, i) => collapsibleSections ? (
         <details key={i} open={i === 0} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
           <summary className="cursor-pointer text-lg font-bold text-slate-900 dark:text-white"><Localized value={s.heading} /></summary>
           <Localized value={s.body} markdown breaks as="div" className="mt-2 leading-relaxed text-slate-700 dark:text-slate-200" />
+          <ShapeFigures ids={shapes?.[s.heading.en]} className="mt-3" />
         </details>
       ) : (
         <section key={i}>
           <Localized value={s.heading} as="h3" className="text-lg font-bold text-slate-900 dark:text-white" />
           <Localized value={s.body} markdown breaks as="div" className="mt-2 leading-relaxed text-slate-700 dark:text-slate-200" />
+          <ShapeFigures ids={shapes?.[s.heading.en]} className="mt-3" />
         </section>
       ))}
       {includeExamples && (
@@ -213,7 +216,7 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
         <section className={`${card} space-y-5`} aria-live="polite">
           {selected === 'basic' && (
             <>
-              <LessonLevel level={basicLevel} includeExamples={false} collapsibleSections />
+              <LessonLevel shapes={lessonShapes(`${subject}.${topic}`)} level={basicLevel} includeExamples={false} collapsibleSections />
               <QuickPractice practice={lesson.practice} />
             </>
           )}
@@ -267,8 +270,8 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
               />
             )
           )}
-          {selected === 'intermediate' && <LessonLevel level={lesson.levels.find((l) => l.level === 'intermediate')} />}
-          {selected === 'advanced' && <LessonLevel level={lesson.levels.find((l) => l.level === 'advanced')} />}
+          {selected === 'intermediate' && <LessonLevel shapes={lessonShapes(`${subject}.${topic}`)} level={lesson.levels.find((l) => l.level === 'intermediate')} />}
+          {selected === 'advanced' && <LessonLevel shapes={lessonShapes(`${subject}.${topic}`)} level={lesson.levels.find((l) => l.level === 'advanced')} />}
           {selected === 'chapterTest' && <QuizCards subject={subject} topic={topic} levels={quizLevels} />}
           {selected === 'revision' && (
             <>
@@ -354,7 +357,7 @@ function Lesson({ lesson, isMath, subject, topic, quizLevels, patternResource })
           ))}
         </div>
         <div id="lesson-panel" role="tabpanel" aria-labelledby={`tab-${level.level}`} className="mt-5">
-          <LessonLevel level={level} />
+          <LessonLevel shapes={lessonShapes(`${subject}.${topic}`)} level={level} />
         </div>
         {active < lesson.levels.length - 1 && (
           <button
