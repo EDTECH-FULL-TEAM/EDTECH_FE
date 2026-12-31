@@ -10892,11 +10892,41 @@ export const catalogFixture = [
             "subtopics": []
           },
           {
+            "code": "figure_reasoning",
+            "name": {
+              "en": "Figure Reasoning",
+              "bn": "ছবির যুক্তি",
+              "hi": "आकृति तर्क"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
             "code": "inequality",
             "name": {
               "en": "Inequality",
               "bn": "অসমতা",
               "hi": "असमानता"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "venn_diagram",
+            "name": {
+              "en": "Venn Diagrams",
+              "bn": "ভেন চিত্র",
+              "hi": "वेन आरेख"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "mathematical_operations",
+            "name": {
+              "en": "Mathematical Operations",
+              "bn": "গাণিতিক চিহ্ন ও প্রক্রিয়া",
+              "hi": "गणितीय संक्रियाएँ"
             },
             "syllabusStatus": "UNVERIFIED",
             "subtopics": []
@@ -11305,6 +11335,16 @@ export const catalogFixture = [
               "en": "One-Word Substitution",
               "bn": "এক কথায় প্রকাশ",
               "hi": "एक शब्द प्रतिस्थापन"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "sentence_order",
+            "name": {
+              "en": "Sentence Order (Para Jumbles)",
+              "bn": "বাক্য সাজানো (Para Jumbles)",
+              "hi": "वाक्य क्रम (Para Jumbles)"
             },
             "syllabusStatus": "UNVERIFIED",
             "subtopics": []
@@ -12614,6 +12654,24 @@ export const catalogFixture = [
             },
             "syllabusStatus": "UNVERIFIED",
             "subtopics": []
+          },
+          {
+            "code": "bn_one_word",
+            "name": {
+              "en": "One Word for Many",
+              "bn": "এক কথায় প্রকাশ"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
+          },
+          {
+            "code": "bn_terminology",
+            "name": {
+              "en": "Office Terms in Bengali",
+              "bn": "পরিভাষা"
+            },
+            "syllabusStatus": "UNVERIFIED",
+            "subtopics": []
           }
         ]
       },
@@ -13432,6 +13490,16 @@ export const catalogFixture = [
               "en": "One-Word Substitution",
               "bn": "এক কথায় প্রকাশ",
               "hi": "एक शब्द प्रतिस्थापन"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "sentence_order",
+            "name": {
+              "en": "Sentence Order (Para Jumbles)",
+              "bn": "বাক্য সাজানো (Para Jumbles)",
+              "hi": "वाक्य क्रम (Para Jumbles)"
             },
             "syllabusStatus": "SYLLABUS",
             "subtopics": []
