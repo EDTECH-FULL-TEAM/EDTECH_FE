@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { BANK_TRACK } from '../../lib/homeCopy';
+import { useOptionalAuth } from '../../app/AuthContext';
 import { useDataSource } from '../../app/DataSourceContext';
 import { useLanguagePreference } from '../../hooks/useLanguagePreference';
 import { useResource } from '../../hooks/useResource';
@@ -9,11 +10,15 @@ import LanguageSwitcher from '../../components/topic-hub/LanguageSwitcher';
 import { Localized } from '../../components/topic-hub/Localized';
 import { ArrowRightIcon } from '../../components/topic-hub/icons';
 import ExamInfoPanel from '../../components/exam-info/ExamInfoPanel';
+import ExamHomeTiles from '../../components/exam-home/ExamHomeTiles';
+import PastPapers from '../../components/exam-home/PastPapers';
+import SubjectIcon from '../../components/exam-home/SubjectIcon';
+import { EH, EXAM_HOME, questionsInExam, subjectLook } from '../../lib/examHomeCopy';
 import { IDO_UI } from '../../lib/idoCopy';
 import FunnelLayout, { CardGridSkeleton, LoadError } from './FunnelLayout';
 import { CATEGORY_ACCENTS } from './CategorySelect';
 
-/** Step 2: subjects of the chosen category + study language. */
+/** Step 2: an exam's page: model papers, subjects, study language, exam facts and earlier years' papers. */
 export default function SubjectSelect() {
   const { category: categorySlug } = useParams();
   const category = categoryFromSlug(categorySlug);
@@ -22,6 +27,9 @@ export default function SubjectSelect() {
   const [searchParams, setSearchParams] = useSearchParams();
   // Counts are per language, so switching language re-fetches; old counts stay visible meanwhile.
   const res = useResource(category ? `category:${category}:${lang}` : null, () => source.getCategory(category, lang));
+  const home = category ? EXAM_HOME[category] : null;
+  const userId = useOptionalAuth()?.user?.id ?? 'guest';
+  const past = useResource(home?.past ? `official-papers:${category}:${userId}` : null, () => source.listOfficialPapers(home.past));
 
   if (!category || res.error?.status === 404) return <Navigate to={paths.exams()} replace />;
 
@@ -36,6 +44,7 @@ export default function SubjectSelect() {
   const isClerk = (e) => /clerk/i.test(`${e.code} ${e.name?.en ?? ''}`);
   const filtered = isBank && track !== 'all' ? allExams.filter((e) => (track === 'clerk') === isClerk(e)) : allExams;
   const exams = filtered.length ? filtered : allExams;
+  const inExam = questionsInExam(allExams);
   const setTrack = (v) => {
     const next = new URLSearchParams(searchParams);
     next.delete('exam');
@@ -66,6 +75,8 @@ export default function SubjectSelect() {
         )
       }
     >
+      {home && <ExamHomeTiles home={home} pastPapers={past.data?.papers ?? []} />}
+
       {isBank && (
         <section aria-labelledby="bank-track" className="mb-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
           <h2 id="bank-track" className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -118,12 +129,17 @@ export default function SubjectSelect() {
             <CardGridSkeleton count={4} />
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" aria-busy={res.status === 'loading'}>
-              {data.subjects.map((s) => (
+              {data.subjects.map((s) => {
+                const look = subjectLook(s.code);
+                return (
                 <li key={s.code}>
                   <Link
                     to={paths.subject(category, s.code)}
-                    className={`group flex h-full items-center gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-900 dark:ring-slate-800 ${accent.ring}`}
+                    className={`group flex h-full items-center gap-4 rounded-2xl bg-white bg-gradient-to-br to-white p-4 shadow-sm ring-1 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 sm:p-5 dark:bg-slate-900 dark:to-slate-900 ${look.card} ${look.ring}`}
                   >
+                    <span className={`grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-md ${look.tile}`}>
+                      <SubjectIcon code={s.code} className="size-9" />
+                    </span>
                     <div className="min-w-0 flex-1">
                       <Localized value={s.name} as="h2" className="text-lg font-semibold text-slate-900 dark:text-white" />
                       <p className={`mt-1 flex flex-wrap gap-x-2 text-sm tabular-nums text-slate-500 transition-opacity dark:text-slate-400 ${res.status === 'loading' ? 'opacity-50' : ''}`}>
@@ -131,13 +147,20 @@ export default function SubjectSelect() {
                         <span aria-hidden="true">·</span>
                         <Localized value={topicsCount(s.topicCount)} />
                       </p>
+                      {inExam?.[s.code] > 0 && (
+                        <span className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${look.chip}`}>
+                          <Localized value={EH.inExam(inExam[s.code])} />
+                        </span>
+                      )}
                     </div>
                     <ArrowRightIcon className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-indigo-600 motion-reduce:transition-none dark:group-hover:text-indigo-400" />
                   </Link>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
+          {home?.past && <PastPapers exams={home.past} res={past} />}
         </div>
         {data && (
           <ExamInfoPanel
@@ -149,6 +172,7 @@ export default function SubjectSelect() {
           />
         )}
       </div>
+
     </FunnelLayout>
   );
 }

@@ -136,7 +136,7 @@ describe('model papers page', () => {
     expect(screen.getByTestId('search').textContent).toBe('?exam=WBSETCL_OE');
     expect(screen.getByText(/85 questions · 90 minutes .* −0.33/)).toBeInTheDocument();
     expect(screen.getByText('minimum 4 marks')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /See the real papers/ })).toHaveAttribute('href', '/mocks');
+    expect(screen.getByRole('link', { name: /See the real papers/ })).toHaveAttribute('href', '/exams/wbsetcl#past-papers');
     await user.click(screen.getByRole('button', { name: /Start paper/ }));
     expect(put).toHaveBeenCalledWith(expect.objectContaining({ meta: expect.objectContaining({ category: 'WBSETCL', topicPath: '/model-papers?exam=WBSETCL_OE' }) }));
     put.mockRestore();

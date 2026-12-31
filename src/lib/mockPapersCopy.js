@@ -26,6 +26,7 @@ export const MP = Object.freeze({
     SSC_CHSL: t('SSC CHSL', 'SSC CHSL'),
     SSC_MTS: t('SSC MTS', 'SSC MTS'),
     SSC_GD: t('SSC GD', 'SSC GD'),
+    WBSEDCL_OE: t('WBSEDCL Office Executive', 'WBSEDCL অফিস এক্সিকিউটিভ'),
     WBSETCL_OE: t('WBSETCL Office Executive', 'WBSETCL অফিস এক্সিকিউটিভ'),
   },
   difficulty: { easy: t('Easy', 'সহজ'), moderate: t('Moderate', 'মাঝারি'), hard: t('Hard', 'কঠিন') },

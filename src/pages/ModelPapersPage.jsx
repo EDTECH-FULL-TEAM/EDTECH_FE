@@ -151,7 +151,7 @@ export default function ModelPapersPage() {
       <header className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-5 text-white shadow-lg shadow-indigo-500/20 sm:p-8">
         <Localized value={MP.title[code] ?? MP.menu} as="h1" className="text-2xl font-extrabold tracking-tight sm:text-4xl" />
         {MP.intro[code] && <Localized value={MP.intro[code]} as="p" className="mt-2 max-w-3xl text-sm leading-relaxed text-indigo-50 sm:text-base" />}
-        {MP.hasRealPapers.includes(code) && <Link to="/mocks" className="mt-2 inline-block text-sm font-bold text-white underline underline-offset-2"><Localized value={MP.realPapers} /> →</Link>}
+        {MP.hasRealPapers.includes(code) && <Link to="/exams/wbsetcl#past-papers" className="mt-2 inline-block text-sm font-bold text-white underline underline-offset-2"><Localized value={MP.realPapers} /> →</Link>}
         {p && (
           <div className="mt-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
             <Localized value={MP.pattern} as="p" className="text-xs font-bold uppercase tracking-wide text-indigo-100" />

@@ -193,6 +193,8 @@ export function createHttpDataSource() {
     listModelPapers: ({ exam } = {}) => request(`/model-papers${exam ? `?exam=${encodeURIComponent(exam)}` : ''}`),
     startModelPaper: (code, body) => request(`/model-papers/${encodeURIComponent(code)}/start`, { method: 'POST', body }),
     listMockPapers: () => request('/mock-papers'),
+    // Real papers of the named exams; open to everyone, own attempts when signed in.
+    listOfficialPapers: (exams) => request(`/mock-papers/official?exams=${encodeURIComponent(exams.join(','))}`),
     getMockPaper: (paperId) => request(`/mock-papers/${encodeURIComponent(paperId)}`),
     listMyMockPaperAttempts: (paperId) => request(`/mock-papers/${encodeURIComponent(paperId)}/attempts`),
     startMockPaperAttempt: (paperId) => request(`/mock-papers/${encodeURIComponent(paperId)}/attempts`, { method: 'POST' }),

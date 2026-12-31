@@ -424,6 +424,7 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     listModelPapers: () => wait({ exam: 'WBPSC_CLERKSHIP', pattern: null, papers: [] }),
     startModelPaper: learnOffline,
     listMockPapers: () => wait({ papers: [] }),
+    listOfficialPapers: () => wait({ papers: [] }),
     getMockPaper: () => Promise.reject(new ApiError(404, 'PAPER_NOT_FOUND', 'Mock paper not found')),
     listMyMockPaperAttempts: () => wait({ attempts: [] }),
     startMockPaperAttempt: learnOffline,
