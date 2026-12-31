@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import SubjectGuide from '../components/learn/SubjectGuide';
+import SubjectGuide, { GuideFigure } from '../components/learn/SubjectGuide';
 import { GUIDE_TIPS } from '../lib/guideCopy';
 
 const realFetch = window.fetch;
@@ -14,6 +14,24 @@ afterEach(() => {
 const title = { en: 'Math', bn: 'গণিত' };
 
 describe('study buddy on the Learn page', () => {
+  it('renders a distinct 3D study object for each subject', () => {
+    const { container } = render(
+      <>
+        <GuideFigure subject="quant" />
+        <GuideFigure subject="english" />
+        <GuideFigure subject="reasoning" />
+        <GuideFigure subject="gs" />
+      </>,
+    );
+
+    expect([...container.querySelectorAll('svg[data-model]')].map((figure) => figure.dataset.model)).toEqual([
+      'calculator',
+      'book',
+      'puzzle-cube',
+      'globe',
+    ]);
+  });
+
   it('greets, types out a tip for its subject, and moves to the next tip', async () => {
     vi.useFakeTimers();
     render(<SubjectGuide subject="quant" subjectTitle={title} />);

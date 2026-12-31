@@ -5,221 +5,155 @@ import { Localized } from '../topic-hub/Localized';
 import { voiceUrl } from './SectionLesson';
 
 /**
- * The study buddy of a subject on the Learn page: a small shaded character (SVG, tilted in 3D towards the pointer)
- * who waves, blinks and greets the student, then types out a study tip while talking. 🔊 reads the tip aloud with
- * the site's Bengali voice; "Another tip" moves on. No library: SVG + CSS only.
+ * Subject-specific, softly lit 3D study objects (SVG only) paired with the existing study tips.
  */
-
 const LOOKS = {
-  quant: { skin: '#f1c27d', shirt: ['#38bdf8', '#2563eb'], eye: '#3b82f6', glow: '#7dd3fc', hair: 'short', hairColour: '#273449', glasses: true, prop: 'calc', ring: 'from-sky-50 to-blue-50 ring-sky-200 dark:from-sky-500/10 dark:to-blue-500/10 dark:ring-sky-500/30', btn: 'bg-sky-600 hover:bg-sky-500' },
-  english: { skin: '#e0ac69', shirt: ['#c4b5fd', '#7c3aed'], eye: '#7c4a1e', glow: '#f0abfc', hair: 'long', hairColour: '#4a2412', glasses: false, prop: 'book', ring: 'from-violet-50 to-fuchsia-50 ring-violet-200 dark:from-violet-500/10 dark:to-fuchsia-500/10 dark:ring-violet-500/30', btn: 'bg-violet-600 hover:bg-violet-500' },
-  reasoning: { skin: '#c68642', shirt: ['#6ee7b7', '#059669'], eye: '#4b2e12', glow: '#a7f3d0', hair: 'spiky', hairColour: '#1c1917', glasses: false, prop: 'puzzle', ring: 'from-emerald-50 to-teal-50 ring-emerald-200 dark:from-emerald-500/10 dark:to-teal-500/10 dark:ring-emerald-500/30', btn: 'bg-emerald-600 hover:bg-emerald-500' },
-  gs: { skin: '#eac086', shirt: ['#fcd34d', '#ea580c'], eye: '#5b3412', glow: '#fde68a', hair: 'bun', hairColour: '#2f1b0e', glasses: false, prop: 'globe', ring: 'from-amber-50 to-orange-50 ring-amber-200 dark:from-amber-500/10 dark:to-orange-500/10 dark:ring-amber-500/30', btn: 'bg-amber-600 hover:bg-amber-500' },
-};
-
-const HAIR = {
-  short: { front: 'M51 78 C47 42 70 28 93 30 C118 31 136 48 129 80 C124 63 112 55 99 57 C86 50 66 56 51 78 Z' },
-  spiky: { front: 'M51 78 L54 49 L64 56 L69 34 L80 49 L90 26 L100 48 L111 34 L115 53 L127 44 L129 78 C116 62 101 56 90 59 C77 56 63 62 51 78 Z' },
-  long: {
-    back: 'M46 84 C40 38 68 26 90 27 C114 26 142 40 134 86 L140 140 C127 148 113 138 111 122 L69 122 C67 138 53 148 40 140 Z',
-    front: 'M51 78 C51 47 73 35 92 36 C113 36 131 50 129 78 C114 64 100 53 89 59 C78 53 63 62 51 78 Z',
-  },
-  bun: {
-    back: 'M75 30 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0',
-    front: 'M51 79 C49 45 71 33 91 33 C113 33 132 48 129 79 C116 63 102 55 90 59 C78 55 64 63 51 79 Z',
-  },
-};
-
-/** #rrggbb lighter (amt > 0) or darker (amt < 0). */
-const tint = (hex, amt) => {
-  const n = parseInt(hex.slice(1), 16);
-  const f = (c) => Math.round(amt > 0 ? c + (255 - c) * amt : c * (1 + amt));
-  return `#${[n >> 16, (n >> 8) & 255, n & 255].map((c) => f(c).toString(16).padStart(2, '0')).join('')}`;
+  quant: { model: 'calculator', halo: '#7dd3fc', ring: 'from-sky-50 to-blue-50 ring-sky-200 dark:from-sky-500/10 dark:to-blue-500/10 dark:ring-sky-500/30', btn: 'bg-sky-600 hover:bg-sky-500' },
+  english: { model: 'book', halo: '#c4b5fd', ring: 'from-violet-50 to-fuchsia-50 ring-violet-200 dark:from-violet-500/10 dark:to-fuchsia-500/10 dark:ring-violet-500/30', btn: 'bg-violet-600 hover:bg-violet-500' },
+  reasoning: { model: 'puzzle-cube', halo: '#6ee7b7', ring: 'from-emerald-50 to-teal-50 ring-emerald-200 dark:from-emerald-500/10 dark:to-teal-500/10 dark:ring-emerald-500/30', btn: 'bg-emerald-600 hover:bg-emerald-500' },
+  gs: { model: 'globe', halo: '#fcd34d', ring: 'from-amber-50 to-orange-50 ring-amber-200 dark:from-amber-500/10 dark:to-orange-500/10 dark:ring-amber-500/30', btn: 'bg-amber-600 hover:bg-amber-500' },
 };
 
 const graphemes = (s) =>
   typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((x) => x.segment) : [...s];
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** The thing each buddy holds, drawn with a little gloss. */
-function Prop({ kind, id }) {
-  if (kind === 'calc')
-    return (
-      <g transform="translate(97 163) rotate(-8)">
-        <rect width="32" height="40" rx="7" fill="#1e293b" />
-        <rect width="32" height="40" rx="7" fill={`url(#gloss${id})`} />
-        <rect x="4" y="4" width="24" height="10" rx="3" fill="#6ee7b7" />
-        <text x="25" y="12.2" textAnchor="end" fontSize="7" fontWeight="800" fill="#065f46" fontFamily="Inter, sans-serif">
-          42
-        </text>
-        {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={4.5 + c * 8.5} y={18 + r * 7} width="6.5" height="5" rx="2" fill={c === 2 ? '#fb923c' : '#94a3b8'} />))}
-      </g>
-    );
-  if (kind === 'book')
-    return (
-      <g transform="translate(92 162) rotate(-10)">
-        <rect x="2" y="3" width="38" height="31" rx="4" fill="#9f1239" />
-        <rect width="38" height="31" rx="4" fill="#f43f5e" />
-        <rect width="38" height="31" rx="4" fill={`url(#gloss${id})`} />
-        <rect x="3" y="26" width="35" height="4" rx="1" fill="#fff1f2" />
-        <text x="19" y="18" textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff" fontFamily="Inter, sans-serif">
-          ABC
-        </text>
-      </g>
-    );
-  if (kind === 'puzzle')
-    return (
-      <g transform="translate(97 162) rotate(-12)">
-        <path d="M0 8 h10 a5 5 0 1 1 10 0 h10 v10 a5 5 0 1 0 0 10 v10 h-10 a5 5 0 1 0 -10 0 h-10 Z" fill="#facc15" />
-        <path d="M0 8 h10 a5 5 0 1 1 10 0 h10 v10 a5 5 0 1 0 0 10 v10 h-10 a5 5 0 1 0 -10 0 h-10 Z" fill={`url(#gloss${id})`} />
-        <path d="M0 8 h10 a5 5 0 1 1 10 0 h10 v10 a5 5 0 1 0 0 10 v10 h-10 a5 5 0 1 0 -10 0 h-10 Z" fill="none" stroke="#ca8a04" strokeWidth="1.2" />
-      </g>
-    );
+function Calculator({ id }) {
   return (
-    <g transform="translate(114 180)">
-      <circle r="18" fill="#2563eb" />
-      <path d="M-9 -10 c6 -2 9 3 6 7 c-3 4 2 8 -2 11 c-5 -2 -9 -9 -4 -18 Z M5 -13 c6 3 9 9 6 14 c-4 -1 -6 -6 -9 -6 c0 -4 1 -6 3 -8 Z M2 6 c5 -1 8 2 7 7 c-3 2 -6 1 -7 -2 Z" fill="#4ade80" />
-      <circle r="18" fill={`url(#orb${id})`} />
-      <ellipse cx="-6" cy="-9" rx="6" ry="3.5" fill="#fff" opacity="0.55" transform="rotate(-30 -6 -9)" />
+    <g transform="translate(28 30) rotate(-9 62 80)">
+      <path d="M47 27 130 38 130 174 47 162Z" fill="#0f172a" opacity=".2" transform="translate(4 6)" />
+      <path d="M47 27 130 38 130 174 47 162Z" fill={`url(#${id}-case)`} stroke="#172554" strokeWidth="2" />
+      <path d="M53 34 124 44 124 166 53 156Z" fill={`url(#${id}-face)`} />
+      <path d="M58 42 119 50 119 79 58 71Z" fill="#122a3a" stroke="#0f172a" strokeWidth="2" />
+      <path d="M63 47 114 54" stroke="#a5f3fc" strokeWidth="2" strokeLinecap="round" opacity=".75" />
+      <text x="114" y="68" textAnchor="end" fill="#a7f3d0" fontSize="10" fontWeight="700" fontFamily="monospace">3.1416</text>
+      {Array.from({ length: 16 }, (_, i) => {
+        const x = 59 + (i % 4) * 15;
+        const y = 84 + Math.floor(i / 4) * 17;
+        return <rect key={i} x={x} y={y} width="11" height="11" rx="2.5" fill={i % 4 === 3 ? '#2563eb' : '#64748b'} stroke="#cbd5e1" strokeOpacity=".25" />;
+      })}
+      <path d="M57 82 118 90M57 99 118 107M57 116 118 124M57 133 118 141" stroke="#fff" strokeOpacity=".08" />
+      <path d="M54 36 120 45" stroke="#fff" strokeOpacity=".45" strokeWidth="2" strokeLinecap="round" />
     </g>
   );
 }
 
-/** The character: a soft, lit "3D" look (gradients + highlights). `talking` opens and closes the mouth. */
-export function GuideFigure({ subject, talking = false }) {
+function OpenBook({ id }) {
+  return (
+    <g>
+      <ellipse cx="90" cy="177" rx="62" ry="9" fill="#312e81" opacity=".15" />
+      <path d="M27 70 Q58 54 87 75 L88 166 Q57 144 29 159Z" fill="#5b21b6" transform="translate(0 5)" />
+      <path d="M93 75 Q122 54 153 70 L151 159 Q123 144 92 166Z" fill="#5b21b6" transform="translate(0 5)" />
+      <path d="M30 67 Q59 52 88 72 L89 161 Q59 140 31 154Z" fill={`url(#${id}-pages)`} stroke="#7c3aed" strokeWidth="2" />
+      <path d="M92 72 Q121 52 150 67 L149 154 Q121 140 91 161Z" fill={`url(#${id}-pages)`} stroke="#7c3aed" strokeWidth="2" />
+      <path d="M87 73 Q90 69 93 73 L93 162 Q90 158 87 162Z" fill="#6d28d9" />
+      <path d="M38 78 Q61 68 79 80M38 88 Q61 78 79 90M39 98 Q61 88 80 100M40 108 Q61 98 80 110M41 118 Q62 108 80 120M100 80 Q119 68 141 78M99 90 Q119 78 141 88M99 100 Q119 88 140 98M99 110 Q119 98 140 108M98 120 Q119 108 139 118" fill="none" stroke="#a8a29e" strokeWidth="1.4" strokeLinecap="round" opacity=".7" />
+      <path d="M33 70 Q57 58 83 75M97 75 Q123 58 147 70" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".6" />
+      <path d="M119 61 126 58 125 83 120 79Z" fill="#e11d48" />
+    </g>
+  );
+}
+
+function PuzzleCube({ id }) {
+  return (
+    <g>
+      <ellipse cx="91" cy="177" rx="56" ry="9" fill="#064e3b" opacity=".2" />
+      <path d="M39 81 86 54 143 77 98 107Z" fill={`url(#${id}-top)`} stroke="#334155" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M39 81 98 107 98 168 39 140Z" fill={`url(#${id}-front)`} stroke="#334155" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M98 107 143 77 143 139 98 168Z" fill={`url(#${id}-side)`} stroke="#334155" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M58 70 111 97M76 59 129 84M58 90 58 149M78 99 78 159M39 101 98 128M39 120 98 147M120 92 120 154M98 127 143 98M98 148 143 119" fill="none" stroke="#e2e8f0" strokeWidth="2.5" strokeOpacity=".78" />
+      <path d="M44 84 85 61" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".65" />
+    </g>
+  );
+}
+
+function Globe({ id }) {
+  return (
+    <g>
+      <ellipse cx="90" cy="181" rx="51" ry="8" fill="#78350f" opacity=".18" />
+      <path d="M88 147 75 172M93 147 108 172" stroke="#64748b" strokeWidth="5" strokeLinecap="round" />
+      <path d="M72 172 Q91 166 111 172 L119 181 Q92 187 64 181Z" fill={`url(#${id}-gold)`} stroke="#92400e" strokeWidth="1.5" />
+      <path d="M90 45V155" stroke="#64748b" strokeWidth="3" />
+      <circle cx="90" cy="100" r="51" fill={`url(#${id}-earth)`} stroke="#1e3a5f" strokeWidth="2" />
+      <clipPath id={`${id}-clip`}><circle cx="90" cy="100" r="49" /></clipPath>
+      <g clipPath={`url(#${id}-clip)`}>
+        <path d="M58 70 68 62 80 65 83 75 77 81 82 88 73 94 69 106 61 103 58 91 51 86ZM91 77 103 72 109 79 120 76 129 87 123 94 127 104 117 109 111 122 102 120 99 109 91 104 95 95 86 88ZM79 111 88 115 92 126 87 141 80 135 77 123ZM130 58 151 67 157 89 149 102 140 93Z" fill="#69a86c" stroke="#3f7750" strokeWidth="1.5" />
+        <ellipse cx="90" cy="100" rx="22" ry="50" fill="none" stroke="#e0f2fe" strokeOpacity=".55" strokeWidth="1.4" />
+        <ellipse cx="90" cy="100" rx="42" ry="50" fill="none" stroke="#e0f2fe" strokeOpacity=".42" strokeWidth="1.2" />
+        <path d="M40 100H140M47 78Q90 91 133 78M47 122Q90 109 133 122" fill="none" stroke="#e0f2fe" strokeOpacity=".45" strokeWidth="1.3" />
+      </g>
+      <path d="M55 76Q68 53 91 50" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="4" strokeLinecap="round" />
+      <path d="M46 100A44 44 0 0 0 134 100" fill="none" stroke={`url(#${id}-gold)`} strokeWidth="4" />
+    </g>
+  );
+}
+
+/** A softly lit, pointer-tilting model for the selected subject. */
+export function GuideFigure({ subject }) {
   const look = LOOKS[subject] || LOOKS.quant;
   const id = useId().replace(/:/g, '');
-  const hair = HAIR[look.hair];
-  const skinLight = tint(look.skin, 0.35);
-  const skinDark = tint(look.skin, -0.22);
-  const u = (name) => `url(#${name}${id})`;
   return (
-    <svg viewBox="0 0 180 220" className="guide-figure h-full w-full overflow-visible" aria-hidden="true">
+    <svg viewBox="0 0 180 220" data-model={look.model} className="guide-figure h-full w-full overflow-visible" aria-hidden="true">
       <defs>
-        <radialGradient id={`skin${id}`} cx="0.38" cy="0.32" r="0.75">
-          <stop offset="0" stopColor={skinLight} />
-          <stop offset="0.55" stopColor={look.skin} />
-          <stop offset="1" stopColor={skinDark} />
+        <radialGradient id={`${id}-halo`}>
+          <stop stopColor={look.halo} stopOpacity=".42" />
+          <stop offset="1" stopColor={look.halo} stopOpacity="0" />
         </radialGradient>
-        <radialGradient id={`limb${id}`} cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor={skinLight} />
-          <stop offset="1" stopColor={skinDark} />
-        </radialGradient>
-        <linearGradient id={`hair${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0" stopColor={tint(look.hairColour, 0.28)} />
-          <stop offset="1" stopColor={look.hairColour} />
+        <linearGradient id={`${id}-case`} x2="1" y2="1">
+          <stop stopColor="#475569" />
+          <stop offset=".55" stopColor="#1e293b" />
+          <stop offset="1" stopColor="#020617" />
         </linearGradient>
-        <linearGradient id={`shirt${id}`} x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0" stopColor={look.shirt[0]} />
-          <stop offset="1" stopColor={look.shirt[1]} />
+        <linearGradient id={`${id}-face`} x2="1" y2="1">
+          <stop stopColor="#334155" />
+          <stop offset="1" stopColor="#0f172a" />
         </linearGradient>
-        <linearGradient id={`shirtDark${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={look.shirt[1]} />
-          <stop offset="1" stopColor={tint(look.shirt[1], -0.3)} />
+        <linearGradient id={`${id}-pages`} x2=".9" y2="1">
+          <stop stopColor="#fffdf5" />
+          <stop offset=".7" stopColor="#f5f0e4" />
+          <stop offset="1" stopColor="#d6d3d1" />
         </linearGradient>
-        <linearGradient id={`gloss${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.35" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+        <linearGradient id={`${id}-top`} x2="0" y2="1">
+          <stop stopColor="#fef08a" />
+          <stop offset="1" stopColor="#ca8a04" />
         </linearGradient>
-        <radialGradient id={`orb${id}`} cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.15" />
-          <stop offset="1" stopColor="#0f172a" stopOpacity="0.35" />
+        <linearGradient id={`${id}-front`} x2="1" y2="1">
+          <stop stopColor="#34d399" />
+          <stop offset="1" stopColor="#047857" />
+        </linearGradient>
+        <linearGradient id={`${id}-side`} x2="1" y2="1">
+          <stop stopColor="#fb7185" />
+          <stop offset="1" stopColor="#be123c" />
+        </linearGradient>
+        <radialGradient id={`${id}-earth`} cx=".32" cy=".26" r=".78">
+          <stop stopColor="#60a5fa" />
+          <stop offset=".72" stopColor="#2563eb" />
+          <stop offset="1" stopColor="#172554" />
         </radialGradient>
-        <radialGradient id={`halo${id}`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor={look.glow} stopOpacity="0.9" />
-          <stop offset="0.6" stopColor={look.glow} stopOpacity="0.35" />
-          <stop offset="1" stopColor={look.glow} stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`iris${id}`} cx="0.5" cy="0.4" r="0.6">
-          <stop offset="0" stopColor={tint(look.eye, 0.35)} />
-          <stop offset="1" stopColor={tint(look.eye, -0.35)} />
-        </radialGradient>
+        <linearGradient id={`${id}-gold`} x2="1" y2="1">
+          <stop stopColor="#fde68a" />
+          <stop offset=".48" stopColor="#d97706" />
+          <stop offset="1" stopColor="#78350f" />
+        </linearGradient>
       </defs>
-      {/* glowing halo and a few sparkles behind the buddy */}
-      <circle cx="90" cy="98" r="78" fill={u('halo')} />
-      <circle cx="90" cy="98" r="66" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.2" strokeDasharray="2 6" />
-      <g fill="#fff">
-        <path d="M150 52 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5 Z" opacity="0.9" />
-        <path d="M22 70 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z" opacity="0.7" />
-        <circle cx="160" cy="118" r="2" opacity="0.7" />
-      </g>
-      <ellipse className="guide-shadow" cx="90" cy="213" rx="48" ry="6" fill="#0f172a" opacity="0.22" />
-      <g className="guide-breathe">
-        {/* hoodie: body, hood behind the neck, strings, pocket, soft light on the shoulder */}
-        <path d="M36 212 C36 160 54 140 90 140 C126 140 144 160 144 212 Z" fill={u('shirt')} />
-        <path d="M118 146 C136 158 144 180 144 212 L120 212 C126 186 124 164 118 146 Z" fill={u('shirtDark')} opacity="0.55" />
-        <path d="M50 160 C58 148 72 143 84 142" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="4" strokeLinecap="round" />
-        <path d="M64 146 C66 160 78 166 90 166 C102 166 114 160 116 146 C106 140 74 140 64 146 Z" fill={u('shirtDark')} />
-        <rect x="82" y="118" width="16" height="30" rx="7" fill={skinDark} />
-        <path d="M84 162 v18 M96 162 v18" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
-        <circle cx="84" cy="182" r="2.4" fill="#fff" />
-        <circle cx="96" cy="182" r="2.4" fill="#fff" />
-        {/* arm holding the subject's prop */}
-        <path d="M131 155 C142 172 136 187 121 189" fill="none" stroke={u('shirtDark')} strokeWidth="17" strokeLinecap="round" />
-        <Prop kind={look.prop} id={id} />
-        <circle cx="117" cy="188" r="8.5" fill={u('limb')} />
-        {/* waving arm */}
-        <g className="guide-wave">
-          <path d="M52 154 C40 140 34 128 32 116" fill="none" stroke={u('shirt')} strokeWidth="17" strokeLinecap="round" />
-          <path d="M25 99 v-7 M30 97 v-9 M35 98 v-8" stroke={look.skin} strokeWidth="4.5" strokeLinecap="round" />
-          <circle cx="31" cy="107" r="10.5" fill={u('limb')} />
-        </g>
-        {/* head */}
-        <g transform="translate(0 11)">
-          <g className="guide-head">
-            {hair.back && <path d={hair.back} fill={u('hair')} />}
-            <ellipse cx="52" cy="84" rx="7.5" ry="9" fill={u('limb')} />
-            <ellipse cx="128" cy="84" rx="7.5" ry="9" fill={u('limb')} />
-            <path d="M52 80 C52 52 70 40 90 40 C110 40 128 52 128 80 C128 104 112 120 90 120 C68 120 52 104 52 80 Z" fill={u('skin')} />
-            <path d={hair.front} fill={u('hair')} />
-            <path d="M68 46 C78 39 92 37 104 40" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="4" strokeLinecap="round" />
-            <path d="M68 71 q8 -5 15 -1 M97 70 q7 -4 15 1" fill="none" stroke={look.hairColour} strokeWidth="2.8" strokeLinecap="round" />
-            <g className="guide-blink">
-              <ellipse cx="76" cy="84" rx="7.2" ry="8.2" fill="#fff" />
-              <ellipse cx="104" cy="84" rx="7.2" ry="8.2" fill="#fff" />
-              <circle cx="77" cy="85" r="5.4" fill={u('iris')} />
-              <circle cx="105" cy="85" r="5.4" fill={u('iris')} />
-              <circle cx="77" cy="85" r="2.6" fill="#0f172a" />
-              <circle cx="105" cy="85" r="2.6" fill="#0f172a" />
-              <circle cx="79" cy="82.4" r="1.8" fill="#fff" />
-              <circle cx="107" cy="82.4" r="1.8" fill="#fff" />
-              <circle cx="75.4" cy="87.4" r="0.9" fill="#fff" opacity="0.8" />
-              <circle cx="103.4" cy="87.4" r="0.9" fill="#fff" opacity="0.8" />
-            </g>
-            {look.glasses && (
-              <g fill="#e0f2fe" fillOpacity="0.18" stroke="#1e293b" strokeWidth="2.4">
-                <rect x="65" y="74" width="23" height="20" rx="8" />
-                <rect x="93" y="74" width="23" height="20" rx="8" />
-                <path d="M88 82 q2.5 -2 5 0" fill="none" />
-                <path d="M68 78 l6 -2" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.6" strokeLinecap="round" />
-              </g>
-            )}
-            <path d="M88 92 q2 4 4 0" fill="none" stroke={skinDark} strokeWidth="2" strokeLinecap="round" />
-            <ellipse cx="66" cy="98" rx="6" ry="3.6" fill="#fb7185" opacity="0.35" />
-            <ellipse cx="114" cy="98" rx="6" ry="3.6" fill="#fb7185" opacity="0.35" />
-            {talking ? (
-              <g className="guide-talk">
-                <ellipse cx="90" cy="102" rx="7" ry="5" fill="#7f1d1d" />
-                <ellipse cx="90" cy="105" rx="4" ry="2" fill="#fb7185" />
-              </g>
-            ) : (
-              <path d="M80 99 Q90 109 100 99 Q90 104 80 99 Z" fill="#7f1d1d" stroke="#7f1d1d" strokeWidth="2" strokeLinejoin="round" />
-            )}
-          </g>
-        </g>
-      </g>
+      <ellipse cx="90" cy="104" rx="82" ry="88" fill={`url(#${id}-halo)`} />
+      <ellipse cx="90" cy="187" rx="54" ry="8" fill="#0f172a" opacity=".12" />
+      {look.model === 'calculator' && <Calculator id={id} />}
+      {look.model === 'book' && <OpenBook id={id} />}
+      {look.model === 'puzzle-cube' && <PuzzleCube id={id} />}
+      {look.model === 'globe' && <Globe id={id} />}
     </svg>
   );
 }
 
 export default function SubjectGuide({ subject, subjectTitle, variant = 'card', className = '' }) {
-  const hero = variant === 'hero'; // inside a page's coloured top box: no card of its own, a bigger figure
+  const hero = variant === 'hero';
   const look = LOOKS[subject] || LOOKS.quant;
   const tips = GUIDE_TIPS[subject] || GUIDE_TIPS.quant;
   const auth = useOptionalAuth();
   const firstName = auth?.user?.name?.split(/\s+/)[0] || '';
   const [tipIndex, setTipIndex] = useState(0);
-  const [shown, setShown] = useState(1); // how much of the tip is typed out, 0..1
+  const [shown, setShown] = useState(1);
   const [speaking, setSpeaking] = useState(false);
   const [voiceNote, setVoiceNote] = useState(false);
   const stage = useRef(null);
@@ -227,12 +161,10 @@ export default function SubjectGuide({ subject, subjectTitle, variant = 'card', 
   const tip = tips[tipIndex % tips.length];
   const parts = useMemo(() => ({ en: graphemes(tip.en), bn: graphemes(tip.bn) }), [tip]);
 
-  // A new subject starts with its first tip.
   useEffect(() => {
     setTipIndex(0);
   }, [subject]);
 
-  // Type the tip out; the mouth moves while it does.
   useEffect(() => {
     if (reducedMotion()) {
       setShown(1);
@@ -249,7 +181,6 @@ export default function SubjectGuide({ subject, subjectTitle, variant = 'card', 
     return () => clearInterval(timer);
   }, [parts]);
 
-  // Stop the voice when the tip or subject changes, or the page closes.
   useEffect(
     () => () => {
       audio.current?.pause();
@@ -259,7 +190,6 @@ export default function SubjectGuide({ subject, subjectTitle, variant = 'card', 
   );
 
   const typed = (lang) => parts[lang].slice(0, Math.ceil(parts[lang].length * shown)).join('');
-  const typing = shown < 1;
 
   const listen = async () => {
     setVoiceNote(false);
@@ -302,14 +232,9 @@ export default function SubjectGuide({ subject, subjectTitle, variant = 'card', 
           : `relative flex items-end gap-3 overflow-hidden rounded-3xl bg-linear-to-br p-4 ring-1 sm:gap-5 sm:p-5 ${look.ring} ${className}`
       }
     >
-      <div
-        ref={stage}
-        onPointerMove={tilt}
-        onPointerLeave={untilt}
-        className={`guide-stage shrink-0 ${hero ? 'h-28 w-22 sm:h-32 sm:w-26' : 'h-36 w-28 sm:h-44 sm:w-36'}`}
-      >
+      <div ref={stage} onPointerMove={tilt} onPointerLeave={untilt} className={`guide-stage shrink-0 ${hero ? 'h-36 w-28 sm:h-40 sm:w-32' : 'h-36 w-28 sm:h-44 sm:w-36'}`}>
         <div className="guide-tilt h-full w-full">
-          <GuideFigure subject={subject} talking={typing || speaking} />
+          <GuideFigure subject={subject} />
         </div>
       </div>
       <div
@@ -322,12 +247,10 @@ export default function SubjectGuide({ subject, subjectTitle, variant = 'card', 
           <Localized value={GUIDE.hi(firstName)} /> <Localized value={GUIDE.iAm(subjectTitle)} className="font-semibold text-slate-600 dark:text-slate-300" />
         </p>
         <p className={`mt-1 ${hero ? 'min-h-10' : 'min-h-12'} text-slate-800 dark:text-slate-100`} aria-live="polite">
-          <span className="sr-only">
-            <Localized value={tip} />
-          </span>
+          <span className="sr-only"><Localized value={tip} /></span>
           <span aria-hidden="true">
             <Localized value={{ en: typed('en'), bn: typed('bn') }} />
-            {typing && <span className="guide-caret ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 bg-current" />}
+            {shown < 1 && <span className="guide-caret ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 bg-current" />}
           </span>
         </p>
         <div className={`${hero ? 'mt-2' : 'mt-3'} flex flex-wrap items-center gap-2`}>

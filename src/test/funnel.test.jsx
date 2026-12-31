@@ -48,6 +48,15 @@ describe('selection funnel', () => {
 
     const cards = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.match(/^\/exams\/[a-z-]+$/));
     expect(cards.map((a) => a.getAttribute('href'))).toEqual(['/exams/ssc', '/exams/bank', '/exams/wbpsc', '/exams/wb-post', '/exams/wb-police', '/exams/wbsetcl', '/exams/asrb']);
+    expect(cards.map((card) => card.querySelector('svg[data-category-model]')?.dataset.categoryModel)).toEqual([
+      'SSC',
+      'BANK',
+      'WBPSC',
+      'WB_POST',
+      'WB_POLICE',
+      'WBSETCL',
+      'ASRB',
+    ]);
     const ssc = cards[0];
     for (const exam of ['CGL', 'CHSL', 'MTS']) expect(within(ssc).getByText(exam)).toBeInTheDocument();
     expect(within(cards[1]).getByText('IBPS PO')).toBeInTheDocument();
