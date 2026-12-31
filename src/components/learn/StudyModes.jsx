@@ -9,8 +9,8 @@ import { Localized } from '../topic-hub/Localized';
 
 export const MODE_KEYS = ['quick', 'detailed', 'practice', 'revision', 'exam'];
 const card = 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5 dark:bg-slate-900 dark:ring-slate-800';
-// Learn practice draws on the WBPSC question pool, the exam this app prepares for first.
-const CATEGORY = 'WBPSC';
+// The chapter says whose question pool it practises (chapter.practiceCategory); most use WBPSC's.
+const DEFAULT_CATEGORY = 'WBPSC';
 
 /** Quick / Detailed / Practice / Revision / Exam. Detailed is the full lesson page as it was. */
 export function ModeTabs({ mode, onMode }) {
@@ -34,13 +34,13 @@ export function ModeTabs({ mode, onMode }) {
   );
 }
 
-function Arena({ subject, topic, title, goal }) {
+function Arena({ category, subject, topic, title, goal }) {
   const source = useDataSource();
-  const practice = useMemo(() => source.practiceSource({ category: CATEGORY, subject, topic }), [source, subject, topic]);
+  const practice = useMemo(() => source.practiceSource({ category, subject, topic }), [source, category, subject, topic]);
   return <PracticeArena source={practice} topicName={title} initialGoal={goal} />;
 }
 
-function QuickMode({ lesson, subject, topic, title, renderExample }) {
+function QuickMode({ category, lesson, subject, topic, title, renderExample }) {
   const example = lesson?.levels.find((l) => l.level === 'basic')?.examples?.[0];
   return (
     <div className="space-y-5">
@@ -52,7 +52,7 @@ function QuickMode({ lesson, subject, topic, title, renderExample }) {
       )}
       <section>
         <Localized value={MODES.quickPractice} as="h2" className="mb-3 text-lg font-bold text-slate-900 dark:text-white" />
-        <Arena subject={subject} topic={topic} title={title} goal={5} />
+        <Arena category={category} subject={subject} topic={topic} title={title} goal={5} />
       </section>
     </div>
   );
@@ -116,7 +116,7 @@ function RevisionMode({ lesson, isMath, status, subject }) {
   );
 }
 
-function ExamMode({ subject, topic, title }) {
+function ExamMode({ category, subject, topic, title }) {
   const [open, setOpen] = useState(false);
   return (
     <section className={card}>
@@ -124,19 +124,19 @@ function ExamMode({ subject, topic, title }) {
       <button type="button" onClick={() => setOpen(true)} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-rose-600 px-5 text-sm font-bold text-white hover:bg-rose-500">
         ⏱️ <Localized value={MODES.startExam} className="ml-2" />
       </button>
-      {open && <GkMockDialog open onClose={() => setOpen(false)} category={CATEGORY} subject={subject} topics={[topic]} name={title} topicNames={{ [topic]: title }} />}
+      {open && <GkMockDialog open onClose={() => setOpen(false)} category={category} subject={subject} topics={[topic]} name={title} topicNames={{ [topic]: title }} />}
     </section>
   );
 }
 
 /**
  * The selected study mode's panel (everything but Detailed, which is the chapter page itself).
- * @param {{ mode: string, lesson: object|null, isMath: boolean, subject: string, topic: string, title: {en,bn}, status: object, renderExample: (example) => React.ReactNode }} props
+ * @param {{ mode: string, category?: string, lesson: object|null, isMath: boolean, subject: string, topic: string, title: {en,bn}, status: object, renderExample: (example) => React.ReactNode }} props
  */
-export default function ModePanel({ mode, lesson, isMath, subject, topic, title, status, renderExample }) {
-  if (mode === 'quick') return <QuickMode lesson={lesson} subject={subject} topic={topic} title={title} renderExample={renderExample} />;
-  if (mode === 'practice') return <Arena subject={subject} topic={topic} title={title} />;
+export default function ModePanel({ mode, category = DEFAULT_CATEGORY, lesson, isMath, subject, topic, title, status, renderExample }) {
+  if (mode === 'quick') return <QuickMode category={category} lesson={lesson} subject={subject} topic={topic} title={title} renderExample={renderExample} />;
+  if (mode === 'practice') return <Arena category={category} subject={subject} topic={topic} title={title} />;
   if (mode === 'revision') return <RevisionMode lesson={lesson} isMath={isMath} status={{ ...status, topic }} subject={subject} />;
-  if (mode === 'exam') return <ExamMode subject={subject} topic={topic} title={title} />;
+  if (mode === 'exam') return <ExamMode category={category} subject={subject} topic={topic} title={title} />;
   return null;
 }

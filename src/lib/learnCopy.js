@@ -1,6 +1,15 @@
 /** Copy for the Learn section: home, subject, chapter and quiz pages. English + Bengali. */
 const t = (en, bn) => ({ en, bn });
 
+/** Learn subject names, by API code: tabs, breadcrumbs and quiz headers. */
+export const LEARN_SUBJECT_NAMES = Object.freeze({
+  quant: t('Math', 'গণিত'),
+  english: t('English', 'ইংরেজি'),
+  reasoning: t('Reasoning', 'যুক্তি'),
+  gs: t('GK', 'সাধারণ জ্ঞান'),
+  bengali: t('Bengali', 'বাংলা'),
+});
+
 export const LEARN = Object.freeze({
   brandTagline: t('Learn Math and English step by step, in English and বাংলা.', 'ধাপে ধাপে গণিত ও ইংরেজি শেখো — বাংলা ও English-এ।'),
   homeBadge: t('Free · English + বাংলা', 'বিনামূল্যে · বাংলা + English'),

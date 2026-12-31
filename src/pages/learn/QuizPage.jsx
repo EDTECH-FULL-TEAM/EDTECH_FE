@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDataSource } from '../../app/DataSourceContext';
-import { LEARN, QUIZ_LEVELS, TONES } from '../../lib/learnCopy';
+import { LEARN, LEARN_SUBJECT_NAMES, QUIZ_LEVELS, TONES } from '../../lib/learnCopy';
 import { levelProgress, pushLevel, recordQuiz } from '../../lib/learnProgress';
 import { useOptionalAuth } from '../../app/AuthContext';
 import SourceCheckBadge from '../../components/practice/SourceCheckBadge';
@@ -411,7 +411,7 @@ export default function QuizPage() {
     <PageShell className={`max-w-3xl pt-6 sm:pt-8 ${phase === 'running' ? 'pb-36' : 'pb-16'}`}>
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-slate-500 dark:text-slate-400">
         <Link to={learnPaths.subject(subject)} className="hover:text-indigo-600 hover:underline">
-          <Localized value={subject === 'quant' ? { en: 'Math', bn: 'গণিত' } : { en: 'English', bn: 'ইংরেজি' }} />
+          <Localized value={LEARN_SUBJECT_NAMES[subject] ?? LEARN_SUBJECT_NAMES.english} />
         </Link>
         <span aria-hidden="true">›</span>
         <Link to={learnPaths.chapter(subject, topic)} className="hover:text-indigo-600 hover:underline">

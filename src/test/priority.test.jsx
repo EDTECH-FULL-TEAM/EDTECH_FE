@@ -62,6 +62,11 @@ describe('priority tags', () => {
 
   it('the legend states the rule in numbers', async () => {
     renderWith(<PriorityLegend />);
-    expect(await screen.findByText(/from 10 WBPSC past papers.*at least 10% of the subject's questions and asked in at least 80% of papers/)).toBeInTheDocument();
+    expect(await screen.findByText(/from 10 past papers.*at least 10% of the subject's questions and asked in at least 80% of papers/)).toBeInTheDocument();
+  });
+
+  it('the legend names the exam only when the papers are that exam\'s own', async () => {
+    renderWith(<PriorityLegend />, vi.fn(async () => ({ ...priorities, paperCount: 2, examName: 'WBSETCL Office Executive' })));
+    expect(await screen.findByText(/from 2 WBSETCL Office Executive past papers/)).toBeInTheDocument();
   });
 });

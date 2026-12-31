@@ -7,6 +7,7 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { HIGHLIGHT_CLASS, highlightParts } from './Localized';
 import ExamChart from './ExamChart';
+import ReasonFigure from './ReasonFigure';
 
 /*
  * The Markdown + KaTeX renderer behind <Localized markdown>, <MathMarkdown> and <Tex>. It is large (KaTeX alone is
@@ -74,10 +75,11 @@ const Table = ({ children }) => (
     <table>{children}</table>
   </div>
 );
-// A ```chart block is drawn as a chart; any other code block stays as it is.
+// A ```chart block is drawn as a chart and a ```figure block as a picture; any other code block stays as it is.
 const Pre = ({ children, node, ...rest }) => {
   const code = node?.children?.[0];
   if (code?.properties?.className?.includes('language-chart')) return <ExamChart source={code.children?.[0]?.value ?? ''} />;
+  if (code?.properties?.className?.includes('language-figure')) return <ReasonFigure source={code.children?.[0]?.value ?? ''} />;
   return <pre {...rest}>{children}</pre>;
 };
 const BLOCK_COMPONENTS = { a: Anchor, table: Table, pre: Pre };

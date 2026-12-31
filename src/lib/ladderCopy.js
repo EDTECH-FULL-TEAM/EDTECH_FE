@@ -18,7 +18,7 @@ export const LADDER_COPY = Object.freeze({
     competitive: { icon: '🟡', title: t('Competitive practice', 'প্রতিযোগিতার অনুশীলন'), what: t('Apply the concept: Intermediate lesson and quiz.', 'ধারণা প্রয়োগ: ইন্টারমিডিয়েট পাঠ ও কুইজ।'), action: t('Intermediate quiz', 'ইন্টারমিডিয়েট কুইজ') },
     advanced: { icon: '🟠', title: t('Advanced', 'উচ্চতর'), what: t('Tricky questions: Advanced lesson and quiz.', 'জটিল প্রশ্ন: অ্যাডভান্সড পাঠ ও কুইজ।'), action: t('Advanced quiz', 'অ্যাডভান্সড কুইজ') },
     exam: { icon: '🔴', title: t('Exam level', 'পরীক্ষার মান'), what: t('Timed, exam-style questions until this chapter shows "strong".', 'সময় ধরে পরীক্ষার ধাঁচের প্রশ্ন, যতক্ষণ না অধ্যায়টি "শক্তিশালী" দেখায়।'), action: t('Exam mode', 'পরীক্ষা মোড') },
-    pyq: { icon: '🏆', title: t('PYQ challenge', 'আগের প্রশ্নের চ্যালেঞ্জ'), what: t('Real WBPSC past-paper questions: answer 10, solve 60%.', 'আসল WBPSC আগের প্রশ্ন: ১০টির উত্তর দাও, ৬০% সঠিক।'), action: t('Past-paper questions', 'আগের প্রশ্ন') },
+    pyq: { icon: '🏆', title: t('PYQ challenge', 'আগের প্রশ্নের চ্যালেঞ্জ'), what: t('Real past-paper questions: answer 10, solve 60%.', 'আগের পরীক্ষার আসল প্রশ্ন: ১০টির উত্তর দাও, ৬০% সঠিক।'), action: t('Past-paper questions', 'আগের প্রশ্ন') },
   },
   pyqCount: (solved, attempted, total) => t(`${solved} solved · ${attempted} of ${total} answered`, `${bnDigits(solved)}টি সঠিক · ${bnDigits(total)}টির মধ্যে ${bnDigits(attempted)}টির উত্তর`),
   best: (c, n) => t(`Best ${c}/${n}`, `সেরা ${bnDigits(c)}/${bnDigits(n)}`),

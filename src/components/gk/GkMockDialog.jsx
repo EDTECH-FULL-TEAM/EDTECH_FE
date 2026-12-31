@@ -23,12 +23,13 @@ const pick = (v, l) => v?.[l] || v?.en || '';
  * timer and language in the usual setup dialog. "Whole subject" means all General
  * Studies of the chosen exam category.
  *
- * Also used by Learn's Exam mode for Math and English chapters (`subject`, default General Studies).
+ * Also used by the exam pages' subject mock (components/mock/SubjectMockPanel) and by Learn's Exam mode for Math and English chapters (`subject`, default General Studies).
  *
- * @param {{ open: boolean, onClose: () => void, category: string, subject?: string, topics: string[], name: {en,bn}, topicNames: Record<string,{en,bn}> }} props
+ * @param {{ open: boolean, onClose: () => void, category: string, subject?: string, topics: string[], name: {en,bn}, topicNames: Record<string,{en,bn}>,
+ *   subjectName?: {en,bn}, chooseScope?: boolean }} props  `chooseScope` false: the chapters (or, with none, the whole subject) are already decided
  */
-export default function GkMockDialog({ open, onClose, category = 'WBPSC', subject = 'gs', topics, name, topicNames = {} }) {
-  const subjectName = SUBJECT_NAMES[subject] ?? SUBJECT_NAMES.gs;
+export default function GkMockDialog({ open, onClose, category = 'WBPSC', subject = 'gs', topics, name, topicNames = {}, subjectName: givenName, chooseScope = true }) {
+  const subjectName = givenName ?? SUBJECT_NAMES[subject] ?? SUBJECT_NAMES.gs;
   const source = useDataSource();
   const navigate = useNavigate();
   const location = useLocation();
@@ -72,7 +73,7 @@ export default function GkMockDialog({ open, onClose, category = 'WBPSC', subjec
       onClose={onClose}
       onStart={start}
       topicName={name}
-      subjectName={subjectName}
+      subjectName={chooseScope || !name ? subjectName : undefined}
       loginHref={needsLogin ? loginPath(location) : null}
     />
   );

@@ -3,7 +3,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDataSource } from '../../app/DataSourceContext';
 import { useStudyHeartbeat } from '../../hooks/useStudyHeartbeat';
 import { useResource } from '../../hooks/useResource';
-import { LEARN, LEVEL_META, QUIZ_LEVELS, TONES } from '../../lib/learnCopy';
+import { LEARN, LEARN_SUBJECT_NAMES, LEVEL_META, QUIZ_LEVELS, TONES } from '../../lib/learnCopy';
 import { lessonProgress, levelProgress, rememberChapter, toggleLessonBookmark, updateLessonProgress } from '../../lib/learnProgress';
 import { codeFromSlug, learnPaths, subjectCodeFromSlug } from '../../lib/routes';
 import FromYourCourse from '../../components/course/FromYourCourse';
@@ -18,11 +18,6 @@ import { ArrowRightIcon } from '../../components/topic-hub/icons';
 import { CardGridSkeleton, LoadError } from '../funnel/FunnelLayout';
 
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6 dark:bg-slate-900 dark:ring-slate-800';
-const SUBJECT_LABELS = {
-  quant: { en: 'Math', bn: 'গণিত' },
-  english: { en: 'English', bn: 'ইংরেজি' },
-  reasoning: { en: 'Reasoning', bn: 'যুক্তি' },
-};
 // Subjects whose chapters have question-type pattern guides (db/patterns/<subject>).
 const PATTERN_SUBJECTS = ['quant', 'reasoning'];
 
@@ -488,7 +483,7 @@ export default function ChapterPage() {
         </Link>
         <span aria-hidden="true">›</span>
         <Link to={learnPaths.subject(subject)} className="hover:text-indigo-600 hover:underline">
-          <Localized value={SUBJECT_LABELS[subject] ?? SUBJECT_LABELS.english} />
+          <Localized value={LEARN_SUBJECT_NAMES[subject] ?? LEARN_SUBJECT_NAMES.english} />
         </Link>
       </nav>
 
@@ -523,6 +518,7 @@ export default function ChapterPage() {
           {mode !== 'detailed' && (
             <ModePanel
               mode={mode}
+              category={data.practiceCategory}
               lesson={data.lesson}
               isMath={subject === 'quant'}
               subject={subject}

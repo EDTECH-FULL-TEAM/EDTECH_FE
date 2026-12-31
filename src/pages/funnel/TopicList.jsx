@@ -6,6 +6,7 @@ import { useResource } from '../../hooks/useResource';
 import { FUNNEL, pyqsCount, questionsCount } from '../../lib/i18n';
 import { categoryFromSlug, codeFromSlug, paths } from '../../lib/routes';
 import { Localized } from '../../components/topic-hub/Localized';
+import SubjectMockPanel from '../../components/mock/SubjectMockPanel';
 import FunnelLayout, { CardGridSkeleton, LoadError } from './FunnelLayout';
 
 // Whether a chapter is named in an official syllabus of this category's exams.
@@ -78,6 +79,7 @@ export default function TopicList() {
         <CardGridSkeleton count={6} height="h-40" />
       ) : (
         <div className="space-y-5" aria-busy={res.status === 'loading'}>
+          <SubjectMockPanel key={`${category}:${subject}`} category={category} subject={subject} subjectName={data.subject.name} topics={data.topics} />
           {category === 'WBPSC' && subject === 'english' && (
             <>
               <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">

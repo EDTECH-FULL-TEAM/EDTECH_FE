@@ -4,7 +4,7 @@ import { useOptionalAuth } from '../../app/AuthContext';
 import { useDataSource } from '../../app/DataSourceContext';
 import { useResource } from '../../hooks/useResource';
 import { useLanguagePreference } from '../../hooks/useLanguagePreference';
-import { LEARN, QUIZ_LEVELS } from '../../lib/learnCopy';
+import { LEARN, LEARN_SUBJECT_NAMES, QUIZ_LEVELS } from '../../lib/learnCopy';
 import { lastChapter, levelCleared, levelProgress } from '../../lib/learnProgress';
 import { learnPaths, subjectCodeFromSlug } from '../../lib/routes';
 import PageShell from '../../components/navigation/PageShell';
@@ -17,10 +17,12 @@ import SubjectGuide from '../../components/learn/SubjectGuide';
 import CustomTestLauncher from '../../components/custom-test/CustomTestLauncher';
 
 const SUBJECT_TABS = [
-  { code: 'quant', emoji: '🔢', title: { en: 'Math', bn: 'গণিত' } },
-  { code: 'english', emoji: '🔤', title: { en: 'English', bn: 'ইংরেজি' } },
-  { code: 'reasoning', emoji: '🧩', title: { en: 'Reasoning', bn: 'যুক্তি' } },
-  { code: 'gs', emoji: '🌏', title: { en: 'GK', bn: 'সাধারণ জ্ঞান' } },
+  { code: 'quant', emoji: '🔢' },
+  { code: 'english', emoji: '🔤' },
+  { code: 'reasoning', emoji: '🧩' },
+  { code: 'gs', emoji: '🌏' },
+  // Only these exams ask Bengali: the tab shows to their students, and to anyone already on the page.
+  { code: 'bengali', emoji: '📜', exams: ['WBSETCL_OE'] },
 ];
 
 // One colour per card, cycling, so a long grid stays easy to scan.
@@ -113,6 +115,7 @@ function ChapterCard({ subject, chapter, n, colour, startHere }) {
 
 function Hero({ subject, chapters }) {
   const last = lastChapter();
+  const hasGuide = subject !== 'bengali'; // the study buddy has no Bengali character yet
   const stats = useMemo(() => {
     if (!chapters) return null;
     let total = 0;
@@ -132,7 +135,7 @@ function Hero({ subject, chapters }) {
       <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 -z-10 size-72 rounded-full bg-white/10 blur-2xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 -z-10 size-64 rounded-full bg-fuchsia-300/20 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
-      <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-center lg:gap-8">
+      <div className={`relative grid gap-4 lg:items-center lg:gap-8 ${hasGuide ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]' : ''}`}>
         <div className="min-w-0">
           <Localized value={LEARN.hello} as="p" className="text-sm font-semibold text-indigo-100" />
           <Localized value={LEARN.pageTitle} as="h1" className="mt-0.5 text-2xl font-extrabold tracking-tight sm:text-4xl" />
@@ -180,29 +183,32 @@ function Hero({ subject, chapters }) {
           </div>
         </div>
 
-        <SubjectGuide subject={subject} subjectTitle={SUBJECT_TABS.find((t) => t.code === subject)?.title || SUBJECT_TABS[0].title} variant="hero" />
+        {hasGuide && <SubjectGuide subject={subject} subjectTitle={LEARN_SUBJECT_NAMES[subject] ?? LEARN_SUBJECT_NAMES.quant} variant="hero" />}
       </div>
     </section>
   );
 }
 
-/** Math | English | Reasoning | GK tabs: links, so each subject has its own URL and Back works. */
+/** Math | English | Reasoning | GK (| Bengali) tabs: links, so each subject has its own URL and Back works. */
 export function SubjectTabs({ subject }) {
+  const targetCode = useOptionalAuth()?.user?.targetExam?.code;
+  const tabs = SUBJECT_TABS.filter((s) => !s.exams || s.code === subject || s.exams.includes(targetCode));
+  const five = tabs.length > 4;
   return (
-    <nav aria-label={LEARN.subjectTabs.en} className="grid w-full grid-cols-2 gap-1 sm:grid-cols-4 rounded-2xl bg-slate-200/70 p-1 sm:w-auto dark:bg-slate-800">
-      {SUBJECT_TABS.map((s) => {
+    <nav aria-label={LEARN.subjectTabs.en} className={`grid w-full grid-cols-2 gap-1 ${five ? 'sm:grid-cols-5 [&>a:last-child]:col-span-2 sm:[&>a:last-child]:col-span-1' : 'sm:grid-cols-4'} rounded-2xl bg-slate-200/70 p-1 sm:w-auto dark:bg-slate-800`}>
+      {tabs.map((s) => {
         const active = s.code === subject;
         return (
           <Link
             key={s.code}
             to={learnPaths.subject(s.code)}
             aria-current={active ? 'page' : undefined}
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500 sm:min-w-36 sm:px-6 sm:text-lg ${
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500 ${five ? 'sm:px-3 lg:px-5' : 'sm:min-w-36 sm:px-6'} sm:text-lg ${
               active ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-950 dark:text-indigo-300' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
             <span aria-hidden="true">{s.emoji}</span>
-            <Localized value={s.title} />
+            <Localized value={LEARN_SUBJECT_NAMES[s.code]} />
           </Link>
         );
       })}

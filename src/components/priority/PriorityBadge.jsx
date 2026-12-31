@@ -52,10 +52,12 @@ export default function PriorityBadge({ subject, topics, className = '' }) {
 export function PriorityLegend({ className = '' }) {
   const priorities = usePriorities();
   if (!priorities) return null;
-  const { rule, paperCount } = priorities;
+  const { rule, paperCount, examName } = priorities;
+  // Named only when the count is one exam's own papers; without a target exam it covers every paper in the bank.
+  if (!paperCount) return null;
   const text = t(
-    `Priority comes from ${paperCount} WBPSC past papers, chapter by chapter within each subject. 🔴 Must know: at least ${rule.mustPercent}% of the subject's questions and asked in at least ${rule.mustPaperPercent}% of papers. 🟠 Important: at least ${rule.importantPercent}% of questions, or asked in at least ${rule.importantPaperPercent}% of papers. 🟢 Additional: the rest. Chapters without a tag are not counted in the past papers yet.`,
-    `অগ্রাধিকার ঠিক হয়েছে WBPSC-র ${bnDigits(paperCount)}টি আগের প্রশ্নপত্র থেকে, প্রতিটি বিষয়ের মধ্যে অধ্যায় ধরে। 🔴 অবশ্যই জানতে হবে: বিষয়ের অন্তত ${bnDigits(rule.mustPercent)}% প্রশ্ন এবং অন্তত ${bnDigits(rule.mustPaperPercent)}% প্রশ্নপত্রে এসেছে। 🟠 গুরুত্বপূর্ণ: অন্তত ${bnDigits(rule.importantPercent)}% প্রশ্ন, অথবা অন্তত ${bnDigits(rule.importantPaperPercent)}% প্রশ্নপত্রে এসেছে। 🟢 অতিরিক্ত: বাকিগুলি। যে অধ্যায়ে চিহ্ন নেই, আগের প্রশ্নপত্রে তা এখনও আলাদা করে গোনা হয়নি।`,
+    `Priority comes from ${paperCount} ${examName ? `${examName} ` : ''}past papers, chapter by chapter within each subject. 🔴 Must know: at least ${rule.mustPercent}% of the subject's questions and asked in at least ${rule.mustPaperPercent}% of papers. 🟠 Important: at least ${rule.importantPercent}% of questions, or asked in at least ${rule.importantPaperPercent}% of papers. 🟢 Additional: the rest. Chapters without a tag are not counted in the past papers yet.`,
+    `অগ্রাধিকার ঠিক হয়েছে ${examName ? `${examName}-এর ` : ''}${bnDigits(paperCount)}টি আগের প্রশ্নপত্র থেকে, প্রতিটি বিষয়ের মধ্যে অধ্যায় ধরে। 🔴 অবশ্যই জানতে হবে: বিষয়ের অন্তত ${bnDigits(rule.mustPercent)}% প্রশ্ন এবং অন্তত ${bnDigits(rule.mustPaperPercent)}% প্রশ্নপত্রে এসেছে। 🟠 গুরুত্বপূর্ণ: অন্তত ${bnDigits(rule.importantPercent)}% প্রশ্ন, অথবা অন্তত ${bnDigits(rule.importantPaperPercent)}% প্রশ্নপত্রে এসেছে। 🟢 অতিরিক্ত: বাকিগুলি। যে অধ্যায়ে চিহ্ন নেই, আগের প্রশ্নপত্রে তা এখনও আলাদা করে গোনা হয়নি।`,
   );
   return <Localized value={text} as="p" className={`text-xs leading-relaxed text-slate-500 dark:text-slate-400 ${className}`} />;
 }

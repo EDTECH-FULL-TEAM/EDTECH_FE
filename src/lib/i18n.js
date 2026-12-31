@@ -175,6 +175,8 @@ export const pyqLabel = (p) => {
 export const FUNNEL = Object.freeze({
   brand: { en: 'Exam Prep', bn: 'Exam Prep', hi: 'Exam Prep' },
   exams: { en: 'Exams', bn: 'পরীক্ষা', hi: 'परीक्षाएँ' },
+  fullLesson: { en: 'Read the full lesson', bn: 'পুরো পাঠটা পড়ো', hi: 'पूरा पाठ पढ़ें' },
+  fullLessonHint: { en: 'From the very basics, with examples and tips', bn: 'একদম গোড়া থেকে, উদাহরণ আর টিপসসহ', hi: 'बिल्कुल शुरू से, उदाहरण और सुझावों के साथ' },
   stepExam: { en: 'Exam', bn: 'পরীক্ষা', hi: 'परीक्षा' },
   stepSubject: { en: 'Subject', bn: 'বিষয়', hi: 'विषय' },
   stepTopic: { en: 'Topic', bn: 'অধ্যায়', hi: 'अध्याय' },
@@ -219,6 +221,22 @@ export const questionsCount = (n) => ({
 });
 export const topicsCount = (n) => ({ en: `${n} ${n === 1 ? 'topic' : 'topics'}`, bn: `${n}টি অধ্যায়`, hi: `${n} अध्याय` });
 export const pyqsCount = (n) => ({ en: `${n} ${n === 1 ? 'PYQ' : 'PYQs'}`, bn: `${n}টি PYQ`, hi: `${n} PYQ` });
+
+/** The mock-test panel on an exam's chapter list (components/mock/SubjectMockPanel). */
+export const SUBJECT_MOCK = Object.freeze({
+  title: { en: 'Take a mock test', bn: 'মক টেস্ট দাও', hi: 'मॉक टेस्ट दो' },
+  hint: { en: 'On the whole subject, or only on the chapters you have finished.', bn: 'পুরো বিষয়ের উপর, অথবা শুধু যে অধ্যায়গুলো শেষ করেছ সেগুলোর উপর।', hi: 'पूरे विषय पर, या सिर्फ़ उन अध्यायों पर जो तुमने पूरे किए हैं।' },
+  whole: { en: 'Whole subject', bn: 'পুরো বিষয়', hi: 'पूरा विषय' },
+  choose: { en: 'Choose chapters', bn: 'অধ্যায় বেছে নাও', hi: 'अध्याय चुनो' },
+  studied: (n) => ({ en: `Chapters I have studied (${n})`, bn: `যেগুলো পড়েছি (${n}টি)`, hi: `जो मैंने पढ़े (${n})` }),
+  studiedTag: { en: 'Studied', bn: 'পড়েছ', hi: 'पढ़ा' },
+  all: { en: 'Select all', bn: 'সবগুলো', hi: 'सभी' },
+  clear: { en: 'Clear', bn: 'মুছে দাও', hi: 'हटाओ' },
+  nChapters: (n) => ({ en: `${n} chapters`, bn: `${n}টি অধ্যায়`, hi: `${n} अध्याय` }),
+  start: (n) => ({ en: n === 1 ? 'Mock test on 1 chapter' : `Mock test on ${n} chapters`, bn: `${n}টি অধ্যায়ের মক টেস্ট দাও`, hi: `${n} अध्याय का मॉक टेस्ट दो` }),
+  pickFirst: { en: 'Tick a chapter first', bn: 'আগে অধ্যায়ে টিক দাও', hi: 'पहले अध्याय चुनो' },
+  evenly: { en: 'Questions come evenly from each chapter.', bn: 'প্রতিটি অধ্যায় থেকে প্রায় সমান সংখ্যক প্রশ্ন আসবে।', hi: 'हर अध्याय से लगभग बराबर प्रश्न आएँगे।' },
+});
 
 /** Mock test (CBT) strings. */
 export const MOCK = Object.freeze({

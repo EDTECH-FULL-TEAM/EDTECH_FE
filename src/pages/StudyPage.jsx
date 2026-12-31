@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useOptionalAuth } from '../app/AuthContext';
 import LoginNudge from '../components/auth/LoginNudge';
 import { loginPath } from '../components/auth/AccountButton';
@@ -11,7 +11,8 @@ import { FUNNEL, MOCK } from '../lib/i18n';
 import { examStore } from '../lib/examStore';
 import { createExamState } from '../features/mock/mockExamReducer';
 import { lastVisitedStore } from '../lib/lastVisited';
-import { categoryFromSlug, codeFromSlug, paths } from '../lib/routes';
+import { categoryFromSlug, codeFromSlug, learnPaths, paths } from '../lib/routes';
+import { Localized } from '../components/topic-hub/Localized';
 import TopicSummaryHeader, { TopicSummaryHeaderSkeleton } from '../components/topic-hub/TopicSummaryHeader';
 import PracticeArena from '../components/practice/PracticeArena';
 import QuestionPatterns from '../components/topic-hub/QuestionPatterns';
@@ -187,7 +188,24 @@ export default function StudyPage() {
               onStartPractice={startPractice}
               onLaunchMock={openMockSetup}
               ctaHidden={arenaActive || patternsActive}
-              afterTitle={<LearningPath hasNotes={Boolean(summary?.formulas?.length)} hasPatterns={patterns.length > 0} onJump={jumpTo} onMock={() => openMockSetup()} />}
+              afterTitle={
+                <>
+                  {topicEntry.hasLesson && (
+                    <Link
+                      to={learnPaths.chapter(subject, topic)}
+                      className="mt-5 flex min-h-12 items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-indigo-200 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-900 dark:ring-indigo-500/30 dark:hover:bg-indigo-500/10"
+                    >
+                      <span aria-hidden="true" className="text-2xl">📖</span>
+                      <span className="min-w-0 flex-1">
+                        <Localized value={FUNNEL.fullLesson} className="block text-sm font-bold text-indigo-700 dark:text-indigo-300" />
+                        <Localized value={FUNNEL.fullLessonHint} className="block text-xs text-slate-600 dark:text-slate-300" />
+                      </span>
+                      <span aria-hidden="true" className="text-indigo-500">→</span>
+                    </Link>
+                  )}
+                  <LearningPath hasNotes={Boolean(summary?.formulas?.length)} hasPatterns={patterns.length > 0} onJump={jumpTo} onMock={() => openMockSetup()} />
+                </>
+              }
             />
             {patterns.length > 0 && <QuestionPatterns subject={subject} topic={topic} patterns={patterns} initialPattern={pattern} onPractice={startPractice} onActiveChange={setPatternsActive} />}
             {/* "Start practice" scrolls here. The hub's CTA bar steps aside while the arena is on screen. */}
