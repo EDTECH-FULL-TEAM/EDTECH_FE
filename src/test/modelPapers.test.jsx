@@ -156,4 +156,20 @@ describe('model papers page', () => {
     expect(screen.getByText(/Keep 60 minutes free/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /See the real papers/ })).toBeNull();
   });
+
+  it('ASRB Mains: its own title, 120 minutes and +3 / −1', async () => {
+    const own = [{ subject: 'it', name: t('Information Technology', 'তথ্যপ্রযুক্তি (IT)'), count: 100 }];
+    const exams = [{ code: 'WBPSC_CLERKSHIP', name: t('Clerkship', 'ক্লার্কশিপ'), count: 15 }, { code: 'ASRB_T3_T4_IT_MAINS', name: t('Mains (IT)', 'মেইনস (IT)'), count: 10 }];
+    const mains = {
+      exam: 'ASRB_T3_T4_IT_MAINS', exams,
+      pattern: { minutes: 120, marking: { positive: 3, negative: 1 }, sections: own },
+      papers: [paper(1, { code: 'ASRBM-MP-1', minutes: 120, category: 'ASRB', sections: own })],
+    };
+    const { user } = renderPage({ listModelPapers: vi.fn(async ({ exam }) => (exam === 'ASRB_T3_T4_IT_MAINS' ? mains : { ...LIST, exams })) });
+    await user.click(await screen.findByRole('radio', { name: /Mains/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'ASRB T-3 / T-4 Mains model papers (IT)' })).toBeInTheDocument();
+    expect(screen.getByText(/100 questions · 120 minutes · \+3 for a right answer, −1/)).toBeInTheDocument();
+    expect(screen.getByText(/Keep 120 minutes free/)).toBeInTheDocument();
+    expect(screen.getByTestId('search').textContent).toBe('?exam=ASRB_T3_T4_IT_MAINS');
+  });
 });

@@ -155,7 +155,7 @@ export default function ModelPapersPage() {
         {p && (
           <div className="mt-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
             <Localized value={MP.pattern} as="p" className="text-xs font-bold uppercase tracking-wide text-indigo-100" />
-            <Localized value={MP.patternLine(p.sections.reduce((a, s) => a + s.count, 0), p.minutes, p.marking.negative)} as="p" className="mt-1 text-sm font-semibold" />
+            <Localized value={MP.patternLine(p.sections.reduce((a, s) => a + s.count, 0), p.minutes, p.marking.negative, p.marking.positive)} as="p" className="mt-1 text-sm font-semibold" />
             <ul className="mt-2 flex flex-wrap gap-2">
               {p.sections.map((s) => (
                 <li key={s.subject} className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25">

@@ -3,7 +3,7 @@ const t = (en, bn) => ({ en, bn });
 const bnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
 export const MP = Object.freeze({
-  title: { WBPSC_CLERKSHIP: t('WBPSC Clerkship model papers', 'WBPSC ক্লার্কশিপ মডেল প্রশ্নপত্র'), WBSETCL_OE: t('WBSETCL Office Executive model papers', 'WBSETCL অফিস এক্সিকিউটিভ মডেল প্রশ্নপত্র'), ASRB_T3_T4_IT: t('ASRB T-3 / T-4 Prelims model papers', 'ASRB T-3 / T-4 প্রিলিমস মডেল প্রশ্নপত্র') },
+  title: { WBPSC_CLERKSHIP: t('WBPSC Clerkship model papers', 'WBPSC ক্লার্কশিপ মডেল প্রশ্নপত্র'), WBSETCL_OE: t('WBSETCL Office Executive model papers', 'WBSETCL অফিস এক্সিকিউটিভ মডেল প্রশ্নপত্র'), ASRB_T3_T4_IT: t('ASRB T-3 / T-4 Prelims model papers', 'ASRB T-3 / T-4 প্রিলিমস মডেল প্রশ্নপত্র'), ASRB_T3_T4_IT_MAINS: t('ASRB T-3 / T-4 Mains model papers (IT)', 'ASRB T-3 / T-4 মেইনস মডেল প্রশ্নপত্র (IT)') },
   intro: { WBPSC_CLERKSHIP: t(
     'Fifteen full papers in the real Part-I pattern, at three levels: start Easy, move to Exam level, then test yourself on Hard. Every student gets the same paper, so your rank is a fair comparison. Questions come from our checked bank, matched to the topic mix of the real Clerkship papers.',
     'আসল পার্ট-I ধাঁচে পনেরোটি পূর্ণ প্রশ্নপত্র, তিনটি স্তরে: সহজ দিয়ে শুরু করো, তারপর পরীক্ষার মান, শেষে কঠিন। সবাই একই প্রশ্নপত্র পায়, তাই তোমার র‍্যাঙ্ক ন্যায্য তুলনা। প্রশ্নগুলো আমাদের যাচাই করা প্রশ্নভান্ডার থেকে, আসল ক্লার্কশিপ প্রশ্নপত্রের টপিক-অনুপাত মেনে।',
@@ -15,13 +15,17 @@ export const MP = Object.freeze({
   ASRB_T3_T4_IT: t(
     'Five full Prelims practice papers in the official pattern, at three levels: start Easy, move to Exam level, then test yourself on Hard. These are our own practice questions, not past ones; no official earlier paper was found. The syllabus gives no marks per chapter, so the mix inside each part is our choice.',
     'সরকারি ধাঁচে প্রিলিমসের পাঁচটি পূর্ণ অনুশীলন প্রশ্নপত্র, তিনটি স্তরে: সহজ দিয়ে শুরু করো, তারপর পরীক্ষার মান, শেষে কঠিন। এগুলো আমাদের নিজেদের অনুশীলনের প্রশ্ন, আগের বছরের প্রশ্ন নয়; এই পরীক্ষার কোনো সরকারি পুরোনো প্রশ্নপত্র পাওয়া যায়নি। কোন অধ্যায় থেকে কত নম্বর, সিলেবাসে তা বলা নেই, তাই প্রতি বিভাগের ভেতরের ভাগ আমাদের ঠিক করা।',
+  ),
+  ASRB_T3_T4_IT_MAINS: t(
+    'Ten full Mains practice papers for the Information Technology group, at three levels: 300 marks each, and only the Mains marks decide the merit list. These are our own practice questions, not past ones; no official earlier paper was found. The syllabus gives no marks per unit, so we take 10 questions from each of its 10 units.',
+    'তথ্যপ্রযুক্তি বিভাগের মেইনসের দশটি পূর্ণ অনুশীলন প্রশ্নপত্র, তিনটি স্তরে: প্রতিটি ৩০০ নম্বরের, আর মেধা তালিকা হয় শুধু মেইনসের নম্বরে। এগুলো আমাদের নিজেদের অনুশীলনের প্রশ্ন, আগের বছরের প্রশ্ন নয়; এই পরীক্ষার কোনো সরকারি পুরোনো প্রশ্নপত্র পাওয়া যায়নি। কোন ইউনিট থেকে কত নম্বর, সিলেবাসে তা বলা নেই, তাই ১০টি ইউনিটের প্রতিটি থেকে ১০টি করে প্রশ্ন নেওয়া হয়েছে।',
   ) },
   // Exams whose real papers are on the site.
   hasRealPapers: ['WBSETCL_OE'],
   examPicker: t('Choose your exam', 'তোমার পরীক্ষা বাছো'),
   realPapers: t('See the real papers', 'আসল প্রশ্নপত্র দেখো'),
   pattern: t('Exam pattern', 'পরীক্ষার ধাঁচ'),
-  patternLine: (q, min, neg) => t(`${q} questions · ${min} minutes · +1 for a right answer, −${neg} for a wrong one`, `${bnNum(q)}টি প্রশ্ন · ${bnNum(min)} মিনিট · সঠিক উত্তরে +১, ভুলে −${bnNum(neg)}`),
+  patternLine: (q, min, neg, pos = 1) => t(`${q} questions · ${min} minutes · +${pos} for a right answer, −${neg} for a wrong one`, `${bnNum(q)}টি প্রশ্ন · ${bnNum(min)} মিনিট · সঠিক উত্তরে +${bnNum(pos)}, ভুলে −${bnNum(neg)}`),
   sectionCount: (n) => t(`${n} questions`, `${bnNum(n)}টি প্রশ্ন`),
   // The pass mark some exams set inside a section.
   minimum: (n) => t(`minimum ${n} marks`, `ন্যূনতম ${bnNum(n)} নম্বর`),
@@ -45,5 +49,5 @@ export const MP = Object.freeze({
   sections: t('Section scores', 'বিভাগভিত্তিক নম্বর'),
   sectionLine: (c, w, s) => t(`${c} right · ${w} wrong · ${s} skipped`, `${bnNum(c)} সঠিক · ${bnNum(w)} ভুল · ${bnNum(s)} ছাড়া`),
   menu: t('Model papers', 'মডেল প্রশ্নপত্র'),
-  menuSub: t('25 full papers: Clerkship, WBSETCL, ASRB · easy to hard', '২৫টি পূর্ণ প্রশ্নপত্র: ক্লার্কশিপ, WBSETCL, ASRB · সহজ থেকে কঠিন'),
+  menuSub: t('35 full papers: Clerkship, WBSETCL, ASRB · easy to hard', '৩৫টি পূর্ণ প্রশ্নপত্র: ক্লার্কশিপ, WBSETCL, ASRB · সহজ থেকে কঠিন'),
 });

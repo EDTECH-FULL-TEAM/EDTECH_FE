@@ -14559,6 +14559,60 @@ export const catalogFixture = [
             },
             "syllabusStatus": "SYLLABUS",
             "subtopics": []
+          },
+          {
+            "code": "it_software",
+            "name": {
+              "en": "Software Engineering",
+              "bn": "সফটওয়্যার ইঞ্জিনিয়ারিং"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "it_web",
+            "name": {
+              "en": "Web Development",
+              "bn": "ওয়েব ডেভেলপমেন্ট"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "it_dba",
+            "name": {
+              "en": "Database Administration",
+              "bn": "ডেটাবেস অ্যাডমিনিস্ট্রেশন"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "it_servers",
+            "name": {
+              "en": "Linux & Windows Server Administration",
+              "bn": "Linux ও Windows সার্ভার অ্যাডমিনিস্ট্রেশন"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "it_mobile",
+            "name": {
+              "en": "Mobile App Development",
+              "bn": "মোবাইল অ্যাপ ডেভেলপমেন্ট"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
+          },
+          {
+            "code": "it_ai",
+            "name": {
+              "en": "Artificial Intelligence",
+              "bn": "কৃত্রিম বুদ্ধিমত্তা (AI)"
+            },
+            "syllabusStatus": "SYLLABUS",
+            "subtopics": []
           }
         ]
       }
