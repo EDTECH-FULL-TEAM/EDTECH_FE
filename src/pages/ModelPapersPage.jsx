@@ -169,7 +169,7 @@ export default function ModelPapersPage() {
       </header>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <Localized value={MP.realExam(p?.minutes ?? 90)} as="p" className="flex-1 text-sm text-slate-600 dark:text-slate-300" />
+        {p ? <Localized value={MP.realExam(p.minutes)} as="p" className="flex-1 text-sm text-slate-600 dark:text-slate-300" /> : <span className="flex-1" />}
         <div role="radiogroup" aria-label={MP.language[lang] ?? MP.language.en} className="inline-flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800/80">
           {[['en', 'English'], ['bn', 'বাংলা']].map(([code, label]) => (
             <button
